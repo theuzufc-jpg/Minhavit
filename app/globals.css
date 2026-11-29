@@ -1,0 +1,17 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;600;700&family=Archivo:wght@400;600;800;900&family=Playfair+Display:wght@600;700&family=Space+Grotesk:wght@500;700&family=Baloo+2:wght@600;800&family=Bebas+Neue&family=DM+Serif+Display&family=Pacifico&family=Outfit:wght@400;600;800&display=swap");
+
+:root {
+  --primary: #1d3fe0; --bg: #f4f6fb; --ink: #0b1020; --mut: #5b6478; --line: #e3e7f0;
+  --ok: #0f7b4d; --okbg: #e3f6ec; --warn: #8a5200; --warnbg: #fff2d6; --bad: #b42318; --badbg: #fdecea;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+a { color: var(--primary); }
+.page { max-width: 560px; margin: 0 auto; padding: 20px 16px 60px; display: flex; flex-direction: column; gap: 14px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 18px; }
+.btnP { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 12px 20px; border-radius: 14px; border: 0; background: var(--primary); color: #fff; font: 800 16px inherit; text-decoration: none; cursor: pointer; }
+.btnO { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 18px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font: 700 15px inherit; text-decoration: none; cursor: pointer; }
+.muted { color: var(--mut); font-size: 14px; }
+.pill { display: inline-flex; padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 13px; }
+.pill.ok { background: var(--okbg); color: var(--ok); } .pill.wait { background: var(--warnbg); color: var(--warn); } .pill.bad { background: var(--badbg); color: var(--bad); }
