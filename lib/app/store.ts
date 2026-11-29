@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import "server-only";
 import { mpConfigured } from "@/lib/mp";
+import { THEMES } from "@/lib/themes";
+import NICHES from "@/lib/niches.json";
 
 export const cfgId = (dbId: number) => "s" + dbId;
 const PLAN_NAME: Record<string, string> = { gratis: "Grátis", essencial: "Essencial", profissional: "Profissional" };
@@ -8,12 +10,14 @@ export const PLAN_KEY: Record<string, string> = { "Grátis": "gratis", Essencial
 
 /** Loja antiga (sem config) → formato do app. */
 export function configFromColumns(row: any, products: any[]): any {
-  const food = /acai|hamb|pizz|bolo|doce|marmit|salgad|lanche|restaur|sorvet|cafe|padar|churras|comida|bebida|sushi|pastel|tapioc/i.test(String(row.segment ?? ""));
+  const th = THEMES[row.template as string];
+  const food = th ? th.tipo === "comida" : /acai|hamb|pizz|bolo|doce|marmit|salgad|lanche|restaur|sorvet|cafe|padar|churras|comida|bebida|sushi|pastel|tapioc/i.test(String(row.segment ?? ""));
+  const KT: Record<string, string> = { telefone: "Celular", cpf: "CPF", cnpj: "CNPJ", email: "E-mail", aleatoria: "Aleatória" };
   const cats: { id: string; n: string }[] = [];
   for (const p of products) { const n = p.category?.trim() || "Outros"; if (!cats.find((c) => c.n === n)) cats.push({ id: "c" + (cats.length + 1), n }); }
   return {
-    nome: row.name, slug: row.slug, tipo: food ? "comida" : "produtos", segmento: row.segment ?? "", cidade: row.city ?? "", whatsapp: row.whatsapp ?? "",
-    bio: row.description ?? "", template: food ? "cardapio" : "vitrine", pal: row.palette ?? { p: "#E8A10C", a: "#1F1300", bg: "#FFF9EC", tx: "#231A07" },
+    nome: row.name, slug: row.slug, tipo: food ? "comida" : "produtos", segmento: (NICHES as Record<string, string>)[row.segment ?? ""] ?? row.segment ?? "", cidade: row.city ?? "", whatsapp: row.whatsapp ?? "",
+    bio: row.description ?? "", template: th ? row.template : food ? "cardapio" : "vitrine", pal: row.palette ?? th?.pal ?? { p: "#E8A10C", a: "#1F1300", bg: "#FFF9EC", tx: "#231A07" },
     logo: { estilo: "selo", icone: food ? "panela" : "sacola", ...(row.logo_url ? { img: row.logo_url } : {}) },
     banner: row.banner_url ? { tipo: "foto", img: row.banner_url } : { tipo: "padrao" },
     plano: "Grátis", pausada: !row.is_open, horarios: { abre: "00:00", fecha: "23:59", dias: [0, 1, 2, 3, 4, 5, 6] }, agendamento: true, preparo: food ? "30–45 min" : "",
@@ -23,7 +27,7 @@ export function configFromColumns(row: any, products: any[]): any {
       retirada: { on: !!row.allow_pickup, endereco: row.address ?? "", tempo: "30 min" },
     },
     pag: { mp: false, pixManual: row.receive_mode === "pix_key", dinheiro: !!row.accept_cash, cartaoEntrega: !!row.accept_card_on_delivery },
-    receb: { modo: "chave", mpOk: false, auto: {}, chave: { tipo: "Celular", v: row.pix_key ?? "", nome: row.pix_name ?? row.name } },
+    receb: { modo: "chave", mpOk: false, auto: {}, chave: { tipo: KT[row.pix_key_type] ?? "Celular", v: row.pix_key ?? "", nome: row.pix_name ?? row.name } },
     cats, prods: products.map((p) => ({
       id: "p" + p.id, n: p.name, d: p.description ?? "", preco: p.price_cents, ...(p.promo_price_cents ? { promo: p.promo_price_cents } : {}),
       img: p.image_url ?? "", imgs: p.images?.length ? p.images : p.image_url ? [p.image_url] : [], cat: cats.find((c) => c.n === (p.category?.trim() || "Outros"))!.id,
