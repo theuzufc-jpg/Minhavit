@@ -17,7 +17,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const pub = publicConfig(withServerFields(cfg, row));
   const u = new URL(req.url);
   const mesa = Math.max(0, Math.min(99, Math.floor(Number(u.searchParams.get("mesa")) || 0)));
-  const img = pub.banner?.img || pub.logo?.img || pub.prods?.find((p: { img?: string }) => p.img && !p.img.startsWith("svg:"))?.img || null;
+  const img = pub.banner?.img || pub.logo?.img || pub.prods?.find((p: { img?: string }) => p.img && !p.img.startsWith("svg:") && !p.img.startsWith("ing:"))?.img || null;
   const abs = img ? (img.startsWith("http") ? img : `${u.origin}/app/${img.replace(/^\/?(app\/)?/, "")}`) : null;
   return html(appShell({ title: `${pub.nome} | MINHAVIT`, desc: pub.bio || `Peça pelo link da ${pub.nome}.`, image: abs, mode: "loja", data: { store: pub, mesa, balcao: u.searchParams.get("balcao") === "1" }, hash: "#loja" }));
 }

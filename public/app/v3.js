@@ -178,7 +178,7 @@ var _drawer = drawerHTML;
 drawerHTML = function () { var h = _drawer(), o = ST.orders.find(function (x) { return x.id === UI.drawer; }); if (!o) return h; return h.replace('<button class="btn" data-act="seeorder"', '<button class="btn" data-act="comanda" data-id="' + o.id + '">' + ic('print', 18) + ' Comanda</button><button class="btn" data-act="seeorder"'); };
 
 function pMenu(s) {
-  var it = [['entregas', 'truck', 'Entregas', 'Bairros, taxas, Correios e retirada'], ['aparencia', 'brush', 'Aparência', '450 modelos, cores, logo e banner'], ['config', 'gear', 'Ajustes', 'Horário, pagamentos e plano']];
+  var it = [['entregas', 'truck', 'Entregas', 'Bairros, taxas, Correios e retirada'], ['aparencia', 'brush', 'Aparência', '495 modelos, cores, logo e banner'], ['config', 'gear', 'Ajustes', 'Horário, pagamentos e plano']];
   return '<h2 style="font-size:22px">Menu</h2><div class="mlist">' + it.map(function (x) { return '<button data-act="tab" data-v="' + x[0] + '"><span class="eic" style="background:var(--soft);color:var(--b)">' + ic(x[1], 22) + '</span><span><b>' + x[2] + '</b><small>' + x[3] + '</small></span>' + ic('back', 18) + '</button>'; }).join('') + '<button data-act="openstore" data-id="' + s.id + '"><span class="eic" style="background:var(--okbg);color:var(--ok)">' + ic('bag', 22) + '</span><span><b>Ver minha loja</b><small>Como o cliente vê</small></span>' + ic('back', 18) + '</button><a href="#entregador"><span class="eic" style="background:#0B1020;color:#FFB020">' + ic('moto', 22) + '</span><span><b>App do entregador</b><small>Rota e confirmação com código</small></span>' + ic('back', 18) + '</a></div>';
 }
 
