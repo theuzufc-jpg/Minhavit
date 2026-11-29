@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type FormEvent, type UIEvent } from "react";
 import { useRouter } from "next/navigation";
 import { themeOf } from "@/lib/themes";
+import NICHES from "@/lib/niches.json";
 import { renderStoreHtml } from "@/lib/storeHtml";
 import { formatBRL } from "@/lib/format";
 import type { PublicStore, PublicProduct } from "@/lib/types";
@@ -52,7 +53,7 @@ export default function StoreView({ store, products }: { store: PublicStore; pro
     const feats = store.features as { fidelidade?: boolean; fidelidadeMeta?: number; fidelidadePremio?: string };
     const by = store.delivery_by ?? [];
     return {
-      base: t.base, theme: t, pal, tipo: t.tipo, nome: store.name, bio: store.description ?? "", segmento: store.segment ?? "",
+      base: t.base, theme: t, pal, tipo: t.tipo, nome: store.name, bio: store.description ?? "", segmento: (NICHES as Record<string, string>)[store.segment ?? ""] ?? store.segment ?? "",
       cidade: store.city ?? "", whatsapp: store.whatsapp, instagram: store.instagram, aberta: store.is_open, horario: store.hours_text ?? "",
       logo: { img: store.logo_url, icone: iconFor(store.segment, t.tipo === "comida"), estilo: estiloFor[t.base] ?? "" },
       banner: { img: store.banner_url },
