@@ -9,7 +9,7 @@ type Data = {
   order: {
     code: string; status: string; payStatus: string; payMethod: string; items: OrderItem[]; subtotalCents: number;
     deliveryFeeCents: number; totalCents: number; fulfillment: string; address: string | null; pixCopyPaste: string | null;
-    pixExpiresAt: string | null; createdAt: string;
+    pixExpiresAt: string | null; createdAt: string; checkoutUrl?: string | null;
   };
   store: { name: string; slug: string; whatsapp: string | null; pixName: string | null };
 };
@@ -80,7 +80,7 @@ export default function PedidoView({ token }: { token: string }) {
         </div>
       </div>
 
-      {o.payMethod === "pix_chave" && o.payStatus === "aguardando" && o.pixCopyPaste && (
+      {(o.payMethod === "pix_chave" || o.payMethod === "mp_pix") && o.payStatus === "aguardando" && o.pixCopyPaste && (
         <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12, alignItems: "center", textAlign: "center" }}>
           <strong>Pague {formatBRL(o.totalCents)} no Pix</strong>
           {qr && <img src={qr} alt="QR Code do Pix" width={220} height={220} />}
@@ -88,10 +88,14 @@ export default function PedidoView({ token }: { token: string }) {
           <button className="btnP" style={{ width: "100%" }} onClick={async () => { await navigator.clipboard.writeText(o.pixCopyPaste!); setCopied(true); setTimeout(() => setCopied(false), 2500); }}>
             {copied ? "Copiado! Cole no app do banco" : "Copiar Pix copia e cola"}
           </button>
+          {o.payMethod === "mp_pix" ? <span className="muted">Assim que você pagar, esta tela confirma sozinha.</span> : <>
           <span className="muted">Depois de pagar, envie o comprovante aqui. A confirmação sai na hora.</span>
           <button className="btnO" style={{ width: "100%" }} disabled={!!sending} onClick={() => fileRef.current?.click()}>{sending === "enviando" ? "Enviando…" : sending === "conferindo" ? "Conferindo pagamento…" : "Já paguei · enviar comprovante"}</button>
-          <input ref={fileRef} type="file" accept="image/*,application/pdf" hidden onChange={(e) => sendProof(e.target.files?.[0])} />
+          <input ref={fileRef} type="file" accept="image/*,application/pdf" hidden onChange={(e) => sendProof(e.target.files?.[0])} /></>}
         </div>
+      )}
+      {o.payMethod === "mp_cartao" && o.payStatus === "aguardando" && o.checkoutUrl && (
+        <div className="card" style={{ textAlign: "center" }}><a className="btnP" style={{ width: "100%" }} href={o.checkoutUrl}>Pagar com cartão</a></div>
       )}
       {o.payMethod === "pix_chave" && o.payStatus === "comprovante_enviado" && (
         <div className="card" style={{ textAlign: "center" }}><strong>Comprovante recebido</strong><p className="muted" style={{ margin: "6px 0 0" }}>A loja está conferindo o pagamento. Esta tela atualiza sozinha.</p></div>

@@ -3,6 +3,7 @@ import { adminDb } from "@/lib/admin";
 import { requireUser, requireStore, errorResponse, HttpError } from "@/lib/auth";
 import { toMyStore } from "@/lib/myStore";
 import { THEMES } from "@/lib/themes";
+import { mpConfigured, platformConfigured } from "@/lib/mp";
 
 const slugify = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "loja";
 
@@ -14,7 +15,7 @@ export async function GET() {
     if (!s) return NextResponse.json({ store: null, email: user.email });
     const { count } = await db.from("products").select("id", { count: "exact", head: true }).eq("store_id", s.id);
     const { data: prof } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
-    return NextResponse.json({ store: toMyStore(s), productCount: count ?? 0, isAdmin: prof?.role === "admin", email: user.email });
+    return NextResponse.json({ store: toMyStore(s), productCount: count ?? 0, isAdmin: prof?.role === "admin", email: user.email, mpAvailable: mpConfigured(), plansAvailable: platformConfigured() });
   } catch (e) { return errorResponse(e); }
 }
 

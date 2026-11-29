@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/admin";
 import { pixBrCode } from "@/lib/pixBrCode";
 import type { OrderItem } from "@/lib/types";
+import { mpConfigured, mpFetch, sellerToken, feeFor, appUrl } from "@/lib/mp";
 
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
@@ -28,7 +29,8 @@ export async function POST(req: Request) {
     const allowed: Record<string, boolean> = {
       pix_chave: store.receive_mode === "pix_key" && !!store.pix_key,
       dinheiro: store.accept_cash && ff !== "envio", cartao_entrega: store.accept_card_on_delivery && ff !== "envio",
-      mp_pix: false, mp_cartao: false, // Mercado Pago: entra na próxima etapa da migração
+      mp_pix: mpConfigured() && store.receive_mode === "mercado_pago" && !!store.mp_access_token_enc,
+      mp_cartao: mpConfigured() && store.receive_mode === "mercado_pago" && !!store.mp_access_token_enc,
     };
     if (!allowed[pay]) return fail("Essa forma de pagamento não está disponível nesta loja.");
 
@@ -50,7 +52,8 @@ export async function POST(req: Request) {
     if (subtotal < store.min_order_cents) return fail("O pedido não atingiu o valor mínimo da loja.");
     const fee = ff === "entrega" ? store.delivery_fee_cents : 0;
     const total = subtotal + fee;
-    const isOnline = pay === "pix_chave";
+    const isOnline = pay === "pix_chave" || pay.startsWith("mp_");
+    const platformFee = pay.startsWith("mp_") ? feeFor(store, total) : 0;
     const publicToken = randomBytes(18).toString("base64url");
 
     let order: { id: number; code: string } | null = null;
@@ -62,7 +65,8 @@ export async function POST(req: Request) {
         fulfillment: ff, address: ff === "retirada" ? null : address, notes: String(b.notes ?? "").slice(0, 300) || null,
         items, subtotal_cents: subtotal, delivery_fee_cents: fee, total_cents: total,
         pay_method: pay, pay_status: isOnline ? "aguardando" : "na_entrega",
-        pix_expires_at: isOnline ? new Date(Date.now() + 30 * 60 * 1000).toISOString() : null,
+        pix_expires_at: isOnline ? new Date(Date.now() + (pay === "mp_cartao" ? 60 : 30) * 60 * 1000).toISOString() : null,
+        platform_fee_cents: platformFee, source: "loja",
       }).select("id, code").single();
       if (data) order = data;
       else if (error && error.code !== "23505") throw error;
@@ -77,7 +81,40 @@ export async function POST(req: Request) {
       const copy = pixBrCode({ key: store.pix_key, name: store.pix_name || store.name, city: store.pix_city || store.city || "BRASIL", amountCents: total, txid: `MV${order.code}${store.id}` });
       await db.from("orders").update({ pix_copy_paste: copy }).eq("id", order.id);
     }
-    return NextResponse.json({ publicToken, checkoutUrl: null });
+    let checkoutUrl: string | null = null;
+    if (pay.startsWith("mp_")) {
+      try {
+        const tk = await sellerToken(db, store);
+        const notify = `${appUrl()}/api/mp/webhook?s=${store.id}`;
+        const ref = `order:${order.id}`;
+        if (pay === "mp_pix") {
+          const p = await mpFetch("/v1/payments", tk, { idem: `mv-${order.id}`, body: {
+            transaction_amount: total / 100, payment_method_id: "pix", description: `${store.name} · pedido #${order.code}`,
+            payer: { email: `pedido${order.id}@minhavit.app`, first_name: name.split(" ")[0] }, external_reference: ref, notification_url: notify,
+            date_of_expiration: new Date(Date.now() + 30 * 60000).toISOString().replace("Z", "-00:00"),
+            ...(platformFee ? { application_fee: platformFee / 100 } : {}),
+          } });
+          const td = p.point_of_interaction?.transaction_data ?? {};
+          await db.from("orders").update({ mp_payment_id: String(p.id), pix_copy_paste: td.qr_code ?? null, pix_qr_base64: td.qr_code_base64 ?? null }).eq("id", order.id);
+        } else {
+          const pr = await mpFetch("/checkout/preferences", tk, { body: {
+            items: [{ title: `${store.name} · pedido #${order.code}`, quantity: 1, unit_price: total / 100, currency_id: "BRL" }],
+            external_reference: ref, notification_url: notify, auto_return: "approved",
+            back_urls: { success: `${appUrl()}/pedido/${publicToken}`, pending: `${appUrl()}/pedido/${publicToken}`, failure: `${appUrl()}/pedido/${publicToken}` },
+            payment_methods: { excluded_payment_types: [{ id: "ticket" }], installments: 12 },
+            ...(platformFee ? { marketplace_fee: platformFee / 100 } : {}),
+          } });
+          checkoutUrl = pr.init_point;
+          await db.from("orders").update({ mp_checkout_url: checkoutUrl }).eq("id", order.id);
+        }
+      } catch (e) {
+        console.error(e);
+        await db.from("orders").update({ status: "cancelado", pay_status: "expirado" }).eq("id", order.id);
+        for (const it of items) { const p = byId.get(it.productId); if (p && p.stock !== null) await db.from("products").update({ stock: p.stock }).eq("id", p.id); }
+        return fail("Não deu para gerar o pagamento online agora. Escolha outra forma de pagamento.");
+      }
+    }
+    return NextResponse.json({ publicToken, checkoutUrl });
   } catch (e) {
     console.error(e);
     return fail(e instanceof Error ? e.message : "Erro ao criar pedido", 500);

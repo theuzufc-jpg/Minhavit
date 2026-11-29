@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { publicDb } from "@/lib/supabase";
 import type { PublicStore, PublicProduct } from "@/lib/types";
 import StoreView from "@/components/StoreView";
+import { mpConfigured } from "@/lib/mp";
 
 export const revalidate = 30;
 
@@ -27,5 +28,5 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function LojaPage({ params }: { params: Promise<{ slug: string }> }) {
   const r = await load((await params).slug);
   if (!r) notFound();
-  return <StoreView store={r.store} products={r.products} />;
+  return <StoreView store={{ ...r.store, mp_online: r.store.mp_online && mpConfigured() }} products={r.products} />;
 }

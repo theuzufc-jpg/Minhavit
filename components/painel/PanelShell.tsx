@@ -7,7 +7,7 @@ import { browserDb } from "@/lib/supabase-browser";
 import type { MyStore } from "@/lib/myStore";
 import Wizard from "./Wizard";
 
-type Ctx = { store: MyStore; setStore: (s: MyStore) => void; save: (patch: Partial<MyStore> & Record<string, unknown>) => Promise<MyStore>; isAdmin: boolean; reload: () => void };
+type Ctx = { mpAvailable: boolean; plansAvailable: boolean; store: MyStore; setStore: (s: MyStore) => void; save: (patch: Partial<MyStore> & Record<string, unknown>) => Promise<MyStore>; isAdmin: boolean; reload: () => void };
 const StoreCtx = createContext<Ctx | null>(null);
 export const useStore = () => useContext(StoreCtx)!;
 
@@ -21,10 +21,10 @@ const NAV = [
 
 export default function PanelShell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const [state, setState] = useState<{ loading: boolean; store: MyStore | null; isAdmin: boolean; error?: string }>({ loading: true, store: null, isAdmin: false });
+  const [state, setState] = useState<{ loading: boolean; store: MyStore | null; isAdmin: boolean; mp?: boolean; plans?: boolean; error?: string }>({ loading: true, store: null, isAdmin: false });
   const load = useCallback(() => {
-    api<{ store: MyStore | null; isAdmin?: boolean }>("/api/painel/store")
-      .then((r) => setState({ loading: false, store: r.store, isAdmin: !!r.isAdmin }))
+    api<{ store: MyStore | null; isAdmin?: boolean; mpAvailable?: boolean; plansAvailable?: boolean }>("/api/painel/store")
+      .then((r) => setState({ loading: false, store: r.store, isAdmin: !!r.isAdmin, mp: !!r.mpAvailable, plans: !!r.plansAvailable }))
       .catch((e) => setState({ loading: false, store: null, isAdmin: false, error: e.message }));
   }, []);
   useEffect(load, [load]);
@@ -40,7 +40,7 @@ export default function PanelShell({ children }: { children: ReactNode }) {
   if (state.error) return <div className="pn"><div className="pnBody"><div className="card"><p>{state.error}</p><button className="btnP" onClick={load}>Tentar de novo</button></div></div></div>;
   if (!state.store) return <Wizard onDone={load} onLogout={logout} />;
 
-  const ctx: Ctx = { store: state.store, setStore: (s) => setState((x) => ({ ...x, store: s })), save, isAdmin: state.isAdmin, reload: load };
+  const ctx: Ctx = { mpAvailable: !!state.mp, plansAvailable: !!state.plans, store: state.store, setStore: (s) => setState((x) => ({ ...x, store: s })), save, isAdmin: state.isAdmin, reload: load };
   return (
     <StoreCtx.Provider value={ctx}>
       <div className="pn">
