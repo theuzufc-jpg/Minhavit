@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { browserDb } from "@/lib/supabase-browser";
 import QRCode from "qrcode";
 import { formatBRL } from "@/lib/format";
 import type { OrderItem } from "@/lib/types";
@@ -24,6 +25,24 @@ export default function PedidoView({ token }: { token: string }) {
   const [err, setErr] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [sending, setSending] = useState<"" | "enviando" | "conferindo">("");
+  const [proofMsg, setProofMsg] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const sendProof = async (f: File | undefined) => {
+    if (!f) return; setSending("enviando"); setProofMsg("");
+    try {
+      const type = f.type === "application/pdf" ? "application/pdf" : f.type.startsWith("image/") ? (["image/png", "image/webp"].includes(f.type) ? f.type : "image/jpeg") : "";
+      const post = async (body: unknown) => { const r = await fetch(`/api/pedido/${token}/comprovante`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
+      const u = await post({ step: "url", contentType: type });
+      const up = await browserDb().storage.from("comprovantes").uploadToSignedUrl(u.path, u.token, f, { contentType: type });
+      if (up.error) throw new Error("Não deu para enviar o arquivo.");
+      setSending("conferindo");
+      const v = await post({ step: "done", path: u.path });
+      setProofMsg(v.verdict === "ok" ? "Pagamento confirmado! ✅" : "Comprovante enviado. A loja vai conferir e confirmar.");
+      const r = await fetch(`/api/pedido/${token}`, { cache: "no-store" }); if (r.ok) setD(await r.json());
+    } catch (e) { setProofMsg(e instanceof Error ? e.message : "Erro ao enviar"); }
+    finally { setSending(""); if (fileRef.current) fileRef.current.value = ""; }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -69,10 +88,15 @@ export default function PedidoView({ token }: { token: string }) {
           <button className="btnP" style={{ width: "100%" }} onClick={async () => { await navigator.clipboard.writeText(o.pixCopyPaste!); setCopied(true); setTimeout(() => setCopied(false), 2500); }}>
             {copied ? "Copiado! Cole no app do banco" : "Copiar Pix copia e cola"}
           </button>
-          <span className="muted">Depois de pagar, mande o comprovante para a loja{wa ? " pelo WhatsApp" : ""}.</span>
-          {wa && <a className="btnO" style={{ width: "100%" }} href={wa} target="_blank" rel="noreferrer">Enviar comprovante no WhatsApp</a>}
+          <span className="muted">Depois de pagar, envie o comprovante aqui. A confirmação sai na hora.</span>
+          <button className="btnO" style={{ width: "100%" }} disabled={!!sending} onClick={() => fileRef.current?.click()}>{sending === "enviando" ? "Enviando…" : sending === "conferindo" ? "Conferindo pagamento…" : "Já paguei · enviar comprovante"}</button>
+          <input ref={fileRef} type="file" accept="image/*,application/pdf" hidden onChange={(e) => sendProof(e.target.files?.[0])} />
         </div>
       )}
+      {o.payMethod === "pix_chave" && o.payStatus === "comprovante_enviado" && (
+        <div className="card" style={{ textAlign: "center" }}><strong>Comprovante recebido</strong><p className="muted" style={{ margin: "6px 0 0" }}>A loja está conferindo o pagamento. Esta tela atualiza sozinha.</p></div>
+      )}
+      {proofMsg && <div className="note ok" style={{ textAlign: "center" }}>{proofMsg}</div>}
 
       <div className="card">
         {o.items.map((i, k) => (
