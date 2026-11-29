@@ -1,0 +1,65 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import "server-only";
+
+export const ETAPAS = (o: any, food: boolean) => {
+  const t = o.entrega?.tipo;
+  if (o.entrega?.mesa) return ["Pedido recebido", "Pagamento confirmado", "Em preparo", "Pronto · levando à mesa", "Servido na mesa"];
+  return ["Pedido recebido", "Pagamento confirmado", food ? "Em preparo" : "Separando", t === "retirada" ? "Pronto para retirar" : t === "local" ? "Saiu para entrega" : "Enviado", t === "retirada" ? "Retirado" : "Entregue"];
+};
+
+export const PAY_ENUM: Record<string, string> = { pix: "mp_pix", cartao: "mp_cartao", pixmanual: "pix_chave", dinheiro: "dinheiro", cartaoentrega: "cartao_entrega" };
+
+/** Colunas espelhadas a partir do documento do pedido. */
+export function statusColumns(doc: any) {
+  const status = doc.cancelado ? "cancelado" : doc.etapa >= 4 ? "concluido" : doc.etapa === 3 ? "saiu" : doc.etapa === 2 ? "preparando" : "novo";
+  const ps = doc.pag?.status;
+  const pay_status = ps === "pago" ? "pago" : ps === "na entrega" ? (doc.etapa >= 4 ? "pago" : "na_entrega") : ps === "expirado" || ps === "cancelado" ? "expirado" : doc.comp?.ok ? "comprovante_enviado" : "aguardando";
+  return { status, pay_status };
+}
+
+/** Documento do pedido como o app espera, com o que o servidor guarda por fora. */
+export function docOf(row: any, withToken = true) {
+  const d = { ...(row.doc || {}) };
+  d.id = "o" + row.id; d.dbId = row.id; d.num = Number(row.code) || d.num;
+  if (withToken) d.token = row.public_token;
+  if (row.pix_copy_paste) d.pixCopy = row.pix_copy_paste;
+  if (row.mp_checkout_url) d.checkoutUrl = row.mp_checkout_url;
+  if (row.proof_check?.verdict) d.comp = { ...(d.comp || {}), checking: false, ok: row.proof_check.verdict === "ok", verdict: row.proof_check.verdict, reasons: row.proof_check.reasons || [], t: d.comp?.t || Date.now() };
+  return d;
+}
+
+/** Devolve ao estoque as variações de um pedido cancelado ou vencido. */
+export async function restockCfg(db: any, storeId: number, cart: any[]) {
+  if (!cart?.length) return;
+  const { data: s } = await db.from("stores").select("config").eq("id", storeId).single();
+  const cfg = s?.config; if (!cfg) return;
+  let changed = false;
+  for (const l of cart) {
+    if (l.v === null || l.v === undefined) continue;
+    const p = (cfg.prods || []).find((x: any) => x.id === l.pid); const v = p?.vars?.[Number(l.v)];
+    if (v) { v.est = (v.est || 0) + Math.max(0, Number(l.qtd) || 0); changed = true; }
+  }
+  if (changed) await db.from("stores").update({ config: cfg }).eq("id", storeId);
+}
+
+/** Pix vencido: marca expirado e devolve o estoque (chamado ao ler pedidos). */
+export async function expireOverdue(db: any, storeId: number) {
+  const { data: rows } = await db.from("orders").select("id, doc, cart").eq("store_id", storeId).eq("pay_status", "aguardando").lt("pix_expires_at", new Date().toISOString()).not("doc", "is", null);
+  for (const r of rows ?? []) {
+    const doc = r.doc; if (doc.comp?.ok || doc.etapa > 0) continue;
+    doc.cancelado = true; doc.naoPago = "expirado"; doc.pag.status = "expirado"; doc.hist = [...(doc.hist || []), { t: Date.now(), s: "Pix expirou sem pagamento" }];
+    await db.from("orders").update({ doc, ...statusColumns(doc), updated_at: new Date().toISOString() }).eq("id", r.id);
+    await restockCfg(db, storeId, r.cart);
+  }
+}
+
+/** Marca como pago (Mercado Pago, comprovante conferido ou lojista). */
+export function markPaidDoc(doc: any, why: string) {
+  if (doc.pag?.status === "pago") return doc;
+  const late = !!doc.cancelado;
+  doc.pag = { ...(doc.pag || {}), status: "pago" };
+  if (late) { doc.cancelado = false; doc.naoPago = null; doc.tarde = true; }
+  doc.hist = [...(doc.hist || []), { t: Date.now(), s: late ? "Pix recebido depois do prazo · pedido reativado" : why }];
+  if ((doc.etapa ?? 0) === 0) { doc.etapa = 1; doc.hist.push({ t: Date.now(), s: "Pagamento confirmado" }); }
+  return doc;
+}

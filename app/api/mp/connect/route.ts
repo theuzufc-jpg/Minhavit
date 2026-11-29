@@ -13,3 +13,14 @@ export async function GET() {
     return NextResponse.redirect(oauthUrl(`${payload}.${sig}`));
   } catch (e) { return errorResponse(e); }
 }
+
+// Desconectar a conta Mercado Pago da loja
+export async function DELETE() {
+  try {
+    const { store, db } = await requireStore();
+    const cfg = store.config ?? {};
+    if (cfg.receb) { cfg.receb.mpOk = false; if (cfg.receb.modo === "mp") cfg.receb.modo = "chave"; }
+    await db.from("stores").update({ mp_access_token_enc: null, mp_refresh_token_enc: null, mp_user_id: null, mp_token_expires_at: null, receive_mode: store.pix_key ? "pix_key" : "none", config: cfg }).eq("id", store.id);
+    return NextResponse.json({ ok: true });
+  } catch (e) { return errorResponse(e); }
+}

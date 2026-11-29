@@ -21,7 +21,7 @@ export default function Caixa() {
   if (!d) return <p className="muted">Carregando…</p>;
   const c = d.current;
   return <>
-    <div className="row" style={{ justifyContent: "space-between" }}><h2 className="h2" style={{ margin: 0 }}>Caixa do dia</h2><Link href="/painel" className="link">Voltar</Link></div>
+    <div className="row" style={{ justifyContent: "space-between" }}><h2 className="h2" style={{ margin: 0 }}>Caixa do dia</h2><Link href="/painel#painel" className="link">Voltar</Link></div>
     {!c ? (
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <p style={{ margin: 0 }}>O caixa está <b>fechado</b>. Abra para somar as vendas do dia e conferir o dinheiro na gaveta.</p>

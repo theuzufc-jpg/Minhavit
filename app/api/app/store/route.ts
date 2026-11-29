@@ -1,0 +1,65 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { NextResponse } from "next/server";
+import { adminDb } from "@/lib/admin";
+import { requireUser, requireStore, errorResponse, HttpError } from "@/lib/auth";
+import { columnsFromConfig, stripDataUrls, withServerFields } from "@/lib/app/store";
+
+const slugify = (s: string) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "minha-loja";
+const RESERVED = new Set(["painel", "entrar", "loja", "pedido", "api", "app", "admin", "dono", "nova-senha", "img"]);
+
+function clean(cfg: any) {
+  if (!cfg || typeof cfg !== "object") throw new HttpError(400, "Dados inválidos.");
+  const c = stripDataUrls(cfg);
+  delete c.id; delete c.assin;
+  if (JSON.stringify(c).length > 900_000) throw new HttpError(400, "A loja ficou grande demais. Use menos fotos.");
+  return c;
+}
+
+async function freeSlug(db: any, wanted: string, selfId?: number) {
+  const base = slugify(wanted); let slug = RESERVED.has(base) ? `${base}-loja` : base;
+  for (let i = 2; i < 60; i++) {
+    const { data } = await db.from("stores").select("id").eq("slug", slug).maybeSingle();
+    if (!data || data.id === selfId) return slug;
+    slug = `${base}-${i}`;
+  }
+  return `${base}-${Date.now() % 100000}`;
+}
+
+// Criar a loja (fim do cadastro guiado)
+export async function POST(req: Request) {
+  try {
+    const user = await requireUser();
+    const db = adminDb();
+    const { data: has } = await db.from("stores").select("id").eq("owner_id", user.id).limit(1);
+    if (has?.length) throw new HttpError(400, "Você já tem uma loja.");
+    const { config } = await req.json();
+    const c = clean(config);
+    if (String(c.nome || "").trim().length < 2) throw new HttpError(400, "Digite o nome da loja.");
+    const slug = await freeSlug(db, c.slug || c.nome);
+    c.slug = slug; c.plano = "Grátis"; c.receb = { ...(c.receb || {}), mpOk: false };
+    const { data: row, error } = await db.from("stores").insert({ owner_id: user.id, slug, config: c, ...columnsFromConfig(c) }).select("*").single();
+    if (error) throw error;
+    return NextResponse.json({ store: withServerFields(c, row) });
+  } catch (e) { return errorResponse(e); }
+}
+
+// Salvar alterações do painel
+export async function PUT(req: Request) {
+  try {
+    const { store: row, db } = await requireStore();
+    const { config } = await req.json();
+    const c = clean(config);
+    const patch: any = {};
+    if (c.slug && slugify(c.slug) !== row.slug) { patch.slug = await freeSlug(db, c.slug, row.id); }
+    c.slug = patch.slug ?? row.slug;
+    c.receb = { ...(c.receb || {}), mpOk: !!row.mp_access_token_enc };
+    // limite de produtos do plano grátis
+    if (row.plan === "gratis" || !row.plan_paid_until || new Date(row.plan_paid_until).getTime() + 3 * 864e5 < Date.now()) {
+      const n = (c.prods || []).length, before = (row.config?.prods || []).length;
+      if (n > 15 && n > before) throw new HttpError(400, "O plano Grátis permite até 15 produtos. Mude de plano em Menu › Meu plano.");
+    }
+    const { data, error } = await db.from("stores").update({ config: c, ...columnsFromConfig(c), ...patch }).eq("id", row.id).select("*").single();
+    if (error) throw error;
+    return NextResponse.json({ store: withServerFields(c, data) });
+  } catch (e) { return errorResponse(e); }
+}

@@ -1,0 +1,121 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { NextResponse } from "next/server";
+import { randomBytes } from "crypto";
+import { adminDb } from "@/lib/admin";
+import { requireStore, errorResponse } from "@/lib/auth";
+import { docOf, expireOverdue, PAY_ENUM, restockCfg, statusColumns } from "@/lib/app/orders";
+import { priceOrder } from "@/lib/app/pricing";
+import { withServerFields } from "@/lib/app/store";
+import { pixBrCode } from "@/lib/pixBrCode";
+import { mpConfigured, mpFetch, sellerToken, feeFor, appUrl } from "@/lib/mp";
+
+// Painel: pedidos atualizados (consulta a cada poucos segundos)
+export async function GET(req: Request) {
+  try {
+    const { store, db } = await requireStore();
+    await expireOverdue(db, store.id);
+    const since = new URL(req.url).searchParams.get("since");
+    let q = db.from("orders").select("*").eq("store_id", store.id).not("doc", "is", null).order("created_at", { ascending: false }).limit(300);
+    q = since ? q.gte("updated_at", new Date(Number(since) - 5000).toISOString()) : q.gte("created_at", new Date(Date.now() - 90 * 864e5).toISOString());
+    const { data } = await q;
+    return NextResponse.json({ orders: (data ?? []).map((o: any) => docOf(o)), now: Date.now() });
+  } catch (e) { return errorResponse(e); }
+}
+
+const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
+
+// Vitrine: cliente finaliza o pedido
+export async function POST(req: Request) {
+  try {
+    const b = await req.json();
+    const db = adminDb();
+    const { data: row } = await db.from("stores").select("*").eq("slug", String(b.slug ?? "")).maybeSingle();
+    if (!row?.config) return fail("Loja não encontrada", 404);
+    const cfg = withServerFields(row.config, row);
+    const mpOk = cfg.receb.modo === "mp" && cfg.receb.mpOk && mpConfigured();
+    let P: any;
+    try { P = priceOrder(cfg, b.cart, b.ck ?? {}, { mpOk }); } catch (e) { return fail((e as Error).message); }
+    if (P.error) return fail(P.error);
+
+    // estoque das variações
+    if (P.stock.length) {
+      const fresh = row.config;
+      for (const st of P.stock) { const v = fresh.prods.find((x: any) => x.id === st.pid)?.vars?.[st.v]; if (v) v.est = Math.max(0, (v.est || 0) - st.qtd); }
+      await db.from("stores").update({ config: fresh }).eq("id", row.id);
+    }
+    // uso do cupom
+    if (P.cupom) {
+      const fresh = (await db.from("stores").select("config").eq("id", row.id).single()).data?.config;
+      const c = fresh?.rec?.cupons?.list?.find((x: any) => x.cod === P.cupom);
+      if (c) { c.usos = (c.usos || 0) + 1; await db.from("stores").update({ config: fresh }).eq("id", row.id); }
+    }
+
+    const online = ["pix", "cartao", "pixmanual"].includes(P.pag);
+    const now = Date.now();
+    const mins = P.pag === "pixmanual" ? 30 : P.pag === "pix" ? 15 : P.pag === "cartao" ? 60 : 0;
+    const token = randomBytes(18).toString("base64url");
+    const doc: any = {
+      storeId: cfg.id, cliente: { n: P.nome, tel: P.tel }, itens: P.itens, subtotal: P.sub, frete: P.fr, total: P.total,
+      ...(P.desc ? { desconto: P.desc } : {}), ...(P.cupom ? { cupom: P.cupom } : {}), entrega: P.entrega,
+      pag: { metodo: P.pag, status: online ? "aguardando" : "na entrega", troco: P.troco },
+      etapa: online ? 0 : 1, codigo: String(1000 + Math.floor(Math.random() * 9000)), criado: now, agendado: P.agendado,
+      hist: [{ t: now, s: "Pedido recebido" }, ...(online ? [] : [{ t: now, s: "Pagamento na entrega" }])],
+      ...(mins ? { pixExp: now + mins * 60000 } : {}),
+    };
+    const fee = P.pag === "pix" || P.pag === "cartao" ? feeFor(row, P.total) : 0;
+    const ful = P.entrega.mesa ? "mesa" : P.entrega.tipo === "local" ? "entrega" : P.entrega.tipo === "brasil" ? "envio" : "retirada";
+    let order: any = null;
+    for (let attempt = 0; attempt < 5 && !order; attempt++) {
+      const { count } = await db.from("orders").select("id", { count: "exact", head: true }).eq("store_id", row.id);
+      const code = String(1001 + (count ?? 0) + attempt);
+      doc.num = Number(code);
+      const { data, error } = await db.from("orders").insert({
+        store_id: row.id, code, public_token: token, customer_name: P.nome, customer_phone: P.tel.replace(/\D/g, "").slice(0, 13),
+        fulfillment: ful, address: P.entrega.end ?? null, table_label: P.entrega.mesa ? String(P.entrega.mesa) : null,
+        items: P.itens.map((i: any) => ({ productId: 0, name: i.n + (i.ops.length ? ` (${i.ops.join(", ")})` : ""), priceCents: i.preco + i.extra, quantity: i.qtd })),
+        subtotal_cents: P.sub, delivery_fee_cents: P.fr, discount_cents: P.desc, total_cents: P.total, coupon_code: P.cupom,
+        change_for_cents: P.troco || null, pay_method: PAY_ENUM[P.pag], ...statusColumns(doc),
+        pix_expires_at: mins ? new Date(now + mins * 60000).toISOString() : null, platform_fee_cents: fee,
+        source: P.entrega.mesa ? "mesa" : String(b.source ?? "loja").slice(0, 20), doc, cart: b.cart,
+      }).select("*").single();
+      if (data) order = data; else if (error && error.code !== "23505") throw error;
+    }
+    if (!order) return fail("Não foi possível registrar o pedido. Tente de novo.");
+    doc.id = "o" + order.id;
+    const patch: any = { doc };
+
+    if (P.pag === "pixmanual") {
+      const R = cfg.receb;
+      patch.pix_copy_paste = pixBrCode({ key: row.pix_key || String(R.chave.v), name: R.chave.nome || cfg.nome, city: row.pix_city || "BRASIL", amountCents: P.total, txid: `MV${order.code}${row.id}` });
+    } else if (P.pag === "pix" || P.pag === "cartao") {
+      try {
+        const tk = await sellerToken(db, row);
+        const notify = `${appUrl()}/api/mp/webhook?s=${row.id}`; const ref = `order:${order.id}`;
+        if (P.pag === "pix") {
+          const p = await mpFetch("/v1/payments", tk, { idem: `mv-${order.id}`, body: {
+            transaction_amount: P.total / 100, payment_method_id: "pix", description: `${cfg.nome} · pedido #${order.code}`,
+            payer: { email: `pedido${order.id}@minhavit.app`, first_name: P.nome.split(" ")[0] }, external_reference: ref, notification_url: notify,
+            date_of_expiration: new Date(now + 15 * 60000).toISOString().replace("Z", "-00:00"), ...(fee ? { application_fee: fee / 100 } : {}),
+          } });
+          patch.mp_payment_id = String(p.id); patch.pix_copy_paste = p.point_of_interaction?.transaction_data?.qr_code ?? null;
+        } else {
+          const pr = await mpFetch("/checkout/preferences", tk, { body: {
+            items: [{ title: `${cfg.nome} · pedido #${order.code}`, quantity: 1, unit_price: P.total / 100, currency_id: "BRL" }],
+            external_reference: ref, notification_url: notify, auto_return: "approved",
+            back_urls: { success: `${appUrl()}/pedido/${token}`, pending: `${appUrl()}/pedido/${token}`, failure: `${appUrl()}/pedido/${token}` },
+            payment_methods: { excluded_payment_types: [{ id: "ticket" }], installments: 12 }, ...(fee ? { marketplace_fee: fee / 100 } : {}),
+          } });
+          patch.mp_checkout_url = pr.init_point;
+        }
+      } catch (e) {
+        console.error(e);
+        doc.cancelado = true; doc.naoPago = "erro"; doc.pag.status = "cancelado";
+        await db.from("orders").update({ doc, ...statusColumns(doc) }).eq("id", order.id);
+        await restockCfg(db, row.id, b.cart);
+        return fail("O pagamento online não está disponível agora. Escolha outra forma de pagamento.");
+      }
+    }
+    await db.from("orders").update(patch).eq("id", order.id);
+    return NextResponse.json({ order: docOf({ ...order, ...patch }) });
+  } catch (e) { console.error(e); return fail(e instanceof Error ? e.message : "Erro ao criar pedido", 500); }
+}

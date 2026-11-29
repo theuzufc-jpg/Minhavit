@@ -1,0 +1,92 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import "server-only";
+import { mpConfigured } from "@/lib/mp";
+
+export const cfgId = (dbId: number) => "s" + dbId;
+const PLAN_NAME: Record<string, string> = { gratis: "Grátis", essencial: "Essencial", profissional: "Profissional" };
+export const PLAN_KEY: Record<string, string> = { "Grátis": "gratis", Essencial: "essencial", Profissional: "profissional" };
+
+/** Loja antiga (sem config) → formato do app. */
+export function configFromColumns(row: any, products: any[]): any {
+  const food = /acai|hamb|pizz|bolo|doce|marmit|salgad|lanche|restaur|sorvet|cafe|padar|churras|comida|bebida|sushi|pastel|tapioc/i.test(String(row.segment ?? ""));
+  const cats: { id: string; n: string }[] = [];
+  for (const p of products) { const n = p.category?.trim() || "Outros"; if (!cats.find((c) => c.n === n)) cats.push({ id: "c" + (cats.length + 1), n }); }
+  return {
+    nome: row.name, slug: row.slug, tipo: food ? "comida" : "produtos", segmento: row.segment ?? "", cidade: row.city ?? "", whatsapp: row.whatsapp ?? "",
+    bio: row.description ?? "", template: food ? "cardapio" : "vitrine", pal: row.palette ?? { p: "#E8A10C", a: "#1F1300", bg: "#FFF9EC", tx: "#231A07" },
+    logo: { estilo: "selo", icone: food ? "panela" : "sacola", ...(row.logo_url ? { img: row.logo_url } : {}) },
+    banner: row.banner_url ? { tipo: "foto", img: row.banner_url } : { tipo: "padrao" },
+    plano: "Grátis", pausada: !row.is_open, horarios: { abre: "00:00", fecha: "23:59", dias: [0, 1, 2, 3, 4, 5, 6] }, agendamento: true, preparo: food ? "30–45 min" : "",
+    entrega: {
+      local: { on: !!row.allow_delivery, minimo: row.min_order_cents ?? 0, gratisAcima: 0, bairros: [{ n: (row.city || "Cidade").split(/[/-]/)[0].trim() + " (toda a cidade)", taxa: row.delivery_fee_cents ?? 0, tempo: "30–50 min" }] },
+      brasil: { on: !!row.allow_shipping, conectado: false, transp: ["PAC", "SEDEX"], prazo: 1 },
+      retirada: { on: !!row.allow_pickup, endereco: row.address ?? "", tempo: "30 min" },
+    },
+    pag: { mp: false, pixManual: row.receive_mode === "pix_key", dinheiro: !!row.accept_cash, cartaoEntrega: !!row.accept_card_on_delivery },
+    receb: { modo: "chave", mpOk: false, auto: {}, chave: { tipo: "Celular", v: row.pix_key ?? "", nome: row.pix_name ?? row.name } },
+    cats, prods: products.map((p) => ({
+      id: "p" + p.id, n: p.name, d: p.description ?? "", preco: p.price_cents, ...(p.promo_price_cents ? { promo: p.promo_price_cents } : {}),
+      img: p.image_url ?? "", imgs: p.images?.length ? p.images : p.image_url ? [p.image_url] : [], cat: cats.find((c) => c.n === (p.category?.trim() || "Outros"))!.id,
+      dest: !!p.is_featured, ativo: p.is_active !== false, grupos: [],
+    })),
+    rec: { cupons: { on: false, list: [] }, fid: { on: false, meta: 10, premio: "", min: 0, resg: {} }, aval: { on: true, list: [] }, mesa: { on: false, qtd: 8 }, comanda: { on: food, auto: false, imp: "Sem impressora (PDF no celular)", copias: 1, con: false }, som: { on: true, tipo: "campainha" } },
+  };
+}
+
+/** Aplica o que só o servidor decide (plano, Mercado Pago, id) por cima do que o lojista salvou. */
+export function withServerFields(cfg: any, row: any) {
+  const c = { ...cfg, id: cfgId(row.id), slug: row.slug };
+  c.plano = PLAN_NAME[row.plan] ?? "Grátis";
+  const paidUntil = row.plan_paid_until ? new Date(row.plan_paid_until).getTime() : 0;
+  c.assin = { ...(cfg.assin || {}), status: row.plan === "gratis" ? "ok" : paidUntil > Date.now() ? "ok" : paidUntil + 3 * 864e5 > Date.now() ? "atrasado" : "suspenso", venc: paidUntil || Date.now(), metodo: "pix", periodo: cfg.assin?.periodo || "mensal", hist: cfg.assin?.hist || [] };
+  const R = { ...(cfg.receb || { modo: "chave", auto: {}, chave: { tipo: "Celular", v: "", nome: c.nome } }) };
+  R.mpOk = !!row.mp_access_token_enc && mpConfigured();
+  if (R.modo === "mp" && !R.mpOk) R.modo = "chave";
+  if (R.modo === "auto") R.modo = "chave";
+  R.auto = R.auto || {};
+  c.receb = R;
+  c.pag = { ...(cfg.pag || {}), mp: R.modo === "mp" && R.mpOk, pixManual: !(R.modo === "mp" && R.mpOk) };
+  return c;
+}
+
+/** O que vai para a vitrine pública (sem dados internos). */
+export function publicConfig(cfg: any) {
+  const c = JSON.parse(JSON.stringify(cfg));
+  if (c.rec?.cupons?.list) c.rec.cupons.list = c.rec.cupons.list.filter((x: any) => x.on && x.pub).map((x: any) => ({ ...x, usos: 0 }));
+  if (c.rec?.fid) c.rec.fid.resg = {};
+  if (c.receb) c.receb = { modo: c.receb.modo, mpOk: c.receb.mpOk, auto: {}, chave: c.receb.modo === "chave" ? c.receb.chave : { tipo: "", v: "", nome: c.receb.chave?.nome || c.nome } };
+  delete c.assin;
+  return c;
+}
+
+/** Colunas do banco que acompanham a config (para relatórios, painel do dono e vitrine). */
+export function columnsFromConfig(c: any) {
+  const R = c.receb || {};
+  const keyType: Record<string, string> = { Celular: "telefone", CPF: "cpf", CNPJ: "cnpj", "E-mail": "email", "Aleatória": "aleatoria" };
+  let pixKey = String(R.chave?.v || "").trim();
+  const kt = keyType[R.chave?.tipo] ?? "aleatoria";
+  if (kt === "cpf" || kt === "cnpj") pixKey = pixKey.replace(/\D/g, "");
+  if (kt === "telefone") { const d = pixKey.replace(/\D/g, ""); pixKey = d ? (d.startsWith("55") && d.length > 11 ? `+${d}` : `+55${d}`) : ""; }
+  if (kt === "email") pixKey = pixKey.toLowerCase();
+  return {
+    name: String(c.nome || "Minha loja").slice(0, 80), description: String(c.bio || "").slice(0, 300) || null,
+    whatsapp: String(c.whatsapp || "").replace(/\D/g, "").slice(0, 13) || null, city: String(c.cidade || "").slice(0, 60) || null,
+    segment: String(c.segmento || "").slice(0, 60) || null, template: String(c.template || "vitrine").slice(0, 40), palette: c.pal ?? null,
+    logo_url: typeof c.logo?.img === "string" && !c.logo.img.startsWith("data:") ? c.logo.img : null,
+    banner_url: typeof c.banner?.img === "string" && !c.banner.img.startsWith("data:") ? c.banner.img : null,
+    is_open: !c.pausada, allow_delivery: !!c.entrega?.local?.on, allow_pickup: !!c.entrega?.retirada?.on, allow_shipping: !!c.entrega?.brasil?.on,
+    accept_cash: !!c.pag?.dinheiro, accept_card_on_delivery: !!c.pag?.cartaoEntrega,
+    receive_mode: R.modo === "mp" && R.mpOk ? "mercado_pago" : pixKey ? "pix_key" : "none",
+    pix_key_type: kt, pix_key: pixKey || null, pix_name: String(R.chave?.nome || c.nome || "").slice(0, 25) || null,
+    pix_city: String(c.cidade || "").split(/[/-]/)[0].trim().slice(0, 15) || null, hours_text: c.horarios ? `${c.horarios.abre} às ${c.horarios.fecha}` : null,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+/** Remove fotos em base64 (o app sobe as fotos para o armazenamento; base64 deixaria a config enorme). */
+export function stripDataUrls(x: any): any {
+  if (typeof x === "string") return x.startsWith("data:") && x.length > 2000 ? "" : x;
+  if (Array.isArray(x)) return x.filter((v) => !(typeof v === "string" && v.startsWith("data:") && v.length > 2000)).map(stripDataUrls);
+  if (x && typeof x === "object") { const o: any = {}; for (const k of Object.keys(x)) o[k] = stripDataUrls(x[k]); return o; }
+  return x;
+}

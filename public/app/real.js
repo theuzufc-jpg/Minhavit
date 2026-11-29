@@ -1,0 +1,415 @@
+/* MINHAVIT — o app de verdade: troca as partes simuladas do protótipo por dados e pagamentos reais.
+   Carregado por último. Modos: painel (lojista), loja (vitrine pública) e pedido (acompanhamento). */
+(function () {
+  var R = window.MV_REAL || {}, M = window.MV_MODE, HOST = location.host;
+
+  /* ---------- utilidades ---------- */
+  function api(url, opt) {
+    opt = opt || {};
+    return fetch(url, { method: opt.method || (opt.body ? 'POST' : 'GET'), headers: opt.body ? { 'Content-Type': 'application/json' } : {}, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (r.status === 401 && M === 'painel') { location.href = '/entrar'; }
+          if (!r.ok) throw new Error(j.error || 'Algo deu errado. Tente de novo.');
+          return j;
+        });
+      });
+  }
+  window.mvApi = api;
+  function storeUrl(s) { return location.origin + '/loja/' + (s || store()).slug; }
+  function digits(t) { return String(t || '').replace(/\D/g, ''); }
+  function waLink(tel, txt) { var n = digits(tel); if (!n) return ''; return 'https://wa.me/' + (n.indexOf('55') === 0 && n.length > 11 ? n : '55' + n) + '?text=' + encodeURIComponent(txt || ''); }
+  function typing() { var a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName); }
+  function qrImg(d, size) { return '<img class="mvqr" src="/api/app/qr?d=' + encodeURIComponent(d) + '" width="' + (size || 210) + '" height="' + (size || 210) + '" alt="QR Code">'; }
+
+  /* tira do app tudo o que era só da demonstração */
+  function clean(h) {
+    if (!h) return h;
+    return String(h)
+      .split('minhavit.com.br/').join(HOST + '/loja/')
+      .replace(/<button[^>]*data-act="simorder"[^>]*>[\s\S]*?<\/button>/g, '<button class="btn p" data-act="simorder">' + ic('plus', 18) + ' Lançar pedido</button>')
+      .replace(/(<button[^>]*?)>Simular pagamento aprovado<\/button>/g, '$1 disabled>Aguardando pagamento</button>')
+      .replace(/<button[^>]*data-act="adv"[^>]*>Simular pagamento<\/button>/g, '<span class="pill warn">Aguardando pagamento</span>')
+      .replace(/<button[^>]*data-act="pxlate"[^>]*>Simular: Pix caiu depois<\/button>/g, '')
+      .replace(/<div class="card" style="border-style:dashed"><h3>Demonstração<\/h3>[\s\S]*?<\/div><\/div>/g, '')
+      .replace(/<div class="bx" style="border-style:dashed"><strong>Demonstração<\/strong>[\s\S]*?<\/div><\/div>/g, '')
+      .replace(/<p[^>]*>Demonstração: nenhum pagamento real é feito\.<\/p>/g, '')
+      .replace(/<small[^>]*>Demonstração: nenhuma cobrança é feita\.<\/small>/g, '')
+      .replace(/<button class="btn p" data-act="plpaid"[^>]*>Simular: paguei<\/button>/g, '<div class="pwait6" style="justify-content:center"><span class="dot6"></span> Aguardando o Pix… o plano ativa sozinho.</div>')
+      .replace(/<a class="btn" href="#entregador">App do entregador<\/a>/g, '')
+      .replace(/<a href="#entregador">[\s\S]*?<\/a>/g, '')
+      .replace(/ Na demonstração, a aprovação chega em alguns segundos\./g, '');
+  }
+  Object.keys(VIEWS).forEach(function (k) { var f = VIEWS[k]; VIEWS[k] = function () { return clean(f.apply(this, arguments)); }; });
+  var _render = render;
+  render = function () {
+    _render();
+    var ov = document.getElementById('ov'); if (ov && ov.innerHTML) ov.innerHTML = clean(ov.innerHTML);
+  };
+  demoMenu = function () { return ''; };
+
+  /* lojas de exemplo continuam disponíveis só para modelos e produtos de exemplo */
+  store = function (id) {
+    id = id || UI.storeId;
+    return ST.stores.find(function (s) { return s.id === id; }) || (window.MV_DEMO.stores.find(function (s) { return s.id === id; })) || ST.stores[0] || window.MV_DEMO.stores[0];
+  };
+  var _prev = previewStore;
+  previewStore = function (w) { var keep = ST.stores; ST.stores = window.MV_DEMO.stores.concat(keep); try { return _prev(w); } finally { ST.stores = keep; } };
+
+  /* QR Code de verdade (Pix, mesas e mensalidade) */
+  window.__qr = null;
+  qrSVG = function (seed) {
+    if (window.__qr) return qrImg(window.__qr);
+    if (M === 'painel' && UI.tab === 'recursos') { var n = Math.round((seed - 3) / 7); return qrImg(storeUrl() + '?mesa=' + n); }
+    return '<div style="width:210px;height:210px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#fff;color:#999;font-size:13px;text-align:center;margin:0 auto">Gerando QR…</div>';
+  };
+  pixCode = function (s, o) { return (o && o.pixCopy) || ''; };
+
+  ACT.share = function () { var u = storeUrl(); if (navigator.share) navigator.share({ title: store().nome, url: u }).catch(function () {}); else copyTxt(u, 'Link da loja copiado'); };
+  ACT.copylink = function () { copyTxt(storeUrl(), 'Link da loja copiado'); };
+  ACT.wa = function () { var s = store(), l = waLink(s.whatsapp, 'Olá! Vim pela loja ' + s.nome + ' no MINHAVIT.'); if (l) window.open(l, '_blank'); else toast('A loja ainda não cadastrou o WhatsApp'); return 'nav'; };
+  VIEWS.entregador = function () { return '<div class="wiz"><div class="card" style="text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center"><h2>App do entregador</h2><p class="mut">Está chegando. Por enquanto, os pedidos de entrega aparecem no painel e você avisa o cliente pelo WhatsApp.</p><button class="btn p" data-act="tab" data-v="pedidos" onclick="location.hash=\'painel\'">Voltar ao painel</button></div></div>'; };
+  VIEWS.admin = function () { location.href = '/dono'; return ''; };
+  VIEWS.inicio = function () {
+    if (M === 'painel') { setTimeout(function () { location.hash = ST.stores.length ? 'painel' : 'cadastro'; }, 0); return ''; }
+    if (M === 'loja') { setTimeout(function () { location.hash = 'loja'; }, 0); return ''; }
+    setTimeout(function () { location.hash = 'pedido'; }, 0); return '';
+  };
+
+  /* impressão da comanda de verdade */
+  ACT.comprint = function () {
+    var p = document.querySelector('.cmd .paper'); if (!p) return;
+    var w = window.open('', '_blank', 'width=420,height=700'); if (!w) { toast('Permita janelas para imprimir'); return; }
+    w.document.write('<html><head><title>Comanda</title><link rel="stylesheet" href="/app/base.css"><link rel="stylesheet" href="/app/v3.css"><style>body{background:#fff;margin:0;padding:8px}.paper{box-shadow:none!important;margin:0 auto}</style></head><body>' + p.outerHTML + '<script>setTimeout(function(){print();},400)<\/script></body></html>');
+    w.document.close(); UI.comanda = null;
+  };
+
+  /* fotos: no painel sobem para o armazenamento; na vitrine viram imagem leve para enviar */
+  function shrink(f, max, cb) {
+    var r = new FileReader();
+    r.onload = function () { var im = new Image(); im.onload = function () { var k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c); }; im.onerror = function () { toast('Não deu para abrir essa imagem'); }; im.src = r.result; };
+    r.readAsDataURL(f);
+  }
+  resizeFile = function (f, cb) {
+    if (M !== 'painel') { shrink(f, 1400, function (c) { cb(c.toDataURL('image/jpeg', .82)); }); return; }
+    shrink(f, 1400, function (c) {
+      c.toBlob(function (blob) {
+        api('/api/painel/upload', { body: { contentType: 'image/jpeg' } }).then(function (u) {
+          return fetch(R.supabaseUrl + '/storage/v1/object/upload/sign/public/' + u.path + '?token=' + encodeURIComponent(u.token), { method: 'PUT', headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'false' }, body: blob })
+            .then(function (r) { if (!r.ok) throw new Error('Não deu para enviar a foto.'); cb(u.url); });
+        }).catch(function (e) { toast(e.message); });
+      }, 'image/jpeg', .85);
+    });
+  };
+
+  if (M === 'painel') painel(); else cliente();
+  render();
+
+  /* =================================================================== */
+  /* PAINEL DO LOJISTA                                                    */
+  /* =================================================================== */
+  function painel() {
+    if (R.store) UI.storeId = R.store.id;
+    try { var u0 = JSON.parse(sessionStorage.getItem('mv-ui') || 'null'); if (u0 && u0.tab) UI.tab = u0.tab; } catch (e) {}
+    var snap = { store: R.store ? JSON.stringify(R.store) : null, orders: {} };
+    ST.orders.forEach(function (o) { snap.orders[o.id] = JSON.stringify(o); });
+    var saveT = null, saving = false;
+
+    function reloadStore() { return api('/api/app/me').then(function (r) { if (r.store) { ST.stores = [r.store]; snap.store = JSON.stringify(r.store); R.mpAvailable = r.mpAvailable; R.plansAvailable = r.plansAvailable; } render(); }); }
+    function sync() {
+      var s = ST.stores[0];
+      if (s && !saving) {
+        var js = JSON.stringify(s);
+        if (js !== snap.store) {
+          saving = true; var sent = js;
+          api('/api/app/store', { method: 'PUT', body: { config: s } }).then(function (r) {
+            saving = false; var cur = ST.stores[0];
+            ['slug', 'plano', 'assin', 'receb', 'pag'].forEach(function (k) { cur[k] = r.store[k]; });
+            snap.store = JSON.stringify(cur) === sent ? JSON.stringify(cur) : sent;
+            if (JSON.stringify(cur) !== snap.store) sync();
+          }).catch(function (e) { saving = false; toast(e.message); reloadStore(); });
+        }
+      }
+      ST.orders.forEach(function (o) {
+        var j = JSON.stringify(o); if (snap.orders[o.id] === j || !o.dbId) return;
+        snap.orders[o.id] = j;
+        api('/api/app/order', { method: 'PATCH', body: { id: o.id, doc: o } }).catch(function (e) { toast(e.message); });
+      });
+    }
+    save = function () { clearTimeout(saveT); saveT = setTimeout(sync, 600); try { sessionStorage.setItem('mv-ui', JSON.stringify({ tab: UI.tab })); } catch (e) {} };
+    window.addEventListener('beforeunload', function () { if (saveT) { clearTimeout(saveT); sync(); } });
+
+    /* pedidos novos chegando (consulta a cada 8 s) */
+    var last = Date.now();
+    setInterval(function () {
+      if (!ST.stores.length || document.hidden) return;
+      api('/api/app/orders?since=' + last).then(function (r) {
+        last = r.now; var changed = false, som = recOf(store()).som;
+        r.orders.forEach(function (d) {
+          var i = ST.orders.findIndex(function (x) { return x.id === d.id; }), loc = i >= 0 ? ST.orders[i] : null;
+          if (loc && snap.orders[d.id] !== JSON.stringify(loc)) return; // alteração local ainda sendo salva
+          if (loc && JSON.stringify(loc) === JSON.stringify(d)) return;
+          if (!loc) { ST.orders.push(d); UI.fresh[d.id] = 1; if (som.on) beep(som.tipo); toast('Novo pedido #' + d.num + ' · ' + brl(d.total)); setTimeout(function () { delete UI.fresh[d.id]; }, 6000); }
+          else ST.orders[i] = d;
+          snap.orders[d.id] = JSON.stringify(d); changed = true;
+        });
+        if (changed && !typing() && !UI.edit) render();
+      }).catch(function () {});
+    }, 8000);
+
+    /* cadastro guiado → cria a loja de verdade */
+    var HAS = {}; (R.imgs || []).forEach(function (x) { HAS[x] = 1; });
+    function fixImg(p, s) {
+      var ok = function (x) { return !x || x.indexOf('img/') !== 0 || HAS[x.split('#')[0]]; };
+      if (p.imgs) p.imgs = p.imgs.filter(ok);
+      if (!ok(p.img)) p.img = (p.imgs && p.imgs[0]) || ('svg:' + (s.tipo === 'comida' ? 'copo' : 'garrafa') + ':' + s.pal.p);
+    }
+    ACT.wcreate = function () {
+      if (saving) return 'nav';
+      var s = previewStore(UI.wiz); delete s.id; s.slug = slugify(s.nome);
+      (s.prods || []).forEach(function (p) { fixImg(p, s); });
+      if (s.banner && s.banner.img && s.banner.img.indexOf('img/') === 0 && !HAS[s.banner.img]) s.banner = { tipo: 'padrao' };
+      recebOf(s); syncPag(s); recOf(s);
+      saving = true; toast('Criando sua loja…');
+      api('/api/app/store', { body: { config: s } }).then(function (r) {
+        saving = false; ST.stores = [r.store]; UI.storeId = r.store.id; snap.store = JSON.stringify(r.store);
+        UI.wiz = null; UI.tab = 'inicio'; toast('Loja criada! Confira o painel.'); location.hash = 'painel'; render();
+      }).catch(function (e) { saving = false; toast(e.message); });
+      return 'nav';
+    };
+
+    /* navegação para fora do painel */
+    ACT.openstore = function () { window.open(storeUrl(), '_blank'); return 'nav'; };
+    ACT.seeorder = function (d) { var o = ST.orders.find(function (x) { return x.id === d.id; }); if (o && o.token) window.open('/pedido/' + o.token, '_blank'); return 'nav'; };
+    ACT.simorder = function () { window.open(storeUrl() + '?balcao=1', '_blank'); return 'nav'; };
+    ACT.mesatest = function (d) { window.open(storeUrl() + '?mesa=' + d.v, '_blank'); return 'nav'; };
+    ACT.mesaprint = function () {
+      var s = store(), n = recOf(s).mesa.qtd, w = window.open('', '_blank'); if (!w) { toast('Permita janelas para imprimir'); return; }
+      var cells = ''; for (var i = 1; i <= n; i++) cells += '<div style="border:1px solid #ddd;border-radius:12px;padding:12px;text-align:center;break-inside:avoid"><b style="font-size:18px">' + esc(s.nome) + '</b><img src="/api/app/qr?d=' + encodeURIComponent(storeUrl() + '?mesa=' + i) + '" style="width:100%;display:block"><div style="font-size:26px;font-weight:800">Mesa ' + i + '</div><small>Aponte a câmera e peça aqui</small></div>';
+      w.document.write('<html><head><title>QR das mesas</title></head><body style="font-family:system-ui;margin:12px"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">' + cells + '</div><script>setTimeout(function(){print()},800)<\/script></body></html>'); w.document.close();
+    };
+
+    /* Mercado Pago de verdade */
+    ACT.mpcon = function () {
+      if (!R.mpAvailable) { toast('O Mercado Pago entra no ar em breve. Por enquanto use o Pix na sua chave.'); return; }
+      if (!confirm('Pedidos pagos online (Pix ou cartão) a partir de R$ 20 têm a taxa de R$ 0,49 da MINHAVIT, além da taxa do Mercado Pago. Dinheiro e cartão na entrega continuam sem taxa. Você concorda?')) return;
+      api('/api/painel/store', { method: 'PATCH', body: { acceptFee: true } }).then(function () { location.href = '/api/mp/connect'; }).catch(function (e) { toast(e.message); });
+      return 'nav';
+    };
+    ACT.mpoff = function () {
+      if (!confirm('Desconectar o Mercado Pago? O Pix na sua chave continua funcionando.')) return;
+      api('/api/mp/connect', { method: 'DELETE' }).then(function () { toast('Mercado Pago desconectado.'); reloadStore(); }).catch(function (e) { toast(e.message); });
+      return 'nav';
+    };
+    ACT.mpcreate = function () { window.open('https://www.mercadopago.com.br/hub/registration/landing', '_blank'); return 'nav'; };
+    var _rcv = ACT.rcvmodo;
+    ACT.rcvmodo = function (d) { if (d.v === 'auto') { toast('A conta automática chega em breve. Use o Mercado Pago ou o Pix na sua chave.'); return; } return _rcv(d); };
+    ACT.autocreate = function () { toast('A conta automática chega em breve.'); };
+    ACT.mecon = function () { toast('A geração de etiquetas pelo Melhor Envio chega em breve. Por enquanto o frete é calculado pela região do CEP.'); };
+    var mp = new URLSearchParams(location.search).get('mp');
+    if (mp) { setTimeout(function () { toast(mp === 'ok' ? 'Mercado Pago conectado! Pix e cartão confirmam sozinhos.' : 'Não deu para conectar o Mercado Pago. Tente de novo.'); }, 300); history.replaceState(null, '', '/painel#painel'); if (mp === 'ok') { UI.tab = 'config'; } }
+
+    /* mensalidade por Pix (vai para a conta da plataforma) */
+    var planPoll = null;
+    ACT.planpay = function (d) {
+      if (!R.plansAvailable) { toast('O pagamento da mensalidade pelo app chega em breve.'); return; }
+      toast('Gerando o Pix…');
+      api('/api/painel/plano', { body: { plan: d.v, anual: !!UI.anual } }).then(function (r) {
+        UI.payPlan = { plano: d.v, real: r }; render();
+        clearInterval(planPoll);
+        planPoll = setInterval(function () { api('/api/painel/plano?id=' + r.id).then(function (x) { if (x.status === 'approved') { clearInterval(planPoll); UI.payPlan = null; toast('Pagamento confirmado · plano ' + d.v + ' ativo'); reloadStore(); } }).catch(function () {}); }, 5000);
+      }).catch(function (e) { toast(e.message); });
+      return 'nav';
+    };
+    var _pm = ACT.pmclose; ACT.pmclose = function (d) { clearInterval(planPoll); return _pm ? _pm(d) : (UI.payPlan = null); };
+    ACT.plpaid = function () { toast('Assim que o Pix cair, o plano ativa sozinho.'); };
+    ACT.plsim = function () {};
+    ACT.cardopen = function () { toast('A cobrança automática no cartão chega em breve. Pague com Pix.'); };
+    ACT.planfree = function () { toast('Para voltar ao Grátis, é só não renovar a mensalidade.'); };
+    ACT.upok = function () { UI.upsell = null; UI.tab = 'plano'; save(); };
+    var _plmodal = window.payPlanHTML;
+    // o modal do plano usa qrSVG e um código fixo: troca pelo Pix real
+    var _rpn = renderPainel;
+    renderPainel = function () {
+      var P = UI.payPlan && UI.payPlan.real; window.__qr = P ? (P.copy || null) : null;
+      try {
+        var h = _rpn();
+        if (P && P.copy) h = h.replace(/data-act="copy" data-v="00020126580014br\.gov\.bcb\.pix0136minhavit-plano-[^"]*"/, 'data-act="copy" data-v="' + esc(P.copy) + '"');
+        if (P && P.qr) h = h.replace(/<img class="mvqr"[^>]*>/, '<img class="mvqr" src="data:image/png;base64,' + P.qr + '" width="210" height="210" alt="QR Code">');
+        return h;
+      } finally { window.__qr = null; }
+    };
+    VIEWS.painel = function () { return clean(ST.stores.length ? renderPainel() : (setTimeout(function () { location.hash = 'cadastro'; }, 0), '')); };
+
+    /* Menu: atalhos extras do app real */
+    var _menu = pMenu;
+    pMenu = function (s) {
+      var x = [['/caixa', 'cash', '#E3F6EC', '#0F7B4D', 'Caixa do dia', 'Abrir, fechar, sangria e suprimento'], ['/extrato', 'chart', '#EAEFFF', '#1D3FE0', 'Extrato e planilha', 'Recebimentos por forma de pagamento · baixar CSV']];
+      if (R.isAdmin) x.push(['/dono', 'star', '#FFF2D6', '#8A5200', 'Painel do dono', 'Lojas, assinaturas e taxas']);
+      var extra = x.map(function (i) { return '<a href="' + i[0] + '"><span class="eic" style="background:' + i[2] + ';color:' + i[3] + '">' + ic(i[1], 22) + '</span><span><b>' + i[4] + '</b><small>' + i[5] + '</small></span>' + ic('back', 18) + '</a>'; }).join('') +
+        '<button data-act="logout"><span class="eic" style="background:#FDECEA;color:#B42318">' + ic('x', 22) + '</span><span><b>Sair</b><small>' + esc(R.email || '') + '</small></span></button>';
+      return _menu(s).replace(/<\/div>$/, extra + '</div>');
+    };
+    XT.menu = function (s) { return pMenu(s); };
+    ACT.logout = function () { fetch('/api/auth/logout', { method: 'POST' }).finally(function () { location.href = '/entrar'; }); return 'nav'; };
+  }
+
+  /* =================================================================== */
+  /* VITRINE E ACOMPANHAMENTO (cliente)                                   */
+  /* =================================================================== */
+  function cliente() {
+    var s0 = ST.stores[0]; UI.storeId = s0.id;
+    if (M === 'loja') { UI.mesa = R.mesa || 0; }
+    if (M === 'pedido') { UI.orderId = R.order.id; }
+    var KEYP = 'mv-pedidos-' + s0.slug;
+    function remember() {
+      if (M !== 'loja') return;
+      try { localStorage.setItem(KEYP, JSON.stringify(ST.orders.filter(function (o) { return o.token; }).slice(-20))); } catch (e) {}
+    }
+    function put(doc) {
+      var i = ST.orders.findIndex(function (x) { return x.id === doc.id || (x.token && x.token === doc.token); });
+      if (i >= 0) { var keep = ST.orders[i]; if (keep.comp && keep.comp.checking && !(doc.comp && doc.comp.verdict)) doc.comp = keep.comp; ST.orders[i] = doc; } else ST.orders.push(doc);
+      remember(); return doc;
+    }
+    function cur() { return ST.orders.find(function (x) { return x.id === UI.orderId; }); }
+
+    /* guarda as escolhas do produto para o servidor recalcular */
+    var _add = addToCart;
+    addToCart = function () {
+      var sh = UI.sheet, n = UI.cart.length; _add();
+      if (sh && UI.cart.length > n) { var it = UI.cart[UI.cart.length - 1]; it.sel = JSON.parse(JSON.stringify(sh.sel || {})); it.v = sh.v; }
+    };
+    if (typeof _newOrder === 'function') newOrderFrom = _newOrder; // sem som de "pedido novo" no celular do cliente
+    function restoreSel(o, from) { if (!o) return; for (var j = from; j < UI.cart.length; j++) { var it = UI.cart[j], src = o.itens[j - from]; if (src) { it.sel = src.sel || {}; it.v = src.v; } } }
+
+    /* finalizar: o servidor confere preços, frete, cupom, estoque e gera o Pix */
+    var pending = null, busy = false;
+    var _place = placeOrder;
+    placeOrder = function () {
+      if (busy) return;
+      var s = store();
+      pending = { cart: UI.cart.filter(function (i) { return i.sid === s.id; }).map(function (i) { return { pid: i.pid, qtd: i.qtd, sel: i.sel || {}, v: i.v, obs: i.obs || '' }; }), cartUI: JSON.parse(JSON.stringify(UI.cart)), ck: JSON.parse(JSON.stringify(UI.ck || {})) };
+      _place();
+    };
+    save = function () {
+      remember();
+      var o = ST.orders.find(function (x) { return !x.token && !x.__env; });
+      if (!o || !pending) return;
+      o.__env = 1; busy = true; var p = pending; pending = null;
+      var ck = p.ck; ck.mesa = UI.mesa || 0;
+      var wait = document.createElement('div'); wait.className = 'mvbusy'; wait.textContent = 'Enviando seu pedido…'; document.body.appendChild(wait);
+      api('/api/app/orders', { body: { slug: s0.slug, cart: p.cart, ck: ck, source: R.balcao ? 'balcao' : 'loja' } }).then(function (r) {
+        if (!r || !r.order) throw new Error('Não foi possível registrar o pedido. Tente de novo.');
+        busy = false; wait.remove();
+        var doc = r.order, i = ST.orders.indexOf(o); ST.orders[i] = doc; if (UI.orderId === o.id) UI.orderId = doc.id;
+        remember();
+        if (doc.pag.metodo === 'cartao' && doc.checkoutUrl) { location.href = doc.checkoutUrl; return; }
+        render();
+      }).catch(function (e) {
+        busy = false; wait.remove();
+        ST.orders = ST.orders.filter(function (x) { return x !== o; });
+        UI.cart = p.cartUI; UI.ck = Object.assign(p.ck, { err: e.message }); UI.orderId = null; UI.ckStep = 'form';
+        toast(e.message); location.hash = 'loja'; render();
+      });
+    };
+
+    /* telas de pagamento com o Pix real */
+    var _p6 = pay6;
+    pay6 = function (s) {
+      var o = cur();
+      if (o && !o.token) return '<div class="ck c6" style="text-align:center"><h1>Enviando seu pedido…</h1><p class="pt6">Só um instante.</p></div>';
+      window.__qr = o && o.pixCopy; try { return _p6(s); } finally { window.__qr = null; }
+    };
+    var _pay = payHTML;
+    payHTML = function (s) {
+      var o = cur();
+      if (UI.ckStep === 'cartao') return '<div class="ck" style="text-align:center;align-items:center"><h1 style="font-size:26px">Abrindo o pagamento seguro…</h1><p style="color:var(--mt)">Você vai pagar no Mercado Pago e volta para cá.</p>' + (o && o.checkoutUrl ? '<a class="go" href="' + esc(o.checkoutUrl) + '" style="display:flex;align-items:center;justify-content:center;width:100%;max-width:420px;min-height:54px;border-radius:16px;background:var(--p);color:var(--on);font-weight:800;text-decoration:none">Pagar com cartão</a>' : '') + '</div>';
+      window.__qr = o && o.pixCopy; try { return _pay(s); } finally { window.__qr = null; }
+    };
+
+    /* comprovante do Pix na chave: conferido de verdade */
+    checkComp = function (o, img) {
+      if (!o.token) return;
+      o.comp = { img: img, checking: true }; render();
+      api('/api/app/pedido/' + o.token, { body: { action: 'comp', image: img } }).then(function (r) {
+        var d = put(r.order); UI.orderId = d.id;
+        if (d.comp && d.comp.ok) { toast('Comprovante conferido ✓'); if (UI.ckStep === 'pixchave') { UI.ckStep = 'pixok'; render(); setTimeout(function () { if (UI.ckStep === 'pixok') { UI.ckStep = null; UI.ck = {}; go('pedido'); } }, 2200); return; } }
+        else { d.comp = { ok: true, t: Date.now(), wait: true }; toast('Comprovante enviado. A loja vai conferir e confirmar.'); }
+        render();
+      }).catch(function (e) { o.comp = null; toast(e.message); render(); });
+    };
+
+    ACT.pxquit = function () {
+      var o = cur(); if (o && o.token) api('/api/app/pedido/' + o.token, { body: { action: 'quit' } }).then(function (r) { put(r.order); }).catch(function () {});
+      if (o) { o.cancelado = true; o.naoPago = 'desistiu'; }
+      UI.ckStep = null; UI.ck = {}; toast('Pedido cancelado. Nada foi cobrado.');
+    };
+    var _swap = ACT.pxswap;
+    ACT.pxswap = function (d) {
+      var o = cur(); if (o && o.token) api('/api/app/pedido/' + o.token, { body: { action: 'swap' } }).then(function (r) { put(r.order); }).catch(function () {});
+      if (M === 'pedido') { try { if (o) sessionStorage.setItem('mv-again', JSON.stringify(o.itens)); } catch (e) {} location.href = '/loja/' + s0.slug; return 'nav'; }
+      var n = UI.cart.length, r = _swap(d); restoreSel(o, n);
+      return r;
+    };
+    var _again = ACT.pxagain;
+    ACT.pxagain = function (d) {
+      var o = ST.orders.find(function (x) { return x.id === d.id; }), n = UI.cart.length;
+      if (M === 'pedido') { try { sessionStorage.setItem('mv-again', JSON.stringify(o.itens)); } catch (e) {} location.href = '/loja/' + s0.slug; return 'nav'; }
+      var r = _again(d); restoreSel(o, n); return r;
+    };
+    try { var ag = JSON.parse(sessionStorage.getItem('mv-again') || 'null'); if (ag && M === 'loja') { sessionStorage.removeItem('mv-again'); ag.forEach(function (i) { UI.cart.push({ key: uid(), sid: s0.id, pid: i.pid, n: i.n, img: i.img, qtd: i.qtd, preco: i.preco, extra: i.extra || 0, ops: i.ops || [], obs: i.obs || '', sel: i.sel || {}, v: i.v }); }); } } catch (e) {}
+    ACT.pxnew = function () {
+      var o = cur(); if (!o || !o.token) return;
+      if (o.pag.metodo !== 'pixmanual') { toast('Faça o pedido de novo para gerar outro Pix.'); return ACT.pxswap({}); }
+      api('/api/app/pedido/' + o.token, { body: { action: 'renew' } }).then(function (r) { put(r.order); UI.ckStep = 'pixchave'; render(); }).catch(function (e) { toast(e.message); });
+    };
+    ACT.pxreopen = function () { var o = cur(); if (!o) return; UI.ckStep = o.pag.metodo === 'pixmanual' ? 'pixchave' : 'pix'; go('loja'); return 'nav'; };
+    ACT.approve = function () {};
+    ACT.paycard = function () { var o = cur(); if (o && o.checkoutUrl) location.href = o.checkoutUrl; };
+
+    /* avaliação depois de receber */
+    ACT.rvsend = function () {
+      var rv = UI.rv, o = ST.orders.find(function (x) { return x.id === (rv && rv.oid); });
+      if (!rv || !rv.nota) { toast('Escolha de 1 a 5 estrelas'); return; }
+      if (!o || !o.token) return;
+      api('/api/app/pedido/' + o.token, { body: { action: 'review', nota: rv.nota, txt: rv.txt || '', img: rv.img || '' } }).then(function (r) {
+        put(r.order); var s = store(); recOf(s).aval.list.unshift({ n: o.cliente.n.split(' ')[0], nota: rv.nota, txt: rv.txt || '', img: '', t: Date.now(), vis: true, resp: '' });
+        UI.rv = null; toast('Obrigado pela avaliação!'); render();
+      }).catch(function (e) { toast(e.message); });
+    };
+
+    /* cupom que não aparece na loja: confere no servidor */
+    var _cup = ACT.cupom;
+    ACT.cupom = function (d) {
+      var cod = String((d && d.v) || (UI.ck && UI.ck.cupomTxt) || '').trim().toUpperCase(); if (!cod) return _cup(d);
+      if (cupFind(store(), cod)) return _cup(d);
+      api('/api/app/cupom?slug=' + encodeURIComponent(s0.slug) + '&cod=' + encodeURIComponent(cod)).then(function (r) {
+        if (r.cupom) { recOf(store()).cupons.list.push(Object.assign(r.cupom, { pub: false })); }
+        _cup(d); render();
+      }).catch(function () { _cup(d); render(); });
+      return 'nav';
+    };
+
+    if (M === 'pedido') { ACT.openstore = function () { location.href = '/loja/' + s0.slug; return 'nav'; }; }
+
+    /* acompanha os pedidos com o servidor (pagamento, preparo, entrega) */
+    function poll() {
+      var list = ST.orders.filter(function (o) { return o.token && (o.etapa < 4 && !(o.cancelado && o.naoPago)); });
+      if (M === 'pedido') list = ST.orders.filter(function (o) { return o.token; });
+      list.slice(-5).forEach(function (o) {
+        api('/api/app/pedido/' + o.token).then(function (r) {
+          var d = r.order, was = o.pag && o.pag.status;
+          if (JSON.stringify(d) === JSON.stringify(o)) return;
+          put(d);
+          if (UI.orderId === d.id && was !== 'pago' && d.pag.status === 'pago' && (UI.ckStep === 'pix' || UI.ckStep === 'pixchave')) {
+            UI.ckStep = 'pixok'; render(); setTimeout(function () { if (UI.ckStep === 'pixok') { UI.ckStep = null; UI.ck = {}; go('pedido'); } }, 2200); return;
+          }
+          if (!typing() && !UI.sheet) render();
+        }).catch(function () {});
+      });
+    }
+    setInterval(function () { if (!document.hidden) poll(); }, 5000);
+    setTimeout(poll, 800);
+    if (M === 'loja' && R.balcao) setTimeout(function () { toast('Modo balcão: o pedido entra direto no seu painel.'); }, 600);
+  }
+})();

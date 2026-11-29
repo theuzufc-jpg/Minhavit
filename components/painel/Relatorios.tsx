@@ -39,7 +39,7 @@ export default function Relatorios() {
   };
 
   return <>
-    <div className="row" style={{ justifyContent: "space-between" }}><h2 className="h2" style={{ margin: 0 }}>Relatórios</h2><Link href="/painel" className="link noprint">Voltar</Link></div>
+    <div className="row" style={{ justifyContent: "space-between" }}><h2 className="h2" style={{ margin: 0 }}>Relatórios</h2><Link href="/painel#painel" className="link noprint">Voltar</Link></div>
     <div className="tabs noprint">
       {([["Hoje", 0], ["7 dias", 6], ["30 dias", 29]] as const).map(([l, n]) => <button key={l} className={range.from === daysAgo(n) && range.to === today() ? "on" : ""} onClick={() => setRange({ from: daysAgo(n), to: today() })}>{l}</button>)}
       <button className={range.from === today().slice(0, 7) + "-01" ? "on" : ""} onClick={() => setRange({ from: today().slice(0, 7) + "-01", to: today() })}>Este mês</button>

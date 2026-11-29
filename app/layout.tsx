@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import "./sfx.css";
 
 export const metadata: Metadata = {
   title: "MINHAVIT – Sua loja e seu cardápio no link",
