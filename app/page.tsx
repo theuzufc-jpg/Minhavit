@@ -3,7 +3,7 @@ import CAPAS from "@/lib/exemplosCapa.json";
 
 const STEPS = [
   ["1", "Crie em 2 minutos", "Diga o nome, o que você vende e a cidade. A loja já nasce com modelo, cores e cardápio ou catálogo de exemplo."],
-  ["2", "Coloque seus produtos", "Foto do celular ou da nossa biblioteca com mais de 200 fotos prontas de ingredientes, bebidas e lanches."],
+  ["2", "Coloque seus produtos", "Foto do celular ou da nossa biblioteca com mais de 340 fotos reais prontas: comida, bebidas, roupas, beleza, pet, eletrônicos e casa."],
   ["3", "Divulgue o link", "Coloque no Instagram, no WhatsApp e no Google. Os pedidos chegam organizados no painel, com aviso sonoro."],
 ];
 const FEATS = [
