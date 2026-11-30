@@ -7,7 +7,7 @@ export const ETAPAS = (o: any, food: boolean) => {
   return ["Pedido recebido", "Pagamento confirmado", food ? "Em preparo" : "Separando", t === "retirada" ? "Pronto para retirar" : t === "local" ? "Saiu para entrega" : "Enviado", t === "retirada" ? "Retirado" : "Entregue"];
 };
 
-export const PAY_ENUM: Record<string, string> = { pix: "mp_pix", cartao: "mp_cartao", pixmanual: "pix_chave", dinheiro: "dinheiro", cartaoentrega: "cartao_entrega" };
+export const PAY_ENUM: Record<string, string> = { pix: "mp_pix", cartao: "mp_cartao", pixmanual: "pix_chave", pixzap: "pix_chave", dinheiro: "dinheiro", cartaoentrega: "cartao_entrega" };
 
 /** Colunas espelhadas a partir do documento do pedido. */
 export function statusColumns(doc: any) {
@@ -21,6 +21,7 @@ export function statusColumns(doc: any) {
 export function docOf(row: any, withToken = true) {
   const d = { ...(row.doc || {}) };
   d.id = "o" + row.id; d.dbId = row.id; d.num = Number(row.code) || d.num;
+  if (d.numDia && d.dn) { d.codigoGeral = d.num; d.num = String(d.dn).padStart(4, "0"); }
   if (withToken) d.token = row.public_token;
   if (row.pix_copy_paste) d.pixCopy = row.pix_copy_paste;
   if (row.mp_checkout_url) d.checkoutUrl = row.mp_checkout_url;

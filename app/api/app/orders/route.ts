@@ -50,7 +50,20 @@ export async function POST(req: Request) {
       if (c) { c.usos = (c.usos || 0) + 1; await db.from("stores").update({ config: fresh }).eq("id", row.id); }
     }
 
+    // encomendas: limite por dia e um pedido por horário
+    if (P.enc && cfg.enc?.on) {
+      const { data: ja } = await db.from("orders").select("doc").eq("store_id", row.id).neq("status", "cancelado").gte("created_at", new Date(Date.now() - 120 * 864e5).toISOString()).limit(1000);
+      const doDia = (ja ?? []).filter((o: any) => o.doc?.enc?.data === P.enc.data && !o.doc?.cancelado);
+      if (cfg.enc.limDia && doDia.length >= Number(cfg.enc.limDia)) return fail("Esse dia já está lotado. Escolha outra data.");
+      if (cfg.enc.umPorHora && P.enc.hora && doDia.some((o: any) => o.doc?.enc?.hora === P.enc.hora)) return fail("Esse horário já foi reservado. Escolha outro.");
+    }
     const online = ["pix", "cartao", "pixmanual"].includes(P.pag);
+    const zap = cfg.fechar === "whats" || P.pag === "pixzap";
+    // número do pedido do dia (#0001), contado no horário da Bahia
+    const ini = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Bahia" })); ini.setHours(0, 0, 0, 0);
+    const iniUtc = new Date(ini.getTime() + 3 * 3600e3).toISOString();
+    const { count: hoje } = await db.from("orders").select("id", { count: "exact", head: true }).eq("store_id", row.id).gte("created_at", iniUtc);
+    const dn = (Number(cfg.numIni) || 1) + (hoje ?? 0);
     const now = Date.now();
     const mins = P.pag === "pixmanual" ? 30 : P.pag === "pix" ? 15 : P.pag === "cartao" ? 60 : 0;
     const token = randomBytes(18).toString("base64url");
@@ -61,6 +74,8 @@ export async function POST(req: Request) {
       etapa: online ? 0 : 1, codigo: String(1000 + Math.floor(Math.random() * 9000)), criado: now, agendado: P.agendado,
       hist: [{ t: now, s: "Pedido recebido" }, ...(online ? [] : [{ t: now, s: "Pagamento na entrega" }])],
       ...(mins ? { pixExp: now + mins * 60000 } : {}),
+      dn, ...(cfg.numDia ? { numDia: true } : {}), ...(zap ? { zap: true } : {}), ...(P.enc ? { enc: P.enc } : {}),
+      ...(b.ck?.presente ? { presente: String(b.ck.presente).slice(0, 80) } : {}),
     };
     const fee = P.pag === "pix" || P.pag === "cartao" ? feeFor(row, P.total) : 0;
     const ful = P.entrega.mesa ? "mesa" : P.entrega.tipo === "local" ? "entrega" : P.entrega.tipo === "brasil" ? "envio" : "retirada";
@@ -71,7 +86,7 @@ export async function POST(req: Request) {
       doc.num = Number(code);
       const { data, error } = await db.from("orders").insert({
         store_id: row.id, code, public_token: token, customer_name: P.nome, customer_phone: P.tel.replace(/\D/g, "").slice(0, 13),
-        fulfillment: ful, address: P.entrega.end ?? null, table_label: P.entrega.mesa ? String(P.entrega.mesa) : null,
+        fulfillment: ful, address: P.entrega.end ? [P.entrega.end, P.entrega.bairro, P.entrega.ref && "Ref.: " + P.entrega.ref, P.entrega.mapa].filter(Boolean).join(" · ").slice(0, 600) : null, table_label: P.entrega.mesa ? String(P.entrega.mesa) : null,
         items: P.itens.map((i: any) => ({ productId: 0, name: i.n + (i.ops.length ? ` (${i.ops.join(", ")})` : ""), priceCents: i.preco + i.extra, quantity: i.qtd })),
         subtotal_cents: P.sub, delivery_fee_cents: P.fr, discount_cents: P.desc, total_cents: P.total, coupon_code: P.cupom,
         change_for_cents: P.troco || null, pay_method: PAY_ENUM[P.pag], ...statusColumns(doc),

@@ -6,7 +6,34 @@ export type CartLine = { pid: string; qtd: number; sel?: Record<string, Record<s
 export type Ck = {
   nome?: string; tel?: string; modo?: string; bairro?: number | string; end?: string; ref?: string; cep?: string; quote?: number;
   pag?: string; troco?: string; agendar?: string; cupom?: string; mesa?: number;
+  bairroTxt?: string; lat?: number; lng?: number; encData?: string; encHora?: string; presente?: string;
 };
+
+/** Distância em km entre dois pontos (linha reta, com um acréscimo para o caminho pelas ruas). */
+export function kmEntre(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6371, r = (x: number) => (x * Math.PI) / 180;
+  const dLa = r(b.lat - a.lat), dLo = r(b.lng - a.lng);
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 1.3 * 10) / 10;
+}
+/** Taxa de entrega na cidade: por bairro, fixa ou por distância. */
+export function taxaLocal(s: any, ck: Ck): { taxa: number; bairro: string; tempo: string; km?: number } | { error: string } {
+  const L = s.entrega?.local || {}, modo = L.taxaModo || "bairro";
+  if (modo === "fixa") return { taxa: Number(L.fixa ?? (L.bairros?.[0]?.taxa || 0)) || 0, bairro: String(ck.bairroTxt || "").slice(0, 80), tempo: L.tempo || L.bairros?.[0]?.tempo || "" };
+  if (modo === "distancia") {
+    const g = s.geo, D = L.dist || {};
+    if (!g || typeof g.lat !== "number") return { error: "A loja ainda não marcou o endereço dela. Escolha retirada ou fale com a loja." };
+    const lat = Number(ck.lat), lng = Number(ck.lng);
+    if (!isFinite(lat) || !isFinite(lng) || (!lat && !lng)) return { error: "Toque em “Usar minha localização” para calcular a taxa de entrega." };
+    const km = kmEntre(g, { lat, lng });
+    if (D.raio && km > Number(D.raio)) return { error: "Seu endereço fica a " + km.toFixed(1).replace(".", ",") + " km. A loja entrega até " + D.raio + " km." };
+    const taxa = Math.round((Number(D.base) || 0) + Math.max(0, km - (Number(D.ate) || 0)) * (Number(D.km) || 0));
+    return { taxa, bairro: String(ck.bairroTxt || "").slice(0, 80), tempo: L.tempo || "", km };
+  }
+  const b = (L.bairros || [])[Number(ck.bairro)];
+  if (!b) return { error: "Escolha o seu bairro." };
+  return { taxa: b.taxa || 0, bairro: b.n, tempo: b.tempo || "" };
+}
 
 const brl = (c: number) => "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 const toMin = (h: string) => { const [a, b] = String(h || "0:0").split(":"); return +a * 60 + +b; };
@@ -70,11 +97,15 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
   let fr = 0; let entrega: any;
   if (modo === "local") {
     if (!e.local?.on) return fail("Esta loja não faz entrega.");
-    const b = (e.local.bairros || [])[Number(ck.bairro)];
-    if (!b || !String(ck.end || "").trim()) return fail("Escolha o bairro e informe rua e número.");
+    const tx = taxaLocal(s, ck);
+    if ("error" in tx) return fail(tx.error);
+    if (!String(ck.end || "").trim()) return fail("Informe a rua e o número.");
     if (e.local.minimo && sub < e.local.minimo) return fail("O pedido mínimo para entrega é " + brl(e.local.minimo) + ".");
-    fr = b.taxa || 0; if (e.local.gratisAcima && sub >= e.local.gratisAcima) fr = 0;
-    entrega = { tipo: "local", bairro: b.n, end: String(ck.end).slice(0, 200), ref: String(ck.ref || "").slice(0, 200), tempo: b.tempo || "" };
+    fr = tx.taxa; if (e.local.gratisAcima && sub >= e.local.gratisAcima) fr = 0;
+    const lat = Number(ck.lat), lng = Number(ck.lng), geo = isFinite(lat) && isFinite(lng) && (lat || lng);
+    entrega = { tipo: "local", bairro: tx.bairro, end: String(ck.end).slice(0, 240), ref: String(ck.ref || "").slice(0, 200), tempo: tx.tempo,
+      ...(geo ? { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, mapa: `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}` } : {}),
+      ...(tx.km != null ? { km: tx.km } : {}) };
   } else if (modo === "brasil") {
     if (!e.brasil?.on) return fail("Esta loja não envia para outras cidades.");
     const qs = quotes(s, String(ck.cep || "")); const q = qs[Number(ck.quote)];
@@ -100,9 +131,12 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
     pix: opts.mpOk, cartao: opts.mpOk,
     pixmanual: R.modo === "chave" && !!String(R.chave?.v || "").trim(),
     dinheiro: !!s.pag?.dinheiro && offline, cartaoentrega: !!s.pag?.cartaoEntrega && offline,
+    pixzap: (s.fechar === "whats" || s.fechar === "ambos") && !!String(R.chave?.v || "").trim(),
   };
+  if (s.fechar === "whats" && (pag === "pix" || pag === "cartao" || pag === "pixmanual")) return fail("Escolha uma forma de pagamento disponível.");
   if (!allowed[pag]) return fail("Escolha uma forma de pagamento disponível.");
   return { itens, sub, fr, desc, cupom: cp && sub >= (cp.min || 0) ? cp.cod : null, total, entrega, pag, nome, tel, stock,
     troco: pag === "dinheiro" && ck.troco ? Math.round(Number(String(ck.troco).replace(/[^\d,.]/g, "").replace(/\./g, "").replace(",", ".")) * 100) || 0 : 0,
-    agendado: String(ck.agendar || "").slice(0, 40) };
+    agendado: String(ck.agendar || "").slice(0, 40),
+    enc: s.enc?.on && ck.encData ? { data: String(ck.encData).slice(0, 10), hora: String(ck.encHora || "").slice(0, 20) } : null };
 }

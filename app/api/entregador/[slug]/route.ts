@@ -15,7 +15,7 @@ async function loja(slug: string, k: string | null) {
 }
 
 const docOf = (o: any) => ({
-  id: o.id, code: o.code, status: o.status, nome: o.customer_name, fone: o.customer_phone, endereco: o.address, obs: o.notes,
+  id: o.id, code: o.doc?.numDia && o.doc?.dn ? String(o.doc.dn).padStart(4, "0") : o.code, mapa: o.doc?.entrega?.mapa || null, troco: o.change_for_cents || null, status: o.status, nome: o.customer_name, fone: o.customer_phone, endereco: o.doc?.entrega?.end ? [o.doc.entrega.end, o.doc.entrega.bairro].filter(Boolean).join(" · ") : o.address, ref: o.doc?.entrega?.ref || "", obs: o.notes,
   itens: (o.items || []).map((i: any) => ({ n: i.name, q: i.quantity })), total: o.total_cents, taxa: o.delivery_fee_cents,
   pago: o.pay_status === "pago", forma: o.pay_method, criado: o.created_at, atualizado: o.updated_at,
 });
