@@ -379,11 +379,12 @@ pPedidos = function (s) {
   if (!PF.some(function (x) { return x[0] === k; })) k = 'novos';
   var l = pfList(all, k).filter(function (o) { return !q || normTxt(o.cliente.n + ' ' + o.num).indexOf(q) >= 0; });
   var hoje = all.filter(function (o) { return !o.cancelado && o.etapa >= 1 && Date.now() - o.criado < 864e5; }), fat = hoje.reduce(function (a, o) { return a + o.total; }, 0);
-  return '<div class="row" style="justify-content:space-between"><h2 style="font-size:22px">Pedidos</h2><button class="btn p" data-act="simorder">' + ic('bolt', 18) + ' Simular pedido</button></div>' +
+  return '<div class="row" style="justify-content:space-between"><h2 style="font-size:22px">Pedidos</h2></div>' +
     '<div class="omini"><div><span class="mut">Hoje</span><b>' + brl(fat) + '</b></div><div><span class="mut">Pedidos hoje</span><b>' + hoje.length + '</b></div><div><span class="mut">Em aberto</span><b style="color:var(--warn)">' + all.filter(function (o) { return !o.cancelado && o.etapa >= 1 && o.etapa < 4; }).length + '</b></div></div>' +
     '<div class="otabs" role="tablist">' + PF.map(function (f, i) { var n = pfList(all, f[0]).length; return '<button role="tab" aria-selected="' + (k === f[0]) + '" class="' + (k === f[0] ? 'on' : '') + '" data-act="pf" data-v="' + f[0] + '" style="--sc:' + STC[i === 5 ? 5 : f[2][0]] + '"><i></i>' + esc(pfLabel(s, f[0])) + '<b>' + n + '</b></button>'; }).join('') + '</div>' +
     '<label class="srchw" style="max-width:420px">' + ic('search', 18) + '<input class="inp" data-in="pq" value="' + esc(UI.pq || '') + '" placeholder="Buscar por nome ou número" aria-label="Buscar pedido"></label>' +
-    (l.length ? '<div class="olist">' + l.map(function (o) { return orderCard(o, s); }).join('') + '</div>' : '<div class="card oempty">' + ic('receipt', 40, 1.6) + '<strong>Nada em “' + esc(pfLabel(s, k)) + '”</strong><span class="mut">Quando um cliente pedir pelo link, o pedido aparece em Novos com aviso sonoro.</span><button class="btn" data-act="simorder">Simular um pedido agora</button></div>');
+    '<div class="olanc"><button class="btn p" data-act="simorder">' + ic('bolt', 18) + ' Simular pedido</button><span class="mut">Pedido do balcão, telefone ou WhatsApp? Lance aqui para entrar no caixa e nos relatórios.</span></div>' +
+    (l.length ? '<div class="olist">' + l.map(function (o) { return orderCard(o, s); }).join('') + '</div>' : '<div class="card oempty">' + ic('receipt', 40, 1.6) + '<strong>Nada em “' + esc(pfLabel(s, k)) + '”</strong><span class="mut">Quando um cliente pedir pelo link, o pedido aparece em Novos com aviso sonoro.</span></div>');
 };
 
 /* ---------- painel: cardápio / produtos sem quebrar o nome ---------- */

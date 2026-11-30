@@ -186,3 +186,15 @@
 .sf.cs-apnoite .srch,.sf.cs-apvivo .srch{background:color-mix(in srgb,var(--bg) 82%,#fff);border-color:transparent}
 .sf .srch input::placeholder{color:var(--mt);opacity:1}
 .ingbl{display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(135deg,#F6F3EE,#ECE7DF);color:#8A7F72;text-align:center;padding:6px;font:700 11px/1.2 "Plus Jakarta Sans",sans-serif}.ingbl span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* banner de promoção: nome e preço sempre legíveis */
+.sf .apsl{height:178px}
+.sf .apslt{padding:14px 12px 14px 16px;gap:6px}
+.sf .apslt b{font-size:17px;line-height:1.15;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.sf .apslpr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;font-size:20px;line-height:1.1;white-space:nowrap}
+.sf .apslpr s{font-size:13px}
+.sf .apsli{width:40%}
+.sf .apkick{align-self:flex-start;white-space:nowrap}
+.sf .apcta{align-self:flex-start;white-space:nowrap}
+/* grade de categorias: foto sempre colada no topo (botão centralizava o conteúdo) */
+.sf .apgri{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
+.sf .apgri b{flex:1;display:flex;align-items:center;justify-content:center}
