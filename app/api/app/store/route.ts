@@ -5,7 +5,7 @@ import { requireUser, requireStore, errorResponse, HttpError } from "@/lib/auth"
 import { columnsFromConfig, stripDataUrls, withServerFields } from "@/lib/app/store";
 
 const slugify = (s: string) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "minha-loja";
-const RESERVED = new Set(["painel", "entrar", "loja", "pedido", "api", "app", "admin", "dono", "nova-senha", "img"]);
+const RESERVED = new Set(["painel", "entrar", "loja", "pedido", "api", "app", "admin", "dono", "nova-senha", "img", "exemplo", "entregador", "caixa", "extrato"]);
 
 function clean(cfg: any) {
   if (!cfg || typeof cfg !== "object") throw new HttpError(400, "Dados inválidos.");

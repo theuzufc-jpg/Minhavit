@@ -239,3 +239,21 @@
 .msgvars{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.msgvars .chip{font-family:ui-monospace,monospace;font-size:12.5px}
 .msgl{display:flex;flex-direction:column;gap:8px}.msgl div{display:flex;flex-direction:column;font-size:13.5px}.msgl span{color:var(--mut)}
 textarea.inp{min-height:76px;resize:vertical;line-height:1.45;padding-top:10px}
+/* cadastro em passos */
+.wiz.ob .obbody{display:flex;flex-direction:column;gap:14px;margin-top:22px;padding-bottom:110px}
+.wiz.ob .prog{height:6px}
+.obstep{font-size:13px;font-weight:800;color:#1D3FE0;letter-spacing:.04em;text-transform:uppercase}
+.obh{font-size:clamp(30px,8vw,40px);line-height:1.05;letter-spacing:-.03em;margin:2px 0 0}
+.obp{margin:0 0 6px;font-size:16px;line-height:1.5}
+.obl{font-size:14px}
+.obi{min-height:56px;font-size:18px!important}
+.oblink{display:flex;align-items:stretch;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.oblink span{display:flex;align-items:center;padding:0 10px;background:#F1F3F8;color:var(--mut);font-size:13.5px;white-space:nowrap;max-width:52%;overflow:hidden;text-overflow:ellipsis}
+.oblink .inp{border:0!important;border-radius:0!important;min-height:52px;flex:1;min-width:0;font-size:16px}
+.obtel{display:flex;align-items:stretch;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.obtel span{display:flex;align-items:center;padding:0 12px;background:#F1F3F8;font-weight:700;white-space:nowrap}
+.obtel .inp{border:0!important;border-radius:0!important;flex:1;min-width:0}
+.obst{min-height:20px;font-size:14px;font-weight:700;color:var(--mut)}
+.obst.ok{color:#0F7B4D}.obst.ok::before{content:"✓ "}
+.obst.no{color:#B42318}
+.wiz.ob .obnext{min-width:160px;justify-content:center;min-height:50px;font-size:16px}

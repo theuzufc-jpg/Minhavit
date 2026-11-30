@@ -170,7 +170,7 @@
     }
     ACT.wcreate = function () {
       if (saving) return 'nav';
-      var s = previewStore(UI.wiz); delete s.id; s.slug = slugify(s.nome);
+      var s = previewStore(UI.wiz); delete s.id; s.slug = slugify(UI.wiz.slug || s.nome);
       (s.prods || []).forEach(function (p) { fixImg(p, s); });
       if (s.banner && s.banner.img && s.banner.img.indexOf('img/') === 0 && !HAS[s.banner.img]) s.banner = { tipo: 'padrao' };
       recebOf(s); syncPag(s); recOf(s);
