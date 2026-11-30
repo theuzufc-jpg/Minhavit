@@ -18,6 +18,9 @@ const P: Record<string, string> = {
   arrow: "M5 12h14M13 6l6 6-6 6",
   wa: "M4 20l1.3-4A8 8 0 1 1 8 18.7zM9 9c0 3 3 6 6 6l1-1.5-2-1-1 1c-1 0-2.5-1.5-2.5-2.5l1-1-1-2z",
 };
+const Logo = ({ s = 26, c = "#1d3fe0" }: { s?: number; c?: string }) => (
+  <svg width={s} height={Math.round(s * 0.75)} viewBox="0 0 895 672" aria-hidden="true"><path fill={c} d="M0 62Q0 0 62 0H190Q215 0 235 20L440 222Q447 229 454 222L660 20Q680 0 705 0H833Q895 0 895 62V618Q895 672 843 672H568V455Q568 415 528 415H365Q325 415 325 455V672H52Q0 672 0 618Z" /></svg>
+);
 const I = ({ n, s = 22 }: { n: string; s?: number }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]} /></svg>
 );
@@ -62,7 +65,7 @@ export default function Home() {
     <main className="lx">
       <header className="lxTop">
         <div className="lxIn">
-          <Link href="/" className="lxBrand"><span className="lxDot" />MINHAVIT</Link>
+          <Link href="/" className="lxBrand"><Logo s={30} c="#3b63ff" />MINHAVIT</Link>
           <nav>
             <a href="#exemplos">Exemplos</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a>
             <Link href="/entrar" className="lxGhost">Entrar</Link>
@@ -191,7 +194,7 @@ export default function Home() {
           <Link className="lxBtn wh" href="/entrar?criar=1">Criar minha loja grátis <I n="arrow" s={18} /></Link>
         </div>
       </section>
-      <footer className="lxFoot"><span className="lxBrand sm"><span className="lxDot" />MINHAVIT</span><span>Feito na Bahia · © {new Date().getFullYear()}</span></footer>
+      <footer className="lxFoot"><span className="lxBrand sm"><Logo s={22} />MINHAVIT</span><span>Feito na Bahia · © {new Date().getFullYear()}</span></footer>
     </main>
   );
 }
