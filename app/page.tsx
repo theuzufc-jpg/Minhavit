@@ -1,50 +1,101 @@
 import Link from "next/link";
+import CAPAS from "@/lib/exemplosCapa.json";
 
+const STEPS = [
+  ["1", "Crie em 2 minutos", "Diga o nome, o que você vende e a cidade. A loja já nasce com modelo, cores e cardápio ou catálogo de exemplo."],
+  ["2", "Coloque seus produtos", "Foto do celular ou da nossa biblioteca com mais de 200 fotos prontas de ingredientes, bebidas e lanches."],
+  ["3", "Divulgue o link", "Coloque no Instagram, no WhatsApp e no Google. Os pedidos chegam organizados no painel, com aviso sonoro."],
+];
 const FEATS = [
-  ["Loja pronta em 2 minutos", "Escolha um dos 550 modelos (incluindo o novo Estilo App, igual aos apps de delivery), coloque suas fotos e preços. Funciona para cardápio e para loja de produtos."],
-  ["Pix em qualquer banco", "O cliente vê o QR Code com o valor certinho. Manda o comprovante e o app confere sozinho."],
-  ["Pedidos organizados", "Todo pedido chega no painel com aviso sonoro, endereço e forma de pagamento. Imprime e manda status no WhatsApp."],
-  ["Caixa, estoque e relatórios", "Abra e feche o caixa, controle o estoque e veja quanto vendeu no dia e no mês. Baixe a planilha."],
-  ["Monte seu pedido com fotos", "O cliente monta o açaí, o lanche ou o combo vendo a foto de cada opção. São mais de 200 fotos reais prontas de frutas, caldas, crocantes, lanches e bebidas."],
-  ["Pedido de balcão também", "Lance pedidos do telefone, do WhatsApp ou do balcão. Fica tudo no mesmo lugar."],
-  ["Sem taxa por venda no Pix", "Com Pix na sua chave você não paga nada por pedido. O dinheiro cai direto na sua conta."],
+  ["🛵", "Delivery e retirada", "Taxa por bairro, pedido mínimo, frete grátis acima de um valor e o cliente calcula tudo antes de pedir."],
+  ["🥤", "Monte seu pedido com fotos", "Açaí, lanche, pizza ou combo: o cliente vê a foto de cada opção, busca na lista e o botão avisa o que falta."],
+  ["💸", "Pix direto na sua conta", "QR Code com o valor certinho. O cliente manda o comprovante e o app confere sozinho."],
+  ["🛍️", "Loja de produtos completa", "Filtros, frete por CEP, tamanhos e cores, parcelamento e carrinho com barra de frete grátis."],
+  ["📣", "Cupons, promoções e fidelidade", "Aba de promoções com desconto em %, cupons, cartão fidelidade e avaliações dos clientes."],
+  ["📊", "Caixa, estoque e relatórios", "Abra e feche o caixa, controle o estoque e veja quanto vendeu no dia e no mês."],
+  ["🧾", "Comanda e pedido na mesa", "Imprima a comanda e coloque um QR em cada mesa. O pedido chega com o número da mesa."],
+  ["📱", "Tudo pelo celular", "Cadastre, edite e acompanhe os pedidos do celular. Sem instalar nada."],
 ];
 const PLANS = [
   ["Grátis", "R$ 0", "Até 15 produtos, pedidos ilimitados, Pix na chave."],
   ["Essencial", "R$ 29,90/mês", "Até 200 produtos, caixa do dia, relatórios e estoque."],
   ["Profissional", "R$ 59,90/mês", "Produtos ilimitados, tudo do Essencial e suporte prioritário."],
 ];
+const FAQ = [
+  ["Preciso de CNPJ?", "Não. Dá para vender com CPF e receber no Pix da sua chave."],
+  ["Vocês cobram por pedido?", "No Pix na sua chave, dinheiro e cartão na entrega: não. Com o Mercado Pago automático, só a taxa dele e R$ 0,49 por pedido online acima de R$ 20."],
+  ["Serve para loja de roupas ou só para comida?", "Para os dois. São 566 modelos: cardápios de delivery e lojas de produtos (moda, beleza, semijoias, pet, tech, casa e mais)."],
+  ["Posso trocar o modelo depois?", "Sim, quando quiser. Seus produtos e pedidos continuam iguais."],
+];
 
 export default function Home() {
+  const capas = CAPAS as { slug: string; nome: string; segmento: string; bio: string; img: string }[];
   return (
-    <main style={{ maxWidth: 980, margin: "0 auto", padding: "20px 18px 60px" }}>
-      <header className="row" style={{ justifyContent: "space-between" }}>
+    <main className="lp">
+      <header className="lpTop">
         <span className="brand">MINHA<span style={{ color: "var(--ink)" }}>VIT</span></span>
-        <Link href="/entrar" className="btnO" style={{ minHeight: 40 }}>Entrar</Link>
+        <nav><a href="#exemplos">Exemplos</a><a href="#planos">Planos</a><Link href="/entrar" className="btnO" style={{ minHeight: 40 }}>Entrar</Link></nav>
       </header>
-      <section style={{ padding: "44px 0 28px" }}>
-        <h1 style={{ fontSize: "clamp(34px, 8vw, 58px)", lineHeight: 1.02, letterSpacing: "-0.035em", margin: "0 0 14px" }}>
-          Sua loja e seu cardápio no link. <span style={{ color: "var(--primary)" }}>O dinheiro direto na sua conta.</span>
-        </h1>
-        <p className="muted" style={{ fontSize: 18, maxWidth: 620, margin: "0 0 22px" }}>
-          Monte sua vitrine, coloque o link no Instagram e no WhatsApp e receba os pedidos organizados num painel só, pelo celular.
-        </p>
-        <div className="row">
-          <Link className="btnP" href="/entrar?criar=1">Criar minha loja grátis</Link>
-          <a className="btnO" href="/loja/acai-da-praca" target="_blank" rel="noreferrer">Ver loja de exemplo</a>
+
+      <section className="lpHero">
+        <div>
+          <span className="lpTag">Cardápio digital e loja virtual no link</span>
+          <h1>Sua loja pronta hoje. <span>O dinheiro direto na sua conta.</span></h1>
+          <p className="muted lpLead">Monte sua vitrine em 2 minutos, coloque o link no Instagram e no WhatsApp e receba os pedidos organizados num painel só, pelo celular. Sem taxa por venda no Pix.</p>
+          <div className="row">
+            <Link className="btnP" href="/entrar?criar=1">Criar minha loja grátis</Link>
+            <a className="btnO" href="#exemplos">Ver lojas prontas</a>
+          </div>
+          <div className="lpNums"><div><b>566</b><span>modelos prontos</span></div><div><b>200+</b><span>fotos prontas</span></div><div><b>R$ 0</b><span>por pedido no Pix</span></div></div>
+        </div>
+        <div className="lpPhone" aria-label="Loja de exemplo funcionando">
+          <iframe src="/exemplo/acai-da-vila" title="Loja de exemplo Açaí da Vila" loading="lazy" />
         </div>
       </section>
-      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
-        {FEATS.map(([t, d]) => <div key={t} className="card"><b style={{ fontSize: 17 }}>{t}</b><p className="muted" style={{ margin: "6px 0 0" }}>{d}</p></div>)}
-      </section>
-      <section style={{ padding: "40px 0 10px" }}>
-        <h2 style={{ fontSize: 30, letterSpacing: "-0.02em", margin: "0 0 14px" }}>Planos</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
-          {PLANS.map(([n, p, d], i) => <div key={n} className="card" style={i === 1 ? { borderColor: "var(--primary)", borderWidth: 2 } : undefined}><b>{n}</b><div className="big">{p}</div><p className="muted" style={{ margin: 0 }}>{d}</p></div>)}
+
+      <section id="exemplos" className="lpSec">
+        <h2>Entre numa loja pronta e teste tudo</h2>
+        <p className="muted">Lojas completas, com fotos, preços e montagem do pedido. Navegue como cliente e veja como fica a sua.</p>
+        <div className="lpEx">
+          {capas.map((c) => (
+            <a key={c.slug} className="lpExC" href={`/exemplo/${c.slug}`} target="_blank" rel="noreferrer">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={c.img} alt="" loading="lazy" />
+              <div><small>{c.segmento}</small><b>{c.nome}</b><span>{c.bio}</span><i>Abrir loja →</i></div>
+            </a>
+          ))}
         </div>
-        <p className="muted" style={{ fontSize: 14 }}>Pix na sua chave, dinheiro e cartão na entrega: sem taxa por pedido. Mercado Pago automático (em breve): taxa do Mercado Pago + R$ 0,49 por pedido online acima de R$ 20.</p>
       </section>
-      <footer className="muted" style={{ paddingTop: 30, fontSize: 13 }}>MINHAVIT · feito na Bahia</footer>
+
+      <section className="lpSec">
+        <h2>Como funciona</h2>
+        <div className="lpSteps">{STEPS.map(([n, t, d]) => <div key={n} className="card"><span className="lpN">{n}</span><b>{t}</b><p className="muted">{d}</p></div>)}</div>
+      </section>
+
+      <section className="lpSec">
+        <h2>Tudo o que os grandes apps têm, no seu link</h2>
+        <div className="lpFeats">{FEATS.map(([e, t, d]) => <div key={t} className="card"><span className="lpE">{e}</span><b>{t}</b><p className="muted">{d}</p></div>)}</div>
+      </section>
+
+      <section id="planos" className="lpSec">
+        <h2>Planos</h2>
+        <div className="lpPlans">
+          {PLANS.map(([n, p, d], i) => <div key={n} className="card" style={i === 1 ? { borderColor: "var(--primary)", borderWidth: 2 } : undefined}>{i === 1 && <span className="lpTag">Mais escolhido</span>}<b>{n}</b><div className="big">{p}</div><p className="muted" style={{ margin: 0 }}>{d}</p></div>)}
+        </div>
+        <p className="muted" style={{ fontSize: 14 }}>Pix na sua chave, dinheiro e cartão na entrega: sem taxa por pedido. Mercado Pago automático: taxa do Mercado Pago + R$ 0,49 por pedido online acima de R$ 20.</p>
+      </section>
+
+      <section className="lpSec">
+        <h2>Perguntas frequentes</h2>
+        <div className="lpFaq">{FAQ.map(([q, a]) => <details key={q} className="card"><summary>{q}</summary><p className="muted">{a}</p></details>)}</div>
+      </section>
+
+      <section className="lpCta">
+        <h2>Sua loja no ar ainda hoje</h2>
+        <p>Comece grátis. Sem cartão, sem contrato.</p>
+        <Link className="btnP" href="/entrar?criar=1">Criar minha loja grátis</Link>
+      </section>
+      <footer className="muted" style={{ padding: "30px 0", fontSize: 13, textAlign: "center" }}>MINHAVIT · feito na Bahia</footer>
     </main>
   );
 }

@@ -1,0 +1,74 @@
+[
+ {
+  "slug": "acai-da-vila",
+  "nome": "Açaí da Vila",
+  "segmento": "Açaíteria",
+  "bio": "Açaí cremoso de verdade, montado do seu jeito. Mais de 30 acompanhamentos.",
+  "template": "doces-fd3",
+  "img": "https://images.unsplash.com/photo-1771371000586-33abd2ce9e23?w=640&h=480&fit=crop&q=70&auto=format"
+ },
+ {
+  "slug": "brasa-smash",
+  "nome": "Brasa Smash",
+  "segmento": "Hamburgueria",
+  "bio": "Smash na chapa, pão brioche e molho da casa. Delivery até meia-noite.",
+  "template": "comida-fd4",
+  "img": "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=640&h=480&fit=crop&q=70&auto=format"
+ },
+ {
+  "slug": "forno-napoli",
+  "nome": "Forno Napoli",
+  "segmento": "Pizzaria",
+  "bio": "Massa de longa fermentação assada no forno a lenha.",
+  "template": "comida-fd2",
+  "img": "https://images.unsplash.com/photo-1591495746097-8a92864d5c1f?w=640&h=480&fit=crop&q=70&auto=format"
+ },
+ {
+  "slug": "doce-encanto",
+  "nome": "Doce Encanto",
+  "segmento": "Confeitaria",
+  "bio": "Docinhos, bolos e sobremesas feitos à mão, para festa ou para agora.",
+  "template": "doces-fd2",
+  "img": "https://images.unsplash.com/photo-1549007994-cb92caebd54b?w=640&h=480&fit=crop&q=70&auto=format"
+ },
+ {
+  "slug": "gelato-mar",
+  "nome": "Gelato Mar",
+  "segmento": "Sorveteria",
+  "bio": "Sorvete artesanal com frutas do Nordeste. Monte seu copo com 3 sabores.",
+  "template": "doces-app3",
+  "img": "https://images.unsplash.com/photo-1629385744299-74b9cf013f52?w=640&h=480&fit=crop&q=70&auto=format"
+ },
+ {
+  "slug": "cafe-esquina",
+  "nome": "Café da Esquina",
+  "segmento": "Lanchonete e café",
+  "bio": "Salgado quentinho, café coado e suco natural o dia todo.",
+  "template": "comida-fd1",
+  "img": "https://images.unsplash.com/photo-1626011852881-4609127619a8?w=640&h=480&fit=crop&q=70&auto=format"
+ },
+ {
+  "slug": "adega-gelada",
+  "nome": "Adega Gelada",
+  "segmento": "Adega e conveniência",
+  "bio": "Cerveja trincando, gelo e destilados. Entrega em 30 minutos.",
+  "template": "bebidas-fd4",
+  "img": "https://images.unsplash.com/photo-1593023669551-3c9cb301ce81?w=640&h=480&fit=crop&q=70&auto=format"
+ },
+ {
+  "slug": "maison-mare",
+  "nome": "Maison Maré",
+  "segmento": "Moda",
+  "bio": "Roupas confortáveis para o calor da Bahia. Enviamos para todo o Brasil.",
+  "template": "moda-lp1",
+  "img": "/app/img/am-trench.jpg"
+ },
+ {
+  "slug": "lumi-joias",
+  "nome": "Lumi Semijoias",
+  "segmento": "Semijoias",
+  "bio": "Semijoias com banho de ródio e ouro 18k. Garantia de 1 ano.",
+  "template": "acess-lp2",
+  "img": "/app/img/lu-solitario.jpg"
+ }
+]
