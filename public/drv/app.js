@@ -1,10 +1,10 @@
-/* MINHAVIT · app do entregador (igual aos apps de delivery):
-   ficar disponível, receber oferta com contagem, aceitar, ir à loja, pegar, ir ao cliente,
+/* MINHAVIT · app do entregador da loja:
+   a loja passa as entregas (ou o entregador pega as prontas), ir à loja, pegar, ir ao cliente,
    código de entrega, cobrança e troco, cliente ausente com foto, rota com várias entregas,
    localização ao vivo para a loja e o cliente, e ganhos do dia e da semana. */
 (function () {
   var B = window.DRV, K = 'mvdrv-' + B.slug + '-';
-  var st = { tab: 'inicio', on: ls('on') === '1', som: ls('som') !== '0', data: null, err: '', cur: null, seen: JSON.parse(ls('seen') || '[]'), offer: null, sheet: null, pos: null, gpsErr: '', busy: 0 };
+  var st = { tab: 'inicio', som: ls('som') !== '0', data: null, err: '', cur: null, seen: JSON.parse(ls('seen') || '[]'), offer: null, sheet: null, pos: null, gpsErr: '', busy: 0 };
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(K + k); localStorage.setItem(K + k, v); } catch (e) { return null; } }
   var $ = function (i) { return document.getElementById(i); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -74,17 +74,15 @@
     var r = rota(list), cur = current(), fr = fullRoute(list);
     return '<section class="card rota"><div class="h"><h3>Sua rota · ' + r.length + ' entregas</h3>' + (fr ? '<a class="tag" href="' + fr + '" target="_blank" rel="noopener">Abrir rota</a>' : '') + '</div>' + r.map(function (o, i) { return '<button class="ri' + (cur && cur.id === o.id ? ' cur' : '') + '" data-a="sel" data-id="' + o.id + '"><span class="n">' + (i + 1) + '</span><div><b>' + esc(o.bairro || o.end || o.nome) + '</b><small>#' + esc(o.num) + ' · ' + STL[STEP[o.et] || 0] + (o.pago ? '' : ' · cobrar ' + brl(o.total)) + '</small></div></button>'; }).join('') + '</section>';
   }
-  function livreRow(o) { var k = kmOf(o); return '<div class="lv card"><span class="g">' + brl(o.ganho) + '</span><div><b>' + esc(o.bairro || 'Entrega') + (k != null ? ' · ' + kmT(k) : '') + '</b><small>#' + esc(o.num) + ' · ' + o.itens.reduce(function (a, i) { return a + i.q; }, 0) + ' itens · ' + (o.etapa >= 3 ? 'pronto' : 'em preparo') + ' · ' + ago(o.criado) + '</small></div><button class="ac" data-a="aceitar" data-id="' + o.id + '">Aceitar</button></div>'; }
+  function livreRow(o) { var k = kmOf(o); return '<div class="lv card"><span class="g">' + brl(o.ganho) + '</span><div><b>' + esc(o.bairro || 'Entrega') + (k != null ? ' · ' + kmT(k) : '') + '</b><small>#' + esc(o.num) + ' · ' + o.itens.reduce(function (a, i) { return a + i.q; }, 0) + ' itens · ' + (o.etapa >= 3 ? 'pronto' : 'em preparo') + ' · ' + ago(o.criado) + (o.pago ? '' : ' · cobrar ' + brl(o.total)) + '</small></div><button class="ac" data-a="aceitar" data-id="' + o.id + '">Levar</button></div>'; }
   function viewInicio() {
     var D = st.data; if (!D) return '<div class="empty">' + (st.err ? esc(st.err) : 'Carregando…') + '</div>';
     var h = '';
     if (D.meus.length) { var c = current(); h += activeCard(c) + routeCard(D.meus); }
-    if (!st.on) h += '<section class="card off ' + (D.meus.length ? 'off2' : '') + '"><span class="ic">' + ic('moto', 40) + '</span><h2>Você está offline</h2><p>Fique disponível para receber as entregas da ' + esc(D.loja.nome) + '.</p><button class="big" data-a="online">Ficar disponível</button></section>';
-    else {
-      var L = D.livres;
-      h += '<div class="sec">Entregas disponíveis · ' + L.length + '</div>' + (L.length ? L.map(livreRow).join('') : '<div class="card empty">' + ic('clock', 28) + '<br>Nenhuma entrega agora. Quando a loja tiver um pedido, ele toca aqui.</div>');
-    }
-    if (st.on) h += '<div class="gpsb"><i class="' + (st.pos ? '' : 'no') + '"></i>' + (st.pos ? 'GPS ativo · a loja e o cliente veem você no mapa durante a entrega' : (st.gpsErr || 'Ligando o GPS…')) + '</div>';
+    else h += '<section class="card off"><span class="ic">' + ic('moto', 40) + '</span><h2>Nenhuma entrega com você</h2><p>Quando a loja passar uma entrega para você, ela aparece aqui com som. Deixe o app aberto.</p></section>';
+    var L = D.livres;
+    if (L.length) h += '<div class="sec">Pedidos da loja sem entregador · ' + L.length + '</div>' + L.map(livreRow).join('');
+    if (D.meus.length) h += '<div class="gpsb"><i class="' + (st.pos ? '' : 'no') + '"></i>' + (st.pos ? 'GPS ativo · a loja e o cliente veem você no mapa' : (st.gpsErr || 'Ligando o GPS…')) + '</div>';
     return h;
   }
   function dayKey(t) { var d = new Date(t); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); }
@@ -105,13 +103,6 @@
       (D.loja.wa ? '<a class="ghost" href="https://wa.me/' + fone(D.loja.wa) + '" target="_blank" rel="noopener">' + ic('wa') + ' Falar com a loja</a>' : '') +
       '<section class="card"><b>Use como aplicativo</b><p style="margin:0;color:var(--mt);line-height:1.5;font-size:14px">No Chrome, toque nos 3 pontinhos › “Adicionar à tela inicial”. No iPhone, toque em Compartilhar › “Adicionar à Tela de Início”. Deixe o app aberto e a tela ligada durante as entregas para o GPS funcionar.</p></section>';
   }
-  function offerHTML() {
-    var o = st.offer, k = kmOf(o), left = Math.max(0, Math.ceil((o.ate - Date.now()) / 1000)), p = left / 30, C = 2 * Math.PI * 23;
-    return '<div class="of"><div class="ofb" role="dialog" aria-label="Nova entrega"><div class="oft"><h2>Nova entrega</h2><div class="ring"><svg width="54" height="54"><circle cx="27" cy="27" r="23" fill="none" stroke="var(--ln)" stroke-width="5"/><circle cx="27" cy="27" r="23" fill="none" stroke="var(--dc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - p)) + '"/></svg><b id="ofs">' + left + '</b></div></div>' +
-      '<div class="ofg"><small>Você ganha</small><b>' + brl(o.ganho) + '</b></div>' +
-      '<div class="ofr"><div><i>1</i><span><b>Retirar na loja</b><small>' + esc(st.data.loja.nome) + ' · ' + (o.etapa >= 3 ? 'pedido pronto' : 'em preparo') + '</small></span></div><div><i class="c">2</i><span><b>' + esc(o.bairro || 'Entregar ao cliente') + '</b><small>' + (k != null ? kmT(k) + ' da loja · ' : '') + (o.pago ? 'já pago' : 'cobrar ' + brl(o.total)) + '</small></span></div></div>' +
-      '<div class="ofbt"><button class="ghost" data-a="recusar">Recusar</button><button class="big" data-a="aceitar" data-id="' + o.id + '">Aceitar</button></div></div></div>';
-  }
   function sheetHTML() {
     var S = st.sheet, o = st.data && st.data.meus.find(function (x) { return x.id === S.id; }); if (!o) return '';
     if (S.k === 'cobrar') return '<div class="sh" data-a="x"><div class="shb" data-stop="1"><h3>Receba do cliente</h3><div class="troco"><div><span>Total do pedido</span><b>' + brl(o.total) + '</b></div><div><span>Forma</span><b>' + esc(FORMA[o.forma] || 'Na entrega') + '</b></div>' + (o.troco ? '<div><span>Cliente paga com</span><b>' + brl(o.troco) + '</b></div><div><span>Devolva de troco</span><span class="t">' + brl(o.troco - o.total) + '</span></div>' : '') + '</div><button class="big ok" data-a="recebi" data-id="' + o.id + '">' + ic('check', 22) + 'Recebi ' + brl(o.total) + '</button><button class="ghost" data-a="naorecebi" data-id="' + o.id + '">Entreguei, mas não recebi</button><button class="lnk" data-a="x">Voltar</button></div></div>';
@@ -121,10 +112,10 @@
   }
   function draw() {
     var D = st.data, nM = D ? D.meus.length : 0;
-    $('app').innerHTML = '<header class="top"><div class="tr"><div class="lg">' + (B.logo ? '<img src="' + esc(B.logo) + '" alt="">' : esc(B.ini)) + '</div><div class="tt"><b>' + esc(B.nome) + '</b><small>Olá, ' + esc(String(B.me).split(' ')[0]) + '</small></div><button class="onl' + (st.on ? ' on' : '') + '" data-a="' + (st.on ? 'offline' : 'online') + '">' + (st.on ? 'Disponível' : 'Offline') + '<i></i></button></div></header>' +
+    $('app').innerHTML = '<header class="top"><div class="tr"><div class="lg">' + (B.logo ? '<img src="' + esc(B.logo) + '" alt="">' : esc(B.ini)) + '</div><div class="tt"><b>' + esc(B.nome) + '</b><small>Olá, ' + esc(String(B.me).split(' ')[0]) + '</small></div><a class="onl" href="' + (st.data && st.data.loja.wa ? 'https://wa.me/' + fone(st.data.loja.wa) : '#') + '" target="_blank" rel="noopener">' + ic('wa', 18) + ' Loja</a></div></header>' +
       '<main>' + (st.tab === 'ganhos' ? viewGanhos() : st.tab === 'conta' ? viewConta() : viewInicio()) + '</main>' +
       '<nav class="nav"><div>' + [['inicio', 'moto', 'Entregas', nM], ['ganhos', 'cash', 'Ganhos', 0], ['conta', 'user', 'Conta', 0]].map(function (t) { return '<button class="' + (st.tab === t[0] ? 'on' : '') + '" data-tab="' + t[0] + '">' + ic(t[1], 22) + t[2] + (t[3] ? '<b>' + t[3] + '</b>' : '') + '</button>'; }).join('') + '</div></nav>';
-    $('ov').innerHTML = st.sheet ? sheetHTML() : st.offer ? offerHTML() : '';
+    $('ov').innerHTML = st.sheet ? sheetHTML() : '';
   }
 
   /* som */
@@ -134,26 +125,19 @@
     try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); var t = actx.currentTime; [0, .22, .44].slice(0, n || 3).forEach(function (d, i) { var o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.value = i % 2 ? 1175 : 880; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.18, t + d); g.gain.exponentialRampToValueAtTime(.001, t + d + .2); o.start(t + d); o.stop(t + d + .2); }); } catch (e) {}
     try { if (navigator.vibrate) navigator.vibrate([300, 120, 300, 120, 300]); } catch (e) {}
   }
-  var offerT = null;
-  function maybeOffer() {
-    if (!st.on || st.offer || st.sheet || !st.data || st.data.meus.length >= 4) return;
-    var o = st.data.livres.find(function (x) { return st.seen.indexOf(x.id) < 0; }); if (!o) return;
-    st.seen.push(o.id); st.seen = st.seen.slice(-200); ls('seen', JSON.stringify(st.seen));
-    st.offer = Object.assign({ ate: Date.now() + 30000 }, o); beep(); draw();
-    clearInterval(offerT); offerT = setInterval(function () {
-      if (!st.offer) { clearInterval(offerT); return; }
-      var left = Math.ceil((st.offer.ate - Date.now()) / 1000);
-      if (left <= 0) { st.offer = null; clearInterval(offerT); draw(); return; }
-      if (left % 5 === 0) beep(2);
-      var C = 2 * Math.PI * 23, e = $('ofs'); if (e) { e.textContent = left; var c = e.parentNode.querySelectorAll('circle')[1]; if (c) c.setAttribute('stroke-dashoffset', C * (1 - left / 30)); }
-    }, 1000);
+  var known = null;
+  function notify(j) {
+    var ids = j.meus.map(function (o) { return 'm' + o.id; }).concat(j.livres.map(function (o) { return 'l' + o.id; }));
+    if (known) { var nm = j.meus.filter(function (o) { return known.indexOf('m' + o.id) < 0; }), nl = j.livres.filter(function (o) { return known.indexOf('l' + o.id) < 0 && known.indexOf('m' + o.id) < 0; });
+      if (nm.length) { beep(); toast('Nova entrega para você: #' + nm[0].num); } else if (nl.length) { beep(2); toast('Pedido novo na loja: #' + nl[0].num); } }
+    known = ids;
+    if (j.meus.length) { gpsOn(); wakeOn(); } else gpsOff();
   }
-
   /* dados */
   var busyL = 0;
   function load() {
     if (busyL) return; busyL = 1;
-    api('GET').then(function (j) { st.data = j; st.err = ''; if (st.offer && !j.livres.some(function (x) { return x.id === st.offer.id; })) st.offer = null; if (!st.sheet) draw(); maybeOffer(); })
+    api('GET').then(function (j) { st.data = j; st.err = ''; notify(j); if (!st.sheet) draw(); })
       .catch(function (e) { st.err = e.message; if (!st.data) draw(); }).then(function () { busyL = 0; });
   }
   function act(id, a, extra) {
@@ -188,15 +172,12 @@
     if (t.dataset.a === 'x' && ev.target.closest('[data-stop]') && t.classList.contains('sh')) return;
     var a = t.dataset.a, id = +t.dataset.id;
     try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {}
-    if (a === 'online') { st.on = true; ls('on', '1'); gpsOn(); wakeOn(); draw(); load(); toast('Você está disponível'); return; }
-    if (a === 'offline') { if (st.data && st.data.meus.length) { toast('Termine suas entregas antes de ficar offline.'); return; } st.on = false; ls('on', '0'); gpsOff(); st.offer = null; draw(); return; }
     if (a === 'som') { st.som = !st.som; ls('som', st.som ? '1' : '0'); draw(); return; }
     if (a === 'testsom') { var s0 = st.som; st.som = true; beep(); st.som = s0; return; }
     if (a === 'sel') { st.cur = id; draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    if (a === 'recusar') { st.offer = null; draw(); setTimeout(maybeOffer, 1500); return; }
     if (a === 'x') { st.sheet = null; draw(); return; }
-    if (a === 'aceitar') { t.disabled = true; act(id, 'aceitar').then(function () { st.offer = null; st.cur = id; st.tab = 'inicio'; toast('Entrega aceita! Vá até a loja.'); load(); }).catch(function (e) { st.offer = null; toast(e.message); load(); }); return; }
-    if (a === 'soltar') { if (!confirm('Liberar esta entrega para outro entregador?')) return; act(id, 'soltar').then(function () { toast('Entrega liberada'); load(); }).catch(function (e) { toast(e.message); }); return; }
+    if (a === 'aceitar') { t.disabled = true; act(id, 'aceitar').then(function () { st.cur = id; st.tab = 'inicio'; known = null; toast('Entrega é sua! Vá até a loja.'); load(); window.scrollTo(0, 0); }).catch(function (e) { toast(e.message); load(); }); return; }
+    if (a === 'soltar') { if (!confirm('Devolver esta entrega para a loja?')) return; act(id, 'soltar').then(function () { toast('Entrega liberada'); load(); }).catch(function (e) { toast(e.message); }); return; }
     if (a === 'loja' || a === 'peguei' || a === 'cliente' || a === 'denovo') {
       t.disabled = true; act(id, a).then(function (j) { var m = st.data.meus.find(function (x) { return x.id === id; }); if (m && j.o) Object.assign(m, j.o); draw(); toast({ loja: 'Avise a loja que chegou', peguei: 'Boa entrega! O cliente foi avisado.', cliente: 'Chame o cliente', denovo: 'Tente de novo' }[a]); load(); }).catch(function (e) { toast(e.message); t.disabled = false; }); return;
     }
@@ -212,9 +193,8 @@
     act(id, 'entregar', { recebido: rec !== false, codigo: code || '' }).then(function () { st.sheet = null; beep(1); toast('Entrega concluída!'); st.cur = null; load(); })
       .catch(function (e) { if (st.sheet && st.sheet.k === 'codigo') { st.sheet.err = e.message; st.sheet.code = ''; draw(); } else toast(e.message); });
   }
-  if (st.on) { gpsOn(); wakeOn(); }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { load(); if (st.on) wakeOn(); } });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { load(); if (st.data && st.data.meus.length) wakeOn(); } });
   draw(); load();
   setInterval(function () { if (!document.hidden) load(); }, 8000);
-  setInterval(function () { if (!st.sheet && !st.offer) draw(); }, 60000);
+  setInterval(function () { if (!st.sheet) draw(); }, 60000);
 })();

@@ -22,7 +22,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const nome = cfg.nome || row.name || "Loja";
   const logo = typeof cfg.logo?.img === "string" && /^https?:/.test(cfg.logo.img) ? cfg.logo.img : "";
   const boot = JSON.stringify({ slug, k, nome, me: me.nome, logo, ini: String(nome).trim().charAt(0).toUpperCase(), wa: String(cfg.whatsapp || row.whatsapp || "").replace(/\D/g, ""), cidade: cfg.cidade || row.city || "" }).replace(/</g, "\\u003c");
-  const v = "3";
+  const v = "4";
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="${esc(t.hd)}"><meta name="robots" content="noindex">
