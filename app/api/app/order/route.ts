@@ -15,6 +15,11 @@ export async function PATCH(req: Request) {
     const keep = ["itens", "subtotal", "frete", "total", "desconto", "cupom", "cliente", "codigo", "criado", "storeId", "num", "comp"];
     const next: any = { ...cur, ...doc };
     for (const k of keep) next[k] = cur[k];
+    // o que o app do entregador decide não volta atrás por uma tela antiga do painel
+    for (const k of ["drvPos", "ausente", "entregueEm", "saiuEm"]) { if (cur[k] !== undefined) next[k] = cur[k]; else delete next[k]; }
+    if (!("drvSet" in (doc || {}))) { if (cur.drv !== undefined) { next.drv = cur.drv; next.drvEt = cur.drvEt; } else { delete next.drv; delete next.drvEt; } }
+    delete next.drvSet;
+    if (!next.cancelado && (cur.etapa ?? 0) > (next.etapa ?? 0)) next.etapa = cur.etapa;
     next.pag = { ...cur.pag, status: doc?.pag?.status ?? cur.pag?.status };
     delete next.token; delete next.dbId; delete next.pixCopy; delete next.checkoutUrl; next.id = cur.id;
     const cols = statusColumns(next);

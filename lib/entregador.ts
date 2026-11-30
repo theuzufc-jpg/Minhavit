@@ -9,11 +9,25 @@ export function planoPago(row: any) {
   return ate + 3 * 864e5 > Date.now();
 }
 
-export function tokenOk(row: any, k: string | null) {
-  const t = row?.config?.drv?.token;
-  if (!t || !k || t.length !== k.length) return false;
-  return timingSafeEqual(Buffer.from(t), Buffer.from(k));
+export type Drv = { id: string; nome: string; tel?: string; token: string; ativo?: boolean; criado?: string };
+/** Entregadores da loja (o link antigo vira o entregador "d0"). */
+export function drvList(cfg: any): Drv[] {
+  const D = cfg?.drv || {};
+  const l: Drv[] = Array.isArray(D.list) ? D.list.slice() : [];
+  if (D.token && !l.some((x) => x.token === D.token)) l.unshift({ id: "d0", nome: "Entregador", token: D.token, ativo: true, criado: D.criado });
+  return l;
 }
+export function findDriver(row: any, k: string | null): Drv | null {
+  if (!k) return null;
+  for (const d of drvList(row?.config)) {
+    if (d.ativo === false || !d.token || d.token.length !== k.length) continue;
+    if (timingSafeEqual(Buffer.from(d.token), Buffer.from(k))) return d;
+  }
+  return null;
+}
+export function tokenOk(row: any, k: string | null) { return !!findDriver(row, k); }
+/** Quanto o entregador ganha por entrega: a taxa de entrega ou um valor fixo. */
+export function ganho(cfg: any, frete: number) { const P = cfg?.drv?.pago || {}; return P.modo === "fixo" ? Number(P.v) || 0 : frete || 0; }
 
 type T = { n: string; dc: string; hd: string; bg: string; sf: string; tx: string; mt: string; ln: string; dark?: boolean };
 export const DRV_THEMES: Record<string, T> = {

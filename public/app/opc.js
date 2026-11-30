@@ -117,3 +117,19 @@ function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function
     }
   });
 })();
+
+/* acompanhamento do cliente: entregador e mapa de verdade */
+(function () {
+  var _rp = renderPedido;
+  renderPedido = function () {
+    var h = _rp(), o = ST.orders.find(function (x) { return x.id === UI.orderId; });
+    if (o && o.dbId && /class="map/.test(h)) { var tmp = document.createElement('div'); tmp.innerHTML = h; tmp.querySelectorAll('.map').forEach(function (m) { m.remove(); }); h = tmp.innerHTML; } // pedido de verdade: sem mapa simulado
+    if (!o || !o.drv || o.cancelado || o.etapa >= 4 || !o.entrega || o.entrega.tipo !== 'local') return h;
+    var ET = { aceito: 'está indo buscar o seu pedido', loja: 'está pegando o seu pedido na loja', rota: 'está a caminho com o seu pedido', cliente: 'chegou! Vá até a porta', ausente: 'não conseguiu entregar. A loja vai falar com você' };
+    var nm = String(o.drv.nome || 'O entregador').split(' ')[0], P = o.drvPos, map = '';
+    if (P && Date.now() - P.t < 10 * 60000) { var d = .007; map = '<div class="trkmap"><iframe loading="lazy" title="Entregador no mapa" src="https://www.openstreetmap.org/export/embed.html?bbox=' + (P.lng - d) + ',' + (P.lat - d * .7) + ',' + (P.lng + d) + ',' + (P.lat + d * .7) + '&layer=mapnik&marker=' + P.lat + ',' + P.lng + '"></iframe><span>' + ic('moto', 14) + ' ' + esc(nm) + ' · atualizado ' + ago(P.t) + '</span></div>'; }
+    var box = '<div class="bx trk"><div class="trkh"><span class="trka">' + ic('moto', 22) + '</span><div><b>' + esc(nm) + ' ' + esc(ET[o.drvEt] || 'vai fazer a sua entrega') + '</b>' + (o.etapa === 3 && o.codigo ? '<small>Código de entrega: <b>' + esc(o.codigo) + '</b> · fale só ao receber</small>' : '') + '</div></div>' + map + '</div>';
+    var i = h.indexOf('<div class="bx">'); return i >= 0 ? h.slice(0, i) + box + h.slice(i) : h + box;
+  };
+  VIEWS.pedido = function () { return renderPedido(); };
+})();
