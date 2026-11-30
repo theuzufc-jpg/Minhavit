@@ -1,101 +1,197 @@
+import type React from "react";
 import Link from "next/link";
 import CAPAS from "@/lib/exemplosCapa.json";
+import THEMES from "@/lib/themes.json";
+import Calculadora from "./Calculadora";
 
+const P: Record<string, string> = {
+  moto: "M5 17a2 2 0 1 0 0 .1M19 17a2 2 0 1 0 0 .1M7 17h8l3-6h-4l-2-4H9M14 11l-2 6",
+  bowl: "M3 11h18a9 9 0 0 1-18 0zM8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5",
+  pix: "M12 3l9 9-9 9-9-9zM8 12l4 4 4-4-4-4z",
+  bag: "M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2",
+  tag: "M3 12V4h8l10 10-8 8zM7.5 7.5h.1",
+  chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2",
+  phone: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2",
+  check: "M5 12l5 5L20 7",
+  bell: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
+  arrow: "M5 12h14M13 6l6 6-6 6",
+  wa: "M4 20l1.3-4A8 8 0 1 1 8 18.7zM9 9c0 3 3 6 6 6l1-1.5-2-1-1 1c-1 0-2.5-1.5-2.5-2.5l1-1-1-2z",
+};
+const I = ({ n, s = 22 }: { n: string; s?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]} /></svg>
+);
+
+const NICHOS = ["Açaí", "Hamburgueria", "Pizzaria", "Confeitaria", "Sorveteria", "Cafeteria", "Adega", "Marmitaria", "Moda", "Semijoias", "Beleza", "Pet shop", "Eletrônicos", "Casa e decoração", "Moda infantil", "Fitness", "Artesanato", "Festas"];
 const STEPS = [
-  ["1", "Crie em 2 minutos", "Diga o nome, o que você vende e a cidade. A loja já nasce com modelo, cores e cardápio ou catálogo de exemplo."],
-  ["2", "Coloque seus produtos", "Foto do celular ou da nossa biblioteca com mais de 340 fotos reais prontas: comida, bebidas, roupas, beleza, pet, eletrônicos e casa."],
-  ["3", "Divulgue o link", "Coloque no Instagram, no WhatsApp e no Google. Os pedidos chegam organizados no painel, com aviso sonoro."],
+  ["Crie em 2 minutos", "Diga o nome, o que você vende e a cidade. A loja já nasce com modelo, cores e produtos de exemplo."],
+  ["Coloque seus produtos", "Foto do celular ou da biblioteca com centenas de fotos reais prontas, de morango a camiseta."],
+  ["Divulgue o link", "Instagram, WhatsApp e Google. Os pedidos chegam no painel com aviso sonoro."],
 ];
-const FEATS = [
-  ["🛵", "Delivery e retirada", "Taxa por bairro, pedido mínimo, frete grátis acima de um valor e o cliente calcula tudo antes de pedir."],
-  ["🥤", "Monte seu pedido com fotos", "Açaí, lanche, pizza ou combo: o cliente vê a foto de cada opção, busca na lista e o botão avisa o que falta."],
-  ["💸", "Pix direto na sua conta", "QR Code com o valor certinho. O cliente manda o comprovante e o app confere sozinho."],
-  ["🛍️", "Loja de produtos completa", "Filtros, frete por CEP, tamanhos e cores, parcelamento e carrinho com barra de frete grátis."],
-  ["📣", "Cupons, promoções e fidelidade", "Aba de promoções com desconto em %, cupons, cartão fidelidade e avaliações dos clientes."],
-  ["📊", "Caixa, estoque e relatórios", "Abra e feche o caixa, controle o estoque e veja quanto vendeu no dia e no mês."],
-  ["🧾", "Comanda e pedido na mesa", "Imprima a comanda e coloque um QR em cada mesa. O pedido chega com o número da mesa."],
-  ["📱", "Tudo pelo celular", "Cadastre, edite e acompanhe os pedidos do celular. Sem instalar nada."],
+const FEATS: [string, string, string, string?][] = [
+  ["bowl", "Monte seu pedido com fotos", "Açaí, lanche, pizza ou combo. O cliente vê a foto de cada opção, busca na lista e o botão avisa o que falta escolher.", "big"],
+  ["pix", "Pix direto na sua conta", "QR Code com o valor certinho. O dinheiro cai na hora, sem intermediário.", "dark"],
+  ["moto", "Delivery e retirada", "Taxa por bairro, pedido mínimo e frete grátis acima de um valor."],
+  ["bag", "Loja de produtos completa", "Filtros, tamanhos e cores, frete por CEP e parcelamento."],
+  ["tag", "Promoções e cupons", "Aba de promoções com desconto em %, cupons e fidelidade."],
+  ["chart", "Caixa e relatórios", "Abra e feche o caixa, controle o estoque e veja quanto vendeu."],
+  ["qr", "Pedido na mesa", "Um QR em cada mesa. O pedido chega com o número dela."],
+  ["phone", "Tudo pelo celular", "Cadastre, edite e acompanhe sem instalar nada."],
 ];
 const PLANS = [
-  ["Grátis", "R$ 0", "Até 15 produtos, pedidos ilimitados, Pix na chave."],
-  ["Essencial", "R$ 39/mês", "Até 200 produtos, caixa do dia, relatórios e estoque."],
-  ["Profissional", "R$ 89/mês", "Produtos ilimitados, tudo do Essencial e suporte prioritário."],
+  { n: "Grátis", p: "R$ 0", s: "para sempre", d: ["Até 15 produtos", "Pedidos ilimitados", "Pix na sua chave", "Loja completa no link"] },
+  { n: "Essencial", p: "R$ 39", s: "/mês", d: ["Até 200 produtos", "Caixa do dia e estoque", "Relatórios de vendas"], top: true },
+  { n: "Profissional", p: "R$ 89", s: "/mês", d: ["Produtos ilimitados", "Tudo do Essencial", "Modelos do app do entregador", "Suporte prioritário"] },
 ];
 const FAQ = [
   ["Preciso de CNPJ?", "Não. Dá para vender com CPF e receber no Pix da sua chave."],
   ["Vocês cobram por pedido?", "No Pix na sua chave, dinheiro e cartão na entrega: não. Com o Mercado Pago automático, só a taxa dele e R$ 0,49 por pedido online acima de R$ 20."],
   ["Serve para loja de roupas ou só para comida?", "Para os dois. São 566 modelos: cardápios de delivery e lojas de produtos (moda, beleza, semijoias, pet, tech, casa e mais)."],
   ["Posso trocar o modelo depois?", "Sim, quando quiser. Seus produtos e pedidos continuam iguais."],
+  ["O cliente precisa baixar aplicativo?", "Não. Ele abre o link no celular, escolhe e paga. Funciona em qualquer celular."],
 ];
 
+type Capa = { slug: string; nome: string; segmento: string; bio: string; img: string; template: string };
+type Theme = { nome: string; pal: { p: string; a: string; bg: string; tx: string } };
+
 export default function Home() {
-  const capas = CAPAS as { slug: string; nome: string; segmento: string; bio: string; img: string }[];
+  const capas = CAPAS as Capa[];
+  const th = THEMES as unknown as Record<string, Theme>;
+  const lum = (h: string) => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
   return (
-    <main className="lp">
-      <header className="lpTop">
-        <span className="brand">MINHA<span style={{ color: "var(--ink)" }}>VIT</span></span>
-        <nav><a href="#exemplos">Exemplos</a><a href="#planos">Planos</a><Link href="/entrar" className="btnO" style={{ minHeight: 40 }}>Entrar</Link></nav>
+    <main className="lx">
+      <header className="lxTop">
+        <div className="lxIn">
+          <Link href="/" className="lxBrand"><span className="lxDot" />MINHAVIT</Link>
+          <nav>
+            <a href="#exemplos">Exemplos</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a>
+            <Link href="/entrar" className="lxGhost">Entrar</Link>
+          </nav>
+        </div>
       </header>
 
-      <section className="lpHero">
-        <div>
-          <span className="lpTag">Cardápio digital e loja virtual no link</span>
-          <h1>Sua loja pronta hoje. <span>O dinheiro direto na sua conta.</span></h1>
-          <p className="muted lpLead">Monte sua vitrine em 2 minutos, coloque o link no Instagram e no WhatsApp e receba os pedidos organizados num painel só, pelo celular. Sem taxa por venda no Pix.</p>
-          <div className="row">
-            <Link className="btnP" href="/entrar?criar=1">Criar minha loja grátis</Link>
-            <a className="btnO" href="#exemplos">Ver lojas prontas</a>
+      <section className="lxHero">
+        <div className="lxIn lxHeroG">
+          <div className="lxHeroT">
+            <span className="lxPill"><span className="lxLive" /> Cardápio digital e loja virtual no link</span>
+            <h1>Venda pelo seu link. <em>Receba o Pix inteiro.</em></h1>
+            <p>Sua loja pronta em 2 minutos, com cara de aplicativo grande. O cliente monta o pedido, paga no Pix e você recebe tudo organizado no celular. Sem comissão por venda.</p>
+            <div className="lxCtas">
+              <Link className="lxBtn" href="/entrar?criar=1">Criar minha loja grátis <I n="arrow" s={18} /></Link>
+              <a className="lxBtn2" href="#exemplos">Ver lojas prontas</a>
+            </div>
+            <ul className="lxTrust">
+              <li><I n="check" s={16} /> Sem cartão</li><li><I n="check" s={16} /> Sem contrato</li><li><I n="check" s={16} /> Sem taxa no Pix</li>
+            </ul>
           </div>
-          <div className="lpNums"><div><b>566</b><span>modelos prontos</span></div><div><b>200+</b><span>fotos prontas</span></div><div><b>R$ 0</b><span>por pedido no Pix</span></div></div>
+          <div className="lxStage" aria-label="Loja de exemplo funcionando">
+            <div className="lxGlow" />
+            <div className="lxPhone"><iframe src="/exemplo/acai-da-vila" title="Loja de exemplo Açaí da Vila" loading="lazy" /></div>
+            <div className="lxFloat f1"><span className="ic g"><I n="bell" s={18} /></span><div><b>Novo pedido #128</b><small>Açaí 500 ml · R$ 24,90</small></div></div>
+            <div className="lxFloat f2"><span className="ic t"><I n="pix" s={18} /></span><div><b>Pix recebido</b><small>R$ 24,90 na sua conta</small></div></div>
+          </div>
         </div>
-        <div className="lpPhone" aria-label="Loja de exemplo funcionando">
-          <iframe src="/exemplo/acai-da-vila" title="Loja de exemplo Açaí da Vila" loading="lazy" />
-        </div>
-      </section>
-
-      <section id="exemplos" className="lpSec">
-        <h2>Entre numa loja pronta e teste tudo</h2>
-        <p className="muted">Lojas completas, com fotos, preços e montagem do pedido. Navegue como cliente e veja como fica a sua.</p>
-        <div className="lpEx">
-          {capas.map((c) => (
-            <a key={c.slug} className="lpExC" href={`/exemplo/${c.slug}`} target="_blank" rel="noreferrer">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={c.img} alt="" loading="lazy" />
-              <div><small>{c.segmento}</small><b>{c.nome}</b><span>{c.bio}</span><i>Abrir loja →</i></div>
-            </a>
-          ))}
+        <div className="lxNums lxIn">
+          <div><b>566</b><span>modelos prontos</span></div>
+          <div><b>340+</b><span>fotos reais prontas</span></div>
+          <div><b>R$ 0</b><span>de comissão no Pix</span></div>
+          <div><b>2 min</b><span>para a loja ficar no ar</span></div>
         </div>
       </section>
 
-      <section className="lpSec">
-        <h2>Como funciona</h2>
-        <div className="lpSteps">{STEPS.map(([n, t, d]) => <div key={n} className="card"><span className="lpN">{n}</span><b>{t}</b><p className="muted">{d}</p></div>)}</div>
-      </section>
+      <div className="lxMarq" aria-hidden="true"><div>{[...NICHOS, ...NICHOS].map((n, i) => <span key={i}>{n}</span>)}</div></div>
 
-      <section className="lpSec">
-        <h2>Tudo o que os grandes apps têm, no seu link</h2>
-        <div className="lpFeats">{FEATS.map(([e, t, d]) => <div key={t} className="card"><span className="lpE">{e}</span><b>{t}</b><p className="muted">{d}</p></div>)}</div>
-      </section>
-
-      <section id="planos" className="lpSec">
-        <h2>Planos</h2>
-        <div className="lpPlans">
-          {PLANS.map(([n, p, d], i) => <div key={n} className="card" style={i === 1 ? { borderColor: "var(--primary)", borderWidth: 2 } : undefined}>{i === 1 && <span className="lpTag">Mais escolhido</span>}<b>{n}</b><div className="big">{p}</div><p className="muted" style={{ margin: 0 }}>{d}</p></div>)}
+      <section id="exemplos" className="lxSec">
+        <div className="lxIn">
+          <span className="lxKick">Lojas de exemplo</span>
+          <h2>Entre numa loja pronta e teste como cliente</h2>
+          <p className="lxSub">Cada uma usa um modelo diferente. Abra, monte um pedido e veja como a sua pode ficar.</p>
         </div>
-        <p className="muted" style={{ fontSize: 14 }}>Pix na sua chave, dinheiro e cartão na entrega: sem taxa por pedido. Mercado Pago automático: taxa do Mercado Pago + R$ 0,49 por pedido online acima de R$ 20.</p>
+        <div className="lxRail">
+          {capas.map((c) => {
+            const t = th[c.template];
+            const pal = t?.pal || { p: "#1d3fe0", a: "#ffb800", bg: "#fff", tx: "#111" };
+            return (
+              <a key={c.slug} className="lxCard" href={`/exemplo/${c.slug}`} target="_blank" rel="noreferrer" style={{ ["--cp" as string]: pal.p, ["--ca" as string]: pal.a, ["--ct" as string]: lum(pal.p) > 0.62 ? "#111" : "#fff" } as React.CSSProperties}>
+                <span className="lxCardI">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={c.img} alt="" loading="lazy" />
+                  <span className="lxSeg">{c.segmento}</span>
+                </span>
+                <span className="lxCardB">
+                  <b>{c.nome}</b>
+                  <span>{c.bio}</span>
+                  <span className="lxModel"><i style={{ background: pal.p }} /><i style={{ background: pal.a }} /><i style={{ background: pal.bg }} />Modelo {t?.nome || ""}</span>
+                  <em>Abrir loja <I n="arrow" s={16} /></em>
+                </span>
+              </a>
+            );
+          })}
+        </div>
       </section>
 
-      <section className="lpSec">
-        <h2>Perguntas frequentes</h2>
-        <div className="lpFaq">{FAQ.map(([q, a]) => <details key={q} className="card"><summary>{q}</summary><p className="muted">{a}</p></details>)}</div>
+      <section className="lxSec lxDark">
+        <div className="lxIn lxSplit">
+          <div>
+            <span className="lxKick">Faça a conta</span>
+            <h2>Quanto os apps de entrega levam de você?</h2>
+            <p className="lxSub">Os apps grandes ficam com uma parte de cada pedido. No seu link, o Pix vai inteiro para a sua conta. Use o iFood para ser encontrado e o seu link para quem já é cliente.</p>
+          </div>
+          <Calculadora />
+        </div>
       </section>
 
-      <section className="lpCta">
-        <h2>Sua loja no ar ainda hoje</h2>
-        <p>Comece grátis. Sem cartão, sem contrato.</p>
-        <Link className="btnP" href="/entrar?criar=1">Criar minha loja grátis</Link>
+      <section className="lxSec">
+        <div className="lxIn">
+          <span className="lxKick">Como funciona</span>
+          <h2>Do zero ao primeiro pedido hoje</h2>
+          <ol className="lxSteps">{STEPS.map(([t, d], i) => <li key={t}><span>{i + 1}</span><b>{t}</b><p>{d}</p></li>)}</ol>
+        </div>
       </section>
-      <footer className="muted" style={{ padding: "30px 0", fontSize: 13, textAlign: "center" }}>MINHAVIT · feito na Bahia</footer>
+
+      <section className="lxSec lxSoft">
+        <div className="lxIn">
+          <span className="lxKick">Recursos</span>
+          <h2>O que os grandes apps têm, no seu link</h2>
+          <div className="lxBento">{FEATS.map(([ic, t, d, k]) => <div key={t} className={"lxF" + (k ? " " + k : "")}><span className="lxFi"><I n={ic} /></span><b>{t}</b><p>{d}</p></div>)}</div>
+        </div>
+      </section>
+
+      <section id="planos" className="lxSec">
+        <div className="lxIn">
+          <span className="lxKick">Planos</span>
+          <h2>Comece grátis. Cresça quando quiser.</h2>
+          <div className="lxPlans">
+            {PLANS.map((p) => (
+              <div key={p.n} className={"lxPlan" + (p.top ? " top" : "")}>
+                {p.top && <span className="lxBadge">Mais escolhido</span>}
+                <b>{p.n}</b>
+                <div className="lxPrice">{p.p}<small>{p.s}</small></div>
+                <ul>{p.d.map((x) => <li key={x}><I n="check" s={16} />{x}</li>)}</ul>
+                <Link href="/entrar?criar=1" className={p.top ? "lxBtn" : "lxBtn2 lt"}>{p.n === "Grátis" ? "Começar grátis" : "Escolher " + p.n}</Link>
+              </div>
+            ))}
+          </div>
+          <p className="lxNote">Pix na sua chave, dinheiro e cartão na entrega: sem taxa por pedido. Mercado Pago automático: taxa do Mercado Pago + R$ 0,49 por pedido online acima de R$ 20.</p>
+        </div>
+      </section>
+
+      <section id="duvidas" className="lxSec lxSoft">
+        <div className="lxIn lxFaqW">
+          <span className="lxKick">Dúvidas</span>
+          <h2>Perguntas frequentes</h2>
+          <div className="lxFaq">{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+        </div>
+      </section>
+
+      <section className="lxIn">
+        <div className="lxCta">
+          <h2>Sua loja no ar ainda hoje</h2>
+          <p>Comece grátis. Sem cartão, sem contrato.</p>
+          <Link className="lxBtn wh" href="/entrar?criar=1">Criar minha loja grátis <I n="arrow" s={18} /></Link>
+        </div>
+      </section>
+      <footer className="lxFoot"><span className="lxBrand sm"><span className="lxDot" />MINHAVIT</span><span>Feito na Bahia · © {new Date().getFullYear()}</span></footer>
     </main>
   );
 }

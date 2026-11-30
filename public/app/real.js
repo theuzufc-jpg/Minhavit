@@ -44,7 +44,11 @@
   var _render = render;
   render = function () {
     _render();
-    var ov = document.getElementById('ov'); if (ov && ov.innerHTML) ov.innerHTML = clean(ov.innerHTML);
+    var ov = document.getElementById('ov'); if (!ov || !ov.innerHTML) return;
+    var h = ov.innerHTML, c = clean(h); if (c === h) return;
+    var sh = ov.querySelector('.sheet'), sc = sh ? sh.scrollTop : 0;
+    ov.innerHTML = c;
+    sh = ov.querySelector('.sheet'); if (sh && sc) sh.scrollTop = sc;
   };
   demoMenu = function () { return ''; };
 
