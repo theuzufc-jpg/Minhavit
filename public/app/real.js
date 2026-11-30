@@ -175,9 +175,10 @@
       if (s.banner && s.banner.img && s.banner.img.indexOf('img/') === 0 && !HAS[s.banner.img]) s.banner = { tipo: 'padrao' };
       recebOf(s); syncPag(s); recOf(s);
       saving = true; toast('Criando sua loja…');
-      api('/api/app/store', { body: { config: s } }).then(function (r) {
-        saving = false; ST.stores = [r.store]; UI.storeId = r.store.id; snap.store = JSON.stringify(r.store);
-        UI.wiz = null; UI.tab = 'inicio'; toast('Loja criada! Confira o painel.'); location.hash = 'painel'; render();
+      var nova = !!UI.novaLoja; if (!UI.wiz.exemplo) { s.prods = []; s.cats = []; }
+      api('/api/app/store', { body: { config: s, nova: nova } }).then(function (r) {
+        saving = false; try { sessionStorage.setItem('mv-bemvindo', '1'); } catch (e) {} if (nova) { location.href = '/painel'; return; } ST.stores = [r.store]; UI.storeId = r.store.id; snap.store = JSON.stringify(r.store);
+        UI.wiz = null; UI.tab = 'inicio'; UI.bemvindo = true; location.hash = 'painel'; render();
       }).catch(function (e) { saving = false; toast(e.message); });
       return 'nav';
     };

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/admin";
 import { requireUser, requireStore, errorResponse, HttpError } from "@/lib/auth";
 import { toMyStore } from "@/lib/myStore";
+import { pickStore } from "@/lib/curStore";
 import { THEMES } from "@/lib/themes";
 import { mpConfigured, platformConfigured } from "@/lib/mp";
 
@@ -11,7 +12,7 @@ export async function GET() {
   try {
     const user = await requireUser();
     const db = adminDb();
-    const { data: s } = await db.from("stores").select("*").eq("owner_id", user.id).order("id").limit(1).maybeSingle();
+    const { row: s } = await pickStore(db, user.id);
     if (!s) return NextResponse.json({ store: null, email: user.email });
     const { count } = await db.from("products").select("id", { count: "exact", head: true }).eq("store_id", s.id);
     const { data: prof } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();

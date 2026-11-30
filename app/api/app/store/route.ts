@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
+import { lojaCookie } from "@/lib/curStore";
 import { adminDb } from "@/lib/admin";
 import { requireUser, requireStore, errorResponse, HttpError } from "@/lib/auth";
 import { columnsFromConfig, stripDataUrls, withServerFields } from "@/lib/app/store";
@@ -30,16 +31,19 @@ export async function POST(req: Request) {
   try {
     const user = await requireUser();
     const db = adminDb();
-    const { data: has } = await db.from("stores").select("id").eq("owner_id", user.id).limit(1);
-    if (has?.length) throw new HttpError(400, "Você já tem uma loja.");
-    const { config } = await req.json();
+    const { config, nova } = await req.json();
+    const { data: has } = await db.from("stores").select("id").eq("owner_id", user.id);
+    if (has?.length && !nova) throw new HttpError(400, "Você já tem uma loja.");
+    if ((has?.length ?? 0) >= 10) throw new HttpError(400, "Limite de 10 lojas por conta.");
     const c = clean(config);
     if (String(c.nome || "").trim().length < 2) throw new HttpError(400, "Digite o nome da loja.");
     const slug = await freeSlug(db, c.slug || c.nome);
     c.slug = slug; c.plano = "Grátis"; c.receb = { ...(c.receb || {}), mpOk: false };
     const { data: row, error } = await db.from("stores").insert({ owner_id: user.id, slug, config: c, ...columnsFromConfig(c) }).select("*").single();
     if (error) throw error;
-    return NextResponse.json({ store: withServerFields(c, row) });
+    const res = NextResponse.json({ store: withServerFields(c, row) });
+    res.cookies.set(lojaCookie(row.id));
+    return res;
   } catch (e) { return errorResponse(e); }
 }
 

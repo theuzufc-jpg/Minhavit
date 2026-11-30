@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { adminDb } from "./admin";
 import { currentUser } from "./supabase-server";
+import { pickStore } from "./curStore";
 
 export class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
 
@@ -15,7 +16,7 @@ export async function requireUser() {
 export async function requireStore() {
   const user = await requireUser();
   const db = adminDb();
-  const { data: store } = await db.from("stores").select("*").eq("owner_id", user.id).order("id").limit(1).maybeSingle();
+  const { row: store } = await pickStore(db, user.id);
   if (!store) throw new HttpError(404, "Você ainda não criou sua loja.");
   return { user, store, db };
 }

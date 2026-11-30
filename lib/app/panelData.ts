@@ -4,12 +4,14 @@ import { adminDb } from "@/lib/admin";
 import { configFromColumns, withServerFields } from "@/lib/app/store";
 import { docOf, expireOverdue } from "@/lib/app/orders";
 import { mpConfigured, platformConfigured } from "@/lib/mp";
+import { pickStore } from "@/lib/curStore";
 
 export async function panelData(user: { id: string; email?: string | null }) {
   const db = adminDb();
   const { data: prof } = await db.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  const { data: row } = await db.from("stores").select("*").eq("owner_id", user.id).order("id").limit(1).maybeSingle();
-  const base = { email: user.email ?? "", isAdmin: prof?.role === "admin", mpAvailable: mpConfigured(), plansAvailable: platformConfigured() };
+  const { row, list } = await pickStore(db, user.id);
+  const lojas = list.map((s: any) => ({ id: s.id, nome: s.config?.nome || s.name || "Loja", slug: s.slug, plano: s.plan || "gratis" }));
+  const base = { lojas, email: user.email ?? "", isAdmin: prof?.role === "admin", mpAvailable: mpConfigured(), plansAvailable: platformConfigured() };
   if (!row) return { ...base, store: null, orders: [] as any[] };
   let cfg = row.config;
   if (!cfg) {
