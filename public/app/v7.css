@@ -185,3 +185,4 @@
 .sf .apopen{display:inline-block;padding:4px 12px;border-radius:999px;background:#DCFCE7;color:#15803D;font-size:14px}.sf .apopen.off{background:#FEE2E2;color:#B91C1C}
 .sf.cs-apnoite .srch,.sf.cs-apvivo .srch{background:color-mix(in srgb,var(--bg) 82%,#fff);border-color:transparent}
 .sf .srch input::placeholder{color:var(--mt);opacity:1}
+.ingbl{display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(135deg,#F6F3EE,#ECE7DF);color:#8A7F72;text-align:center;padding:6px;font:700 11px/1.2 "Plus Jakarta Sans",sans-serif}.ingbl span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
