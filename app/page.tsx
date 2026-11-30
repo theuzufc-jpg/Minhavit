@@ -5,7 +5,7 @@ const FEATS = [
   ["Pix em qualquer banco", "O cliente vê o QR Code com o valor certinho. Manda o comprovante e o app confere sozinho."],
   ["Pedidos organizados", "Todo pedido chega no painel com aviso sonoro, endereço e forma de pagamento. Imprime e manda status no WhatsApp."],
   ["Caixa, estoque e relatórios", "Abra e feche o caixa, controle o estoque e veja quanto vendeu no dia e no mês. Baixe a planilha."],
-  ["Monte seu pedido com fotos", "O cliente monta o açaí, o lanche ou o combo vendo a foto de cada opção. São mais de 200 fotos prontas de frutas, caldas, crocantes e bebidas."],
+  ["Monte seu pedido com fotos", "O cliente monta o açaí, o lanche ou o combo vendo a foto de cada opção. São mais de 200 fotos reais prontas de frutas, caldas, crocantes, lanches e bebidas."],
   ["Pedido de balcão também", "Lance pedidos do telefone, do WhatsApp ou do balcão. Fica tudo no mesmo lugar."],
   ["Sem taxa por venda no Pix", "Com Pix na sua chave você não paga nada por pedido. O dinheiro cai direto na sua conta."],
 ];
