@@ -21,7 +21,7 @@ function xTaxa(s, c) {
     var D = L.dist || {}, g = s.geo;
     if (!g || typeof g.lat !== 'number') return { taxa: 0, ok: false, msg: 'A loja ainda não marcou o endereço dela.' };
     if (c.lat == null) return { taxa: 0, ok: false, msg: 'Toque em “Usar minha localização” para calcular a taxa.' };
-    var km = xKm(g, { lat: +c.lat, lng: +c.lng });
+    var km = c.kmRua > 0 ? c.kmRua : xKm(g, { lat: +c.lat, lng: +c.lng });
     if (D.raio && km > +D.raio) return { taxa: 0, ok: false, km: km, msg: 'Você está a ' + xKmTxt(km) + '. A loja entrega até ' + D.raio + ' km.' };
     return { taxa: Math.round((+D.base || 0) + Math.max(0, km - (+D.ate || 0)) * (+D.km || 0)), ok: true, km: km };
   }
@@ -67,7 +67,7 @@ function xEntHTML(s, c) {
       : inp('bairro', 'Seu bairro').replace('data-in="ck.bairro"', 'data-in="ck.bairroTxt"').replace('value="' + esc(c.bairro || '') + '"', 'value="' + esc(c.bairroTxt || '') + '"');
   }
   var rua = xCampo(s, 'rua') !== 'off' || xCampo(s, 'num') !== 'off' ? '<div class="xrow">' + inp('rua', 'Ex.: Rua das Flores') + inp('num', 'Nº', 'numeric') + '</div>' : '';
-  var taxa = m === 'distancia' ? '<div class="xtx' + (T.ok ? '' : ' w') + '">' + ic('moto', 18) + '<span>' + (T.ok ? 'Você está a ' + xKmTxt(T.km) + ' · taxa ' + (T.taxa ? brl(T.taxa) : 'grátis') : esc(T.msg || '')) + '</span></div>' : m === 'fixa' ? '<div class="xtx">' + ic('moto', 18) + '<span>Taxa de entrega: ' + (T.taxa ? brl(T.taxa) : 'grátis') + '</span></div>' : '';
+  var taxa = m === 'distancia' ? '<div class="xtx' + (T.ok ? '' : ' w') + '">' + ic('moto', 18) + '<span>' + (T.ok ? 'Você está a ' + xKmTxt(T.km) + (c.kmRua > 0 ? ' pela rua' : '') + ' · taxa ' + (T.taxa ? brl(T.taxa) : 'grátis') : esc(T.msg || '')) + '</span></div>' : m === 'fixa' ? '<div class="xtx">' + ic('moto', 18) + '<span>Taxa de entrega: ' + (T.taxa ? brl(T.taxa) : 'grátis') + '</span></div>' : '';
   var falta = xFalta(s, c);
   return '<div class="xent">' + gps + inp('cep', '00000-000', 'numeric') + rua + bairro + inp('comp', 'Apto, bloco, casa 2…') + inp('ref', 'Ex.: casa de muro azul') + taxa + (falta.length && (c.rua || c.num || c.lat != null || c.cep) ? '<div class="xfalta">Falta: ' + falta.join(', ') + '</div>' : '') + '</div>';
 }
@@ -140,10 +140,14 @@ function xEntHTML(s, c) {
     var c = UI.ck; if (!navigator.geolocation) { c.gpsErr = 'Seu celular não deixou pegar a localização. Preencha o endereço.'; return; }
     c.gpsBusy = true; c.gpsErr = '';
     navigator.geolocation.getCurrentPosition(function (p) {
-      c.gpsBusy = false; c.lat = Math.round(p.coords.latitude * 1e6) / 1e6; c.lng = Math.round(p.coords.longitude * 1e6) / 1e6; c.acc = p.coords.accuracy; render();
-      xReverse(c.lat, c.lng);
+      c.gpsBusy = false; c.lat = Math.round(p.coords.latitude * 1e6) / 1e6; c.lng = Math.round(p.coords.longitude * 1e6) / 1e6; c.acc = p.coords.accuracy; c.kmRua = null; render();
+      xReverse(c.lat, c.lng); xRota(c);
     }, function () { c.gpsBusy = false; c.gpsErr = 'Não conseguimos sua localização. Libere a localização no navegador ou preencha o endereço.'; render(); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   };
+  function xRota(c) {
+    var s = store(); if (xModo(s) !== 'distancia' || !s.slug || window.MV_MODE !== 'loja') return;
+    fetch('/api/app/rota?slug=' + encodeURIComponent(s.slug) + '&lat=' + c.lat + '&lng=' + c.lng, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.km > 0) { c.kmRua = j.km; render(); } }).catch(function () {});
+  }
   function xReverse(lat, lng) {
     fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&accept-language=pt-BR&lat=' + lat + '&lon=' + lng).then(function (r) { return r.json(); }).then(function (j) {
       var A = j && j.address || {}, c = UI.ck, s = store();
@@ -254,7 +258,7 @@ function xCfgHTML(s) {
     var ex = Math.round((D.base || 0) + Math.max(0, 3 - (D.ate || 0)) * (D.km || 0));
     taxa += '<div class="xloja">' + (s.geo ? ic('check', 18, 3) + '<span><b>Endereço da loja marcado</b><small><a href="https://www.google.com/maps?q=' + s.geo.lat + ',' + s.geo.lng + '" target="_blank" rel="noopener">Ver no mapa</a></small></span><button class="btn sm" data-act="xlojageo">Marcar de novo</button>' : ic('pin', 18) + '<span><b>Marque o endereço da loja</b><small>Faça isso estando na loja. É de onde contamos a distância.</small></span><button class="btn sm p" data-act="xlojageo">Usar minha localização</button>') + '</div>' + (UI.xgeoErr ? '<div class="warnb">' + esc(UI.xgeoErr) + '</div>' : '') +
       '<div class="xgrid"><label class="lbl">Taxa mínima<input class="inp" data-in="xe.dist.base" value="' + ((D.base || 0) / 100).toFixed(2).replace('.', ',') + '" inputmode="decimal"></label><label class="lbl">Já inclui até (km)<input class="inp" data-in="xe.dist.ate" value="' + (D.ate || 0) + '" inputmode="decimal"></label><label class="lbl">Cada km a mais<input class="inp" data-in="xe.dist.km" value="' + ((D.km || 0) / 100).toFixed(2).replace('.', ',') + '" inputmode="decimal"></label><label class="lbl">Entrega até (km)<input class="inp" data-in="xe.dist.raio" value="' + (D.raio || '') + '" inputmode="decimal" placeholder="Sem limite"></label><label class="lbl">Tempo médio<input class="inp" data-in="xe.tempo" value="' + esc(L.tempo || '30–50 min') + '"></label></div>' +
-      '<p class="mut" style="margin:8px 0 0;font-size:13.5px">Exemplo: cliente a 3 km paga <b>' + brl(ex) + '</b>. A distância é calculada em linha reta com um acréscimo para o caminho pelas ruas, por isso o cliente precisa tocar em “Usar minha localização”.</p>';
+      '<p class="mut" style="margin:8px 0 0;font-size:13.5px">Exemplo: cliente a 3 km paga <b>' + brl(ex) + '</b>. A distância é calculada pelo caminho das ruas, da loja até o cliente. Por isso o cliente precisa tocar em “Usar minha localização”.</p>';
   }
   taxa += '</div>';
   var campos = '<div class="xblk"><h4>Endereço que o cliente preenche</h4><p class="mut" style="margin:0 0 10px;font-size:13.5px">Escolha o que aparece no pedido e o que é obrigatório.</p><div class="xcps">' + XCAMPOS.map(function (x) { var cur = xCampo(s, x[0]), lock = x[0] === 'bairro' && m === 'bairro'; return '<div class="xcp"><b>' + x[1] + '</b>' + (lock ? '<span class="mut" style="font-size:13px">Obrigatório (taxa por bairro)</span>' : '<div class="xseg sm">' + [['off', 'Não pedir'], ['on', 'Opcional'], ['req', 'Obrigatório']].map(function (o) { return '<button class="' + (cur === o[0] ? 'on' : '') + '" data-act="xcampo" data-k="' + x[0] + '" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>') + '</div>'; }).join('') + '</div>' +

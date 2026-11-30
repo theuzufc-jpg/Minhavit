@@ -8,6 +8,7 @@ import { priceOrder } from "@/lib/app/pricing";
 import { withServerFields } from "@/lib/app/store";
 import { pixBrCode } from "@/lib/pixBrCode";
 import { pushAll } from "@/lib/push";
+import { kmRota } from "@/lib/rota";
 import { mpConfigured, mpFetch, sellerToken, feeFor, appUrl } from "@/lib/mp";
 
 // Painel: pedidos atualizados (consulta a cada poucos segundos)
@@ -34,8 +35,11 @@ export async function POST(req: Request) {
     if (!row?.config) return fail("Loja não encontrada", 404);
     const cfg = withServerFields(row.config, row);
     const mpOk = cfg.receb.modo === "mp" && cfg.receb.mpOk && mpConfigured();
+    const ck = { ...(b.ck ?? {}) }; delete ck.kmRua; // a distância pelas ruas só o servidor calcula
+    if (ck.modo === "local" && cfg.entrega?.local?.taxaModo === "distancia" && cfg.geo && isFinite(Number(ck.lat)) && isFinite(Number(ck.lng)))
+      ck.kmRua = await kmRota(cfg.geo, { lat: Number(ck.lat), lng: Number(ck.lng) });
     let P: any;
-    try { P = priceOrder(cfg, b.cart, b.ck ?? {}, { mpOk }); } catch (e) { return fail((e as Error).message); }
+    try { P = priceOrder(cfg, b.cart, ck, { mpOk }); } catch (e) { return fail((e as Error).message); }
     if (P.error) return fail(P.error);
 
     // estoque das variações

@@ -6,7 +6,7 @@ export type CartLine = { pid: string; qtd: number; sel?: Record<string, Record<s
 export type Ck = {
   nome?: string; tel?: string; modo?: string; bairro?: number | string; end?: string; ref?: string; cep?: string; quote?: number;
   pag?: string; troco?: string; agendar?: string; cupom?: string; mesa?: number;
-  bairroTxt?: string; lat?: number; lng?: number; encData?: string; encHora?: string; presente?: string;
+  bairroTxt?: string; lat?: number; lng?: number; kmRua?: number | null; encData?: string; encHora?: string; presente?: string;
 };
 
 /** Distância em km entre dois pontos (linha reta, com um acréscimo para o caminho pelas ruas). */
@@ -25,7 +25,7 @@ export function taxaLocal(s: any, ck: Ck): { taxa: number; bairro: string; tempo
     if (!g || typeof g.lat !== "number") return { error: "A loja ainda não marcou o endereço dela. Escolha retirada ou fale com a loja." };
     const lat = Number(ck.lat), lng = Number(ck.lng);
     if (!isFinite(lat) || !isFinite(lng) || (!lat && !lng)) return { error: "Toque em “Usar minha localização” para calcular a taxa de entrega." };
-    const km = kmEntre(g, { lat, lng });
+    const km = typeof ck.kmRua === "number" && ck.kmRua > 0 ? ck.kmRua : kmEntre(g, { lat, lng });
     if (D.raio && km > Number(D.raio)) return { error: "Seu endereço fica a " + km.toFixed(1).replace(".", ",") + " km. A loja entrega até " + D.raio + " km." };
     const taxa = Math.round((Number(D.base) || 0) + Math.max(0, km - (Number(D.ate) || 0)) * (Number(D.km) || 0));
     return { taxa, bairro: String(ck.bairroTxt || "").slice(0, 80), tempo: L.tempo || "", km };
