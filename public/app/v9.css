@@ -228,3 +228,14 @@
 .xcard .warnb{margin-top:10px}
 .xloja{flex-wrap:wrap}.xloja span{min-width:170px}.xloja .btn{width:100%;justify-content:center}
 .xseg button{font-size:13.5px;line-height:1.15}
+/* mensagens de status */
+.msgsh{background:#fff;width:100%;max-width:480px;margin:auto auto 0;border-radius:24px 24px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;position:relative;align-self:flex-end}
+@media (min-width:700px){.msgsh{border-radius:24px;margin:auto}}
+.msgsh h3{margin:0;font-size:20px;padding-right:40px}
+.msgk{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;font-size:12.5px;font-weight:800;color:#15803D;background:#DCFCE7;padding:5px 10px;border-radius:999px}
+.msgb{background:#DCF7C5;color:#10251B;border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.5}
+.msgg{width:100%;justify-content:center;background:#25D366!important;border-color:#25D366!important;min-height:52px;font-size:16px}
+.msgsh small{text-align:center}
+.msgvars{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.msgvars .chip{font-family:ui-monospace,monospace;font-size:12.5px}
+.msgl{display:flex;flex-direction:column;gap:8px}.msgl div{display:flex;flex-direction:column;font-size:13.5px}.msgl span{color:var(--mut)}
+textarea.inp{min-height:76px;resize:vertical;line-height:1.45;padding-top:10px}
