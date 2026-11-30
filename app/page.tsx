@@ -18,8 +18,8 @@ const FEATS = [
 ];
 const PLANS = [
   ["Grátis", "R$ 0", "Até 15 produtos, pedidos ilimitados, Pix na chave."],
-  ["Essencial", "R$ 29,90/mês", "Até 200 produtos, caixa do dia, relatórios e estoque."],
-  ["Profissional", "R$ 59,90/mês", "Produtos ilimitados, tudo do Essencial e suporte prioritário."],
+  ["Essencial", "R$ 39/mês", "Até 200 produtos, caixa do dia, relatórios e estoque."],
+  ["Profissional", "R$ 89/mês", "Produtos ilimitados, tudo do Essencial e suporte prioritário."],
 ];
 const FAQ = [
   ["Preciso de CNPJ?", "Não. Dá para vender com CPF e receber no Pix da sua chave."],
