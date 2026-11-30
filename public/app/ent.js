@@ -93,7 +93,7 @@ function xEntHTML(s, c) {
       h = h.replace('<div class="bx"><h3>Pagamento</h3>', '<div class="bx"><h3>Pagamento</h3>' + zb);
     }
     if (f === 'whats' || c.pag === 'pixzap') {
-      h = h.replace(/(<button class="go" data-act="place"[^>]*>)Fazer pedido · /, '$1' + waIcon(20) + ' Enviar pedido no WhatsApp · ');
+      h = h.replace(/<button class="go" data-act="place"([^>]*)>Fazer pedido · /, '<button class="go gowa" data-act="place"$1>' + waIcon(28) + '<span>Enviar no WhatsApp · ').replace(/(<button class="go gowa"[\s\S]*?)<\/button>/, '$1</span></button>');
       h = h.replace('</button><p style="text-align:center;font-size:12px;color:var(--mt);margin:0">', '</button><p style="text-align:center;font-size:12.5px;color:var(--mt);margin:0">O WhatsApp da loja abre com o pedido pronto. É só tocar em enviar. ');
     }
     return h;
@@ -210,7 +210,7 @@ function xZapUrl(s, o) { var n = String(s.whatsapp || '').replace(/\D/g, ''); if
       var k = 'mv-zap-' + o.token; if (localStorage.getItem(k)) return;
       var s = store(o.storeId), u = xZapUrl(s, o); if (!u) return;
       var d = document.createElement('div'); d.id = 'xzap'; d.className = 'xzap';
-      d.innerHTML = '<div class="xzapb" role="dialog" aria-label="Enviar pedido no WhatsApp"><span class="xzi">' + waIcon(34) + '</span><h2>Falta 1 passo</h2><p>Envie o pedido <b>#' + esc(String(o.num)) + '</b> para a ' + esc(s.nome) + ' no WhatsApp. A mensagem já vai pronta.</p><a class="xzgo" href="' + esc(u) + '" target="_blank" rel="noopener" data-zapk="' + esc(k) + '">' + waIcon(22) + ' Enviar no WhatsApp</a><button class="xzx" data-zapk="' + esc(k) + '">Já enviei</button></div>';
+      d.innerHTML = '<div class="xzapb" role="dialog" aria-label="Enviar pedido no WhatsApp"><span class="xzi">' + waIcon(34) + '</span><h2>Falta 1 passo</h2><p>Envie o pedido <b>#' + esc(String(o.num)) + '</b> para a ' + esc(s.nome) + ' no WhatsApp. A mensagem já vai pronta.</p><a class="xzgo" href="' + esc(u) + '" target="_blank" rel="noopener" data-zapk="' + esc(k) + '">' + waIcon(28) + '<span>Enviar no WhatsApp</span></a><button class="xzx" data-zapk="' + esc(k) + '">Já enviei</button></div>';
       document.body.appendChild(d);
       d.addEventListener('click', function (ev) { var t = ev.target.closest('[data-zapk]'); if (!t) return; try { localStorage.setItem(t.getAttribute('data-zapk'), '1'); } catch (e) {} setTimeout(function () { d.remove(); }, t.tagName === 'A' ? 600 : 0); });
     } catch (e) {}

@@ -31,10 +31,9 @@ export async function POST(req: Request) {
   try {
     const user = await requireUser();
     const db = adminDb();
-    const { config, nova } = await req.json();
+    const { config } = await req.json();
     const { data: has } = await db.from("stores").select("id").eq("owner_id", user.id);
-    if (has?.length && !nova) throw new HttpError(400, "Você já tem uma loja.");
-    if ((has?.length ?? 0) >= 10) throw new HttpError(400, "Limite de 10 lojas por conta.");
+    if (has?.length) throw new HttpError(400, "Você já tem uma loja.");
     const c = clean(config);
     if (String(c.nome || "").trim().length < 2) throw new HttpError(400, "Digite o nome da loja.");
     const slug = await freeSlug(db, c.slug || c.nome);

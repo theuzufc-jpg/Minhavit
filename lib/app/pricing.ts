@@ -46,8 +46,10 @@ export function isOpenCfg(s: any) {
   if (s.pausada) return false;
   const h = s.horarios || { dias: [0, 1, 2, 3, 4, 5, 6], abre: "00:00", fecha: "23:59" };
   const { day, min } = nowBahia();
-  if ((h.dias || []).indexOf(day) < 0) return false;
-  return min >= toMin(h.abre) && min <= toMin(h.fecha);
+  const a = toMin(h.abre), f = toMin(h.fecha), dias = h.dias || [];
+  if (f < a) return (dias.indexOf(day) >= 0 && min >= a) || (dias.indexOf((day + 6) % 7) >= 0 && min <= f); /* passa da meia-noite */
+  if (dias.indexOf(day) < 0) return false;
+  return min >= a && min <= f;
 }
 export function quotes(s: any, cep: string) {
   const d = parseInt(String(cep).replace(/\D/g, "").slice(0, 2) || "44", 10), far = Math.abs(d - 44);

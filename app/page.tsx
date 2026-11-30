@@ -43,7 +43,7 @@ const FEATS: [string, string, string, string?][] = [
   ["moto", "App do entregador", "O motoboy vê as entregas, abre o mapa, liga pro cliente e marca como entregue."],
   ];
 const PLANS = [
-  { n: "Grátis", p: "R$ 0", s: "para sempre", d: ["Até 15 produtos", "Pedidos ilimitados", "Pix direto na sua conta", "Todos os modelos de loja"] },
+  { n: "Grátis", p: "R$ 0", s: "para sempre", d: ["Até 15 produtos", "Pedidos ilimitados", "Pix direto na sua conta", "Todos os modelos de loja", "App do entregador (modelo padrão)"] },
   { n: "Essencial", p: "R$ 39", s: "/mês", d: ["Produtos ilimitados", "App do entregador com a cara da loja", "Caixa, relatórios e estoque", "Pedido na mesa com QR Code", "Cupons, fidelidade e avaliações"], top: true },
 ];
 const FAQ = [
@@ -51,7 +51,7 @@ const FAQ = [
   ["Vocês cobram por pedido?", "No Pix na sua chave, dinheiro e cartão na entrega: não. Com o Mercado Pago automático, só a taxa dele e R$ 0,49 por pedido online acima de R$ 20."],
   ["Serve para loja de roupas ou só para comida?", "Para os dois. São 566 modelos: cardápios de delivery e lojas de produtos (moda, beleza, semijoias, pet, tech, casa e mais)."],
   ["Posso trocar o modelo depois?", "Sim, quando quiser. Seus produtos e pedidos continuam iguais."],
-  ["Como funciona o app do entregador?", "No plano Essencial você cria um link secreto e manda para o motoboy. Ele abre no celular, sem instalar nada, vê as entregas, abre o mapa e marca como entregue."],
+  ["Como funciona o app do entregador?", "Em qualquer plano, até no Grátis, você cria um link secreto e manda para o motoboy. Ele abre no celular, sem instalar nada, vê as entregas, abre o mapa e marca como entregue. No Essencial você escolhe entre vários modelos de tela."],
   ["O cliente precisa baixar aplicativo?", "Não. Ele abre o link no celular, escolhe e paga. Funciona em qualquer celular."],
 ];
 

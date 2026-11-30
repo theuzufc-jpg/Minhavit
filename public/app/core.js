@@ -25,7 +25,7 @@ function vars(s) { var p = s.pal; return '--p:' + p.p + ';--a:' + p.a + ';--bg:'
 
 /* horário */
 function toMin(h) { var a = h.split(':'); return +a[0] * 60 + +a[1]; }
-function isOpen(s) { if (s.pausada) return false; var d = new Date(); if (s.horarios.dias.indexOf(d.getDay()) < 0) return false; var m = d.getHours() * 60 + d.getMinutes(); return m >= toMin(s.horarios.abre) && m <= toMin(s.horarios.fecha); }
+function isOpen(s) { if (s.pausada) return false; var d = new Date(), H = s.horarios, m = d.getHours() * 60 + d.getMinutes(), a = toMin(H.abre), f = toMin(H.fecha), dy = d.getDay(); if (f < a) return (H.dias.indexOf(dy) >= 0 && m >= a) || (H.dias.indexOf((dy + 6) % 7) >= 0 && m <= f); if (H.dias.indexOf(dy) < 0) return false; return m >= a && m <= f; }
 function openTxt(s) {
   if (s.tipo !== 'comida' && !s.pausada) return 'Aberta 24 h · pedidos online';
   if (isOpen(s)) return 'Aberto agora · até ' + s.horarios.fecha;

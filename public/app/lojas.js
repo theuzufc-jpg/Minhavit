@@ -1,4 +1,4 @@
-/* MINHAVIT · várias lojas na mesma conta + boas-vindas da loja nova (começa vazia) */
+/* MINHAVIT · boas-vindas da loja nova (começa vazia). Uma loja por conta. */
 (function () {
   if (window.MV_MODE !== 'painel') return;
   var R = window.MV_REAL || {}, L = R.lojas || [];
@@ -22,10 +22,9 @@
   var _vp = VIEWS.painel;
   VIEWS.painel = function () {
     var h = _vp(), s = store(); if (!s) return h;
-    var bar = '<button class="lojbar" data-act="lojas"><span class="lojav">' + esc(String(s.nome || '?').charAt(0).toUpperCase()) + '</span><span><small>' + (L.length > 1 ? L.length + ' lojas' : 'Sua loja') + '</small><b>' + esc(s.nome) + '</b></span><em>' + (L.length > 1 ? 'Trocar' : '+ Nova loja') + '</em></button>';
+    var bar = '';
     h = h.replace(/<label class="lbl" style="max-width:320px" data-mob="1">[\s\S]*?<\/select><\/label>/, bar);
-    if (UI.lojasOpen) h += sheet();
-    else if (UI.bemvindo && !s.prods.length) h += bemvindo();
+    if (UI.bemvindo && !s.prods.length) h += bemvindo();
     return h;
   };
   Object.assign(ACT, {

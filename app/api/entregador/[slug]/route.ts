@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/admin";
 import { errorResponse, HttpError } from "@/lib/auth";
-import { findDriver, ganho, planoPago } from "@/lib/entregador";
+import { findDriver, ganho } from "@/lib/entregador";
 import { statusColumns } from "@/lib/app/orders";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,6 @@ async function loja(slug: string, k: string | null) {
   const { data: row } = await db.from("stores").select("*").eq("slug", slug).maybeSingle();
   const me = row ? findDriver(row, k) : null;
   if (!row || !me) throw new HttpError(404, "Link do entregador inválido. Peça um link novo para a loja.");
-  if (!planoPago(row)) throw new HttpError(403, "O app do entregador está pausado. A loja precisa ativar o plano Essencial.");
   return { db, row, me };
 }
 

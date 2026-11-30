@@ -42,8 +42,16 @@ function msgUrl(o, txt) { var n = String((o.cliente && o.cliente.tel) || '').rep
     var s = store(o.storeId), txt = msgTxt(s, o, A.k), u = msgUrl(o, txt), nm = (MSGK.find(function (x) { return x[0] === A.k; }) || ['', ''])[1];
     return '<div class="scrim" data-act="msgclose"><div class="msgsh" data-stop="1" role="dialog" aria-label="Avisar o cliente"><button class="x" data-act="msgclose" aria-label="Fechar">×</button><span class="msgk">' + waIcon(18) + ' ' + esc(nm) + ' · #' + esc(String(o.num)) + '</span><h3>Avisar ' + esc(String(o.cliente.n).split(' ')[0]) + ' no WhatsApp?</h3><div class="msgb">' + esc(txt).replace(/\n/g, '<br>') + '</div><a class="btn p msgg" href="' + esc(u) + '" target="_blank" rel="noopener" data-act="msgsent">' + waIcon(20) + ' Enviar no WhatsApp</a><button class="btn" data-act="msgclose" style="width:100%;justify-content:center">Agora não</button><small class="mut">Mude os textos em Recursos › Mensagens de status.</small></div></div>';
   }
-  var _vp = VIEWS.painel;
-  VIEWS.painel = function () { return _vp() + (UI.msgAsk ? sheet() : ''); };
+  /* fica num container próprio fora do #app: não pisca quando a tela redesenha */
+  var _rmsg = render, lastMsg = null;
+  render = function () {
+    _rmsg.apply(this, arguments);
+    var box = document.getElementById('msgask'); if (!box) { box = document.createElement('div'); box.id = 'msgask'; document.body.appendChild(box); }
+    var h = UI.msgAsk && view() === 'painel' ? sheet() : '';
+    if (h === lastMsg) return;
+    var novo = !lastMsg && h; lastMsg = h; box.innerHTML = h;
+    if (h && !novo) box.classList.add('still'); else box.classList.remove('still');
+  };
 
   /* mensagem do drawer do pedido: usa o texto da etapa atual */
   var _dh = drawerHTML;

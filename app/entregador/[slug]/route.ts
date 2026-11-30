@@ -16,9 +16,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const { data: row } = await adminDb().from("stores").select("*").eq("slug", slug).maybeSingle();
   const me = row ? findDriver(row, k) : null;
   if (!row || !me) return aviso("Link inválido", "Esse link do entregador não funciona mais. Peça o link novo para a loja.");
-  if (!planoPago(row)) return aviso("App pausado", "O app do entregador volta a funcionar quando a loja ativar o plano Essencial.");
   const cfg = row.config || {};
-  const t = drvTheme(cfg);
+  const t = drvTheme(planoPago(row) ? cfg : { ...cfg, drvTheme: "padrao" });
   const nome = cfg.nome || row.name || "Loja";
   const logo = typeof cfg.logo?.img === "string" && /^https?:/.test(cfg.logo.img) ? cfg.logo.img : "";
   const boot = JSON.stringify({ slug, k, nome, me: me.nome, logo, ini: String(nome).trim().charAt(0).toUpperCase(), wa: String(cfg.whatsapp || row.whatsapp || "").replace(/\D/g, ""), cidade: cfg.cidade || row.city || "" }).replace(/</g, "\\u003c");

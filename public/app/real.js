@@ -128,7 +128,7 @@
           saving = true; var sent = js;
           api('/api/app/store', { method: 'PUT', body: { config: s } }).then(function (r) {
             saving = false; var cur = ST.stores[0];
-            ['slug', 'plano', 'assin', 'receb', 'pag'].forEach(function (k) { cur[k] = r.store[k]; });
+            ['slug', 'plano', 'assin', 'pag'].forEach(function (k) { cur[k] = r.store[k]; }); if (r.store.receb) { cur.receb = cur.receb || r.store.receb; cur.receb.mpOk = r.store.receb.mpOk; cur.receb.modo = r.store.receb.modo; }
             snap.store = JSON.stringify(cur) === sent ? JSON.stringify(cur) : sent;
             if (JSON.stringify(cur) !== snap.store) sync();
           }).catch(function (e) { saving = false; toast(e.message); reloadStore(); });
@@ -175,10 +175,17 @@
       if (s.banner && s.banner.img && s.banner.img.indexOf('img/') === 0 && !HAS[s.banner.img]) s.banner = { tipo: 'padrao' };
       recebOf(s); syncPag(s); recOf(s);
       saving = true; toast('Criando sua loja…');
-      var nova = !!UI.novaLoja; if (!UI.wiz.exemplo) { s.prods = []; s.cats = []; }
-      api('/api/app/store', { body: { config: s, nova: nova } }).then(function (r) {
-        saving = false; try { sessionStorage.setItem('mv-bemvindo', '1'); } catch (e) {} if (nova) { location.href = '/painel'; return; } ST.stores = [r.store]; UI.storeId = r.store.id; snap.store = JSON.stringify(r.store);
+      if (!UI.wiz.exemplo) { s.prods = []; s.cats = []; }
+      var logoData = s.logo && typeof s.logo.img === 'string' && s.logo.img.indexOf('data:') === 0 ? s.logo.img : null; if (logoData) delete s.logo.img;
+      api('/api/app/store', { body: { config: s } }).then(function (r) {
+        saving = false; try { sessionStorage.setItem('mv-bemvindo', '1'); } catch (e) {} ST.stores = [r.store]; UI.storeId = r.store.id; snap.store = JSON.stringify(r.store);
         UI.wiz = null; UI.tab = 'inicio'; UI.bemvindo = true; location.hash = 'painel'; render();
+        if (logoData) fetch(logoData).then(function (x) { return x.blob(); }).then(function (blob) {
+          var ct = blob.type === 'image/png' ? 'image/png' : 'image/jpeg';
+          return api('/api/painel/upload', { body: { contentType: ct } }).then(function (u) {
+            return fetch(R.supabaseUrl + '/storage/v1/object/upload/sign/public/' + u.path + '?token=' + encodeURIComponent(u.token), { method: 'PUT', headers: { 'Content-Type': ct, 'x-upsert': 'false' }, body: blob }).then(function (x) { if (!x.ok) throw new Error(); var st = ST.stores[0]; st.logo = Object.assign({}, st.logo || {}, { img: u.url }); save(); render(); });
+          });
+        }).catch(function () { toast('A loja foi criada, mas a logo não subiu. Envie de novo em Aparência › Logo.'); });
       }).catch(function (e) { saving = false; toast(e.message); });
       return 'nav';
     };

@@ -2,7 +2,7 @@
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { requireStore, errorResponse, HttpError } from "@/lib/auth";
-import { drvList, planoPago } from "@/lib/entregador";
+import { drvList } from "@/lib/entregador";
 import { statusColumns } from "@/lib/app/orders";
 
 const tok = () => randomBytes(18).toString("base64url");
@@ -19,7 +19,6 @@ function base(store: any) { const D = { ...(store.config?.drv || {}) }; D.list =
 export async function POST(req: Request) {
   try {
     const { store, db } = await requireStore();
-    if (!planoPago(store)) throw new HttpError(403, "O app do entregador faz parte do plano Essencial.");
     const b = await req.json().catch(() => ({}));
     const D = base(store);
     if (D.list.filter((x: any) => x.ativo !== false).length >= 20) throw new HttpError(400, "Limite de 20 entregadores.");

@@ -1,8 +1,10 @@
 /* MINHAVIT · aviso de pedido novo no celular do lojista */
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
+/* deixa o painel instalável como app; a internet continua indo direto para o servidor */
+self.addEventListener('fetch', function () {});
 self.addEventListener('push', function (e) {
-  e.waitUntil(self.registration.showNotification('Novo pedido na sua loja!', { body: 'Toque para abrir o painel do MINHAVIT.', icon: '/icon.svg', badge: '/icon.svg', tag: 'mv-pedido', renotify: true, requireInteraction: true, vibrate: [250, 100, 250, 100, 250], data: { url: '/painel#painel' } }));
+  e.waitUntil(self.registration.showNotification('Novo pedido na sua loja!', { body: 'Toque para abrir o painel do MINHAVIT.', icon: '/icon-192.png', badge: '/icon-192.png', tag: 'mv-pedido', renotify: true, requireInteraction: true, vibrate: [250, 100, 250, 100, 250], data: { url: '/painel#painel' } }));
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();

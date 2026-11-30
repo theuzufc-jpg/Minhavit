@@ -43,7 +43,7 @@ export function withServerFields(cfg: any, row: any) {
   c.plano = PLAN_NAME[row.plan] ?? "Grátis";
   const paidUntil = row.plan_paid_until ? new Date(row.plan_paid_until).getTime() : 0;
   c.assin = { ...(cfg.assin || {}), status: row.plan === "gratis" ? "ok" : paidUntil > Date.now() ? "ok" : paidUntil + 3 * 864e5 > Date.now() ? "atrasado" : "suspenso", venc: paidUntil || Date.now(), metodo: "pix", periodo: cfg.assin?.periodo || "mensal", hist: cfg.assin?.hist || [] };
-  const R = { ...(cfg.receb || { modo: "chave", auto: {}, chave: { tipo: "Celular", v: "", nome: c.nome } }) };
+  const R = { ...(cfg.receb || { modo: "chave", auto: {}, chave: { tipo: "Celular", v: "", nome: "" } }) };
   R.mpOk = !!row.mp_access_token_enc && mpConfigured();
   if (R.modo === "mp" && !R.mpOk) R.modo = "chave";
   if (R.modo === "auto") R.modo = "chave";

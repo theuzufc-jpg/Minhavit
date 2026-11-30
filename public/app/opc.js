@@ -84,7 +84,7 @@ function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function
     var card3 = '<section class="card opcard"><h3>' + ic('bell', 20) + ' Aviso de pedido no celular</h3><p class="mut">O celular toca e mostra “Novo pedido” mesmo com o painel fechado.</p>' +
       (ok ? '<div class="pill ok" style="align-self:flex-start">' + ic('check', 14, 3) + ' Ligado neste aparelho</div><button class="btn" data-act="pushon" style="align-self:flex-start">Ligar de novo / testar</button>'
         : '<button class="btn p" data-act="pushon" style="align-self:flex-start">' + ic('bell', 18) + ' Ligar avisos neste celular</button>') +
-      (P.err ? '<div class="warnb">' + esc(P.err) + '</div>' : '') + '<p class="mut" style="font-size:12.5px;margin:0">No iPhone: abra o painel no Safari, toque em Compartilhar › “Adicionar à Tela de Início” e ligue por lá.</p></section>';
+      (P.blocked ? '<div class="pushblk"><b>As notificações estão bloqueadas neste navegador.</b><ol><li>Toque no ícone ao lado do endereço do site (o cadeado ou os controles), lá em cima.</li><li>Toque em <b>Permissões</b> (ou Configurações do site) › <b>Notificações</b> › <b>Permitir</b>.</li><li>Volte aqui e toque em <b>Ligar avisos</b> de novo.</li></ol><small>Se não achar: Chrome › 3 pontinhos › Configurações › Configurações do site › Notificações › minhavit.vercel.app › Permitir.</small></div>' : '') + (P.err ? '<div class="warnb">' + esc(P.err) + '</div>' : '') + (window.mvInstall ? '<button class="btn" data-act="pwainst" style="align-self:flex-start">' + ic('plus', 16) + ' Instalar o painel como app</button>' : '') + '<p class="mut" style="font-size:12.5px;margin:0">No iPhone: abra o painel no Safari, toque em Compartilhar › “Adicionar à Tela de Início” e ligue por lá.</p></section>';
     return card1 + card2 + card3 + _pr(s);
   };
   IC.bell = IC.bell || 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4';
@@ -100,9 +100,15 @@ function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function
     },
     pushon: function () {
       UI.push = UI.push || {}; UI.push.err = '';
-      if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') { UI.push.err = 'Este navegador não aceita avisos. Use o Chrome no Android ou adicione o painel à tela de início no iPhone.'; return; }
+      var ua = navigator.userAgent || '';
+      if (/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line\/|TikTok|musical_ly|; wv\)/i.test(ua)) { UI.push.err = 'Você abriu o painel dentro de outro app (WhatsApp, Instagram…). Lá os avisos não funcionam. Toque nos 3 pontinhos › “Abrir no Chrome” e ligue por lá.'; return; }
+      var ios = /iPhone|iPad|iPod/.test(ua), standalone = window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+      if (ios && !standalone) { UI.push.err = 'No iPhone, os avisos só funcionam com o painel na tela de início: no Safari, toque em Compartilhar › “Adicionar à Tela de Início”, abra por lá e ligue de novo.'; return; }
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') { UI.push.err = 'Este navegador não aceita avisos. Abra o painel no Google Chrome.'; return; }
+      if (Notification.permission === 'denied') { UI.push.blocked = true; UI.push.err = ''; return; }
+      UI.push.blocked = false;
       Notification.requestPermission().then(function (perm) {
-        if (perm !== 'granted') throw new Error('Você não liberou as notificações. Libere nas configurações do navegador e tente de novo.');
+        if (perm !== 'granted') { UI.push.blocked = perm === 'denied'; throw new Error(perm === 'denied' ? '' : 'Você fechou o pedido de permissão. Toque de novo em “Ligar avisos” e escolha “Permitir”.'); }
         return Promise.all([navigator.serviceWorker.register('/sw.js'), fetch('/api/painel/push', { credentials: 'same-origin' }).then(function (r) { return r.json(); })]);
       }).then(function (a) {
         var reg = a[0], key = a[1] && a[1].key; if (!key) throw new Error('Os avisos ainda não estão ativos no servidor.');
@@ -113,7 +119,7 @@ function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function
       }).then(function (sub) {
         return fetch('/api/painel/push', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON() }) }).then(function (r) { if (!r.ok) throw new Error('Não deu para salvar este aparelho. Tente de novo.'); });
       }).then(function () { UI.push.on = true; toast('Avisos ligados! Mandamos um aviso de teste.'); render(); })
-        .catch(function (e) { UI.push.err = e.message || 'Não deu para ligar os avisos.'; render(); });
+        .catch(function (e) { UI.push.err = UI.push.blocked ? '' : (e.message || 'Não deu para ligar os avisos.'); render(); });
     }
   });
 })();
@@ -132,4 +138,14 @@ function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function
     var i = h.indexOf('<div class="bx">'); return i >= 0 ? h.slice(0, i) + box + h.slice(i) : h + box;
   };
   VIEWS.pedido = function () { return renderPedido(); };
+})();
+
+/* painel instalável (Chrome mostra "Instalar app") */
+(function () {
+  if (window.MV_MODE !== 'painel') return;
+  try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {}); } catch (e) {}
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.mvInstall = e; try { render(); } catch (x) {} });
+  window.addEventListener('appinstalled', function () { window.mvInstall = null; toast('Painel instalado! Abra pelo ícone MINHAVIT.'); try { render(); } catch (x) {} });
+  ACT.pwainst = function () { var p = window.mvInstall; if (!p) return; p.prompt(); p.userChoice.then(function () { window.mvInstall = null; render(); }); };
+  try { if (typeof Notification !== 'undefined' && Notification.permission === 'denied') { UI.push = UI.push || {}; UI.push.blocked = true; } } catch (e) {}
 })();
