@@ -103,3 +103,18 @@
 /* Combo do dia: título não estoura */
 .sf .fdcdt b{font-size:clamp(26px,7.4vw,34px);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .sf .fdcdt>span{white-space:nowrap}
+/* painel: app do entregador */
+.drvl{display:flex;flex-direction:column;gap:12px;background:var(--soft,#EEF2FF);border-radius:16px;padding:14px}
+.drvlb{display:flex;gap:10px;align-items:flex-start}.drvlb>svg{flex:none;margin-top:2px;color:var(--b,#1D3FE0)}.drvlb b{display:block}.drvlb small{display:block;color:var(--mut,#5B6478);line-height:1.45;margin-top:2px}
+.drvnew{align-self:flex-start;background:none;border:0;padding:0;color:var(--mut,#5B6478);font-size:13px;text-decoration:underline;cursor:pointer}
+.drvh{margin:16px 0 8px;font-size:15px}
+.dmx{width:100%;aspect-ratio:9/15;border-radius:18px;overflow:hidden;background:var(--dbg);border:3px solid #111;display:flex;flex-direction:column}
+.dmxh{background:var(--dhd);padding:9px 8px 8px;display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center}
+.dmxh .lg{width:16px;height:16px;border-radius:5px;background:var(--dc)}.dmxh b{height:6px;border-radius:3px;background:rgba(255,255,255,.75);width:70%}.dmxh .r{width:14px;height:14px;border-radius:4px;background:rgba(255,255,255,.15)}
+.dmxs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.dmxs i{height:17px;border-radius:5px;background:rgba(255,255,255,.1)}
+.dmxt{display:flex;gap:4px;padding:7px 8px 0}.dmxt i{flex:1;height:11px;border-radius:4px;background:var(--dsf);border:1px solid var(--dln)}.dmxt i.on{background:var(--dc);border-color:var(--dc)}
+.dmxc{margin:7px 8px;padding:7px;border-radius:9px;background:var(--dsf);border:1.5px solid var(--dc);display:flex;flex-direction:column;gap:5px;flex:1}
+.dmxc b{height:6px;width:55%;border-radius:3px;background:var(--dtx);opacity:.8}
+.dmxc .pin{height:14px;border-radius:5px;background:var(--dbg)}
+.dmxc .pay{height:11px;border-radius:5px;background:color-mix(in srgb,#D97706 22%,var(--dsf))}
+.dmxc .bt{margin-top:auto;height:15px;border-radius:5px;background:#16A34A}

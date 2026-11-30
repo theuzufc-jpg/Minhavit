@@ -1,5 +1,5 @@
 /* MINHAVIT v5 — app do entregador com a cara da loja:
-   modelo Padrão azul e branco (Essencial) e 10 modelos personalizáveis (Profissional) */
+   app do entregador no plano Essencial, com 11 modelos */
 var DTH = {
   padrao: { n: 'Padrão MINHAVIT', d: 'Azul e branco, limpo e claro', dc: '#1D4ED8', dc2: '#1E3A8A', hd: '#0B1B4D', bg: '#F3F6FD', sf: '#FFFFFF', tx: '#0B1020', mt: '#5B6478', ln: '#E3E8F3', map: 'claro', free: 1 },
   verde: { n: 'Verde Turbo', d: 'Verde de entrega, cara de app grande', dc: '#0E9F6E', dc2: '#0E7A55', hd: '#0B1020', bg: '#F4F6FB', sf: '#FFFFFF', tx: '#0B1020', mt: '#5B6478', ln: '#E3E7F0', map: 'claro' },
@@ -13,7 +13,7 @@ var DTH = {
   oceano: { n: 'Oceano', d: 'Azul-petróleo e areia, tranquilo', dc: '#0891B2', dc2: '#155E75', hd: '#082F3A', bg: '#F0FAFC', sf: '#FFFFFF', tx: '#082F3A', mt: '#4F6E77', ln: '#D6EDF2', map: 'claro' },
   loja: { n: 'Cores da loja', d: 'Usa a paleta e o logo da sua loja automaticamente', map: 'claro' }
 };
-function isPro(s) { return s && s.plano === 'Profissional'; }
+function isPro(s) { return !!s && s.plano !== 'Grátis'; }
 function drvKey(s) { var k = s && s.drvTheme; return isPro(s) && k && DTH[k] ? k : 'padrao'; }
 function drvT(s, k) {
   k = k || drvKey(s); var t = Object.assign({}, DTH[k]);
@@ -42,20 +42,20 @@ var _pEnt5 = pEntregas;
 pEntregas = function (s) {
   var h = _pEnt5(s), pro = isPro(s), cur = drvKey(s), keys = Object.keys(DTH);
   var card = '<section class="card ecard" id="drvthemes"><div class="ehead"><span class="eic" style="background:#0B1020;color:#FFB020">' + ic('moto', 24) + '</span><div class="etx"><h3>App do entregador</h3><p>Seu motoboy usa um app com a cara da sua loja: cores, logo e mapa.</p></div><a class="btn sm" href="#entregador">Abrir</a></div><div class="ebody">' +
-    '<div class="dplan ' + (pro ? 'pro' : '') + '">' + (pro ? ic('star', 18) + '<span><b>Plano Profissional</b> · escolha entre ' + (keys.length - 1) + ' modelos e mude quando quiser.</span>' : ic('lock', 18) + '<span><b>Seu plano: ' + esc(s.plano) + '</b> · o app usa o modelo Padrão azul e branco. Os outros ' + (keys.length - 1) + ' modelos são do plano Profissional.</span><button class="btn sm p" data-act="gopro">Ver Profissional</button>') + '</div>' +
-    '<div class="dthg">' + keys.map(function (k) { var lock = !pro && !DTH[k].free, on = cur === k; return '<button class="dth' + (on ? ' on' : '') + (lock ? ' lock' : '') + '" data-act="drvth" data-v="' + k + '">' + drvMini(s, k) + '<span class="dtn">' + esc(DTH[k].n) + (on ? ' ' + ic('check', 14, 3) : '') + (lock ? ' ' + ic('lock', 13) : '') + '</span><span class="dtd">' + esc(DTH[k].d) + '</span>' + (DTH[k].free ? '<span class="pill blue" style="align-self:flex-start;font-size:10.5px">Essencial e Profissional</span>' : '<span class="pill" style="align-self:flex-start;font-size:10.5px;background:#FFF2D6;color:#8A5200">Profissional</span>') + '</button>'; }).join('') + '</div></div></section>';
+    '<div class="dplan ' + (pro ? 'pro' : '') + '">' + (pro ? ic('star', 18) + '<span><b>Plano Essencial</b> · escolha entre ' + keys.length + ' modelos e mude quando quiser.</span>' : ic('lock', 18) + '<span><b>Seu plano: Grátis</b> · o app do entregador faz parte do plano Essencial (R$ 39/mês).</span><button class="btn sm p" data-act="gopro">Ver Essencial</button>') + '</div>' +
+    '<div class="dthg">' + keys.map(function (k) { var lock = !pro, on = cur === k; return '<button class="dth' + (on ? ' on' : '') + (lock ? ' lock' : '') + '" data-act="drvth" data-v="' + k + '">' + drvMini(s, k) + '<span class="dtn">' + esc(DTH[k].n) + (on ? ' ' + ic('check', 14, 3) : '') + (lock ? ' ' + ic('lock', 13) : '') + '</span><span class="dtd">' + esc(DTH[k].d) + '</span>' + '' + '</button>'; }).join('') + '</div></div></section>';
   return h.replace(/<a class="ebanner" href="#entregador">[\s\S]*?<\/a>/, '') + card;
 };
 IC.lock = IC.lock || 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4';
 Object.assign(ACT, {
-  drvth: function (d) { var s = store(); if (!isPro(s) && !DTH[d.v].free) { UI.upsell = d.v; return; } s.drvTheme = d.v; save(); toast('App do entregador: modelo ' + DTH[d.v].n); },
+  drvth: function (d) { var s = store(); if (!isPro(s)) { UI.upsell = d.v; return; } s.drvTheme = d.v; save(); toast('App do entregador: modelo ' + DTH[d.v].n); },
   gopro: function () { UI.upsell = UI.upsell || 'verde'; },
   upclose: function () { UI.upsell = null; },
-  upok: function () { var s = store(), k = UI.upsell; s.plano = 'Profissional'; if (k && DTH[k]) s.drvTheme = k; UI.upsell = null; save(); toast('Plano Profissional ativado (simulação) · modelo ' + DTH[s.drvTheme || 'padrao'].n); }
+  upok: function () { var s = store(), k = UI.upsell; s.plano = 'Essencial'; if (k && DTH[k]) s.drvTheme = k; UI.upsell = null; save(); toast('Plano Essencial ativado (simulação) · modelo ' + DTH[s.drvTheme || 'padrao'].n); }
 });
 function upsellHTML() {
   var s = store(), k = UI.upsell;
-  return '<div class="scrim" data-act="upclose"><div class="ups" data-stop="1" role="dialog" aria-label="Plano Profissional"><button class="x" data-act="upclose" aria-label="Fechar">' + ic('x', 20) + '</button><div class="upsh">' + drvMini(s, k) + drvMini(s, 'padrao') + '</div><h2>Deixe o app do entregador com a cara da sua loja</h2><p class="mut">O modelo <b>' + esc(DTH[k].n) + '</b> e mais ' + (Object.keys(DTH).length - 2) + ' modelos fazem parte do plano Profissional.</p><ul class="upl"><li>' + ic('check', 16, 3) + ' 10 modelos de app do entregador</li><li>' + ic('check', 16, 3) + ' Envio para todo o Brasil com etiqueta</li><li>' + ic('check', 16, 3) + ' Relatórios e pedido na mesa (QR Code)</li><li>' + ic('check', 16, 3) + ' Domínio próprio e funcionários</li></ul><div class="row" style="justify-content:space-between;align-items:center"><span><b style="font-size:24px">R$ 89</b><span class="mut">/mês</span></span><button class="btn p" data-act="upok">Assinar Profissional</button></div><small class="mut" style="text-align:center">Demonstração: nenhuma cobrança é feita.</small></div></div>';
+  return '<div class="scrim" data-act="upclose"><div class="ups" data-stop="1" role="dialog" aria-label="Plano Essencial"><button class="x" data-act="upclose" aria-label="Fechar">' + ic('x', 20) + '</button><div class="upsh">' + drvMini(s, k) + drvMini(s, 'padrao') + '</div><h2>Deixe o app do entregador com a cara da sua loja</h2><p class="mut">O modelo <b>' + esc(DTH[k].n) + '</b> e mais ' + (Object.keys(DTH).length - 2) + ' modelos fazem parte do plano Essencial.</p><ul class="upl"><li>' + ic('check', 16, 3) + ' App do entregador com 11 modelos</li><li>' + ic('check', 16, 3) + ' Produtos ilimitados</li><li>' + ic('check', 16, 3) + ' Caixa, relatórios e estoque</li><li>' + ic('check', 16, 3) + ' Pedido na mesa (QR Code)</li></ul><div class="row" style="justify-content:space-between;align-items:center"><span><b style="font-size:24px">R$ 39</b><span class="mut">/mês</span></span><button class="btn p" data-act="upok">Assinar Essencial</button></div><small class="mut" style="text-align:center">Demonstração: nenhuma cobrança é feita.</small></div></div>';
 }
 var _rp5 = renderPainel;
 renderPainel = function () { return _rp5() + (UI.upsell ? upsellHTML() : ''); };

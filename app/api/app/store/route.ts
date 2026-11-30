@@ -53,6 +53,7 @@ export async function PUT(req: Request) {
     if (c.slug && slugify(c.slug) !== row.slug) { patch.slug = await freeSlug(db, c.slug, row.id); }
     c.slug = patch.slug ?? row.slug;
     c.receb = { ...(c.receb || {}), mpOk: !!row.mp_access_token_enc };
+    c.drv = row.config?.drv ?? undefined; // o link do entregador só o servidor cria
     // limite de produtos do plano grátis
     if (row.plan === "gratis" || !row.plan_paid_until || new Date(row.plan_paid_until).getTime() + 3 * 864e5 < Date.now()) {
       const n = (c.prods || []).length, before = (row.config?.prods || []).length;

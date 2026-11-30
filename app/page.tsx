@@ -14,6 +14,7 @@ const P: Record<string, string> = {
   qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2",
   phone: "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM11 18h2",
   check: "M5 12l5 5L20 7",
+  pin: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   bell: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
   arrow: "M5 12h14M13 6l6 6-6 6",
   wa: "M4 20l1.3-4A8 8 0 1 1 8 18.7zM9 9c0 3 3 6 6 6l1-1.5-2-1-1 1c-1 0-2.5-1.5-2.5-2.5l1-1-1-2z",
@@ -34,23 +35,23 @@ const STEPS = [
 const FEATS: [string, string, string, string?][] = [
   ["bowl", "Monte seu pedido com fotos", "Açaí, lanche, pizza ou combo. O cliente vê a foto de cada opção, busca na lista e o botão avisa o que falta escolher.", "big"],
   ["pix", "Pix direto na sua conta", "QR Code com o valor certinho. O dinheiro cai na hora, sem intermediário.", "dark"],
-  ["moto", "Delivery e retirada", "Taxa por bairro, pedido mínimo e frete grátis acima de um valor."],
+  ["pin", "Delivery e retirada", "Taxa por bairro, pedido mínimo e frete grátis acima de um valor."],
   ["bag", "Loja de produtos completa", "Filtros, tamanhos e cores, frete por CEP e parcelamento."],
   ["tag", "Promoções e cupons", "Aba de promoções com desconto em %, cupons e fidelidade."],
   ["chart", "Caixa e relatórios", "Abra e feche o caixa, controle o estoque e veja quanto vendeu."],
   ["qr", "Pedido na mesa", "Um QR em cada mesa. O pedido chega com o número dela."],
-  ["phone", "Tudo pelo celular", "Cadastre, edite e acompanhe sem instalar nada."],
-];
+  ["moto", "App do entregador", "O motoboy vê as entregas, abre o mapa, liga pro cliente e marca como entregue."],
+  ];
 const PLANS = [
-  { n: "Grátis", p: "R$ 0", s: "para sempre", d: ["Até 15 produtos", "Pedidos ilimitados", "Pix na sua chave", "Loja completa no link"] },
-  { n: "Essencial", p: "R$ 39", s: "/mês", d: ["Até 200 produtos", "Caixa do dia e estoque", "Relatórios de vendas"], top: true },
-  { n: "Profissional", p: "R$ 89", s: "/mês", d: ["Produtos ilimitados", "Tudo do Essencial", "Modelos do app do entregador", "Suporte prioritário"] },
+  { n: "Grátis", p: "R$ 0", s: "para sempre", d: ["Até 15 produtos", "Pedidos ilimitados", "Pix direto na sua conta", "Todos os modelos de loja"] },
+  { n: "Essencial", p: "R$ 39", s: "/mês", d: ["Produtos ilimitados", "App do entregador com a cara da loja", "Caixa, relatórios e estoque", "Pedido na mesa com QR Code", "Cupons, fidelidade e avaliações"], top: true },
 ];
 const FAQ = [
   ["Preciso de CNPJ?", "Não. Dá para vender com CPF e receber no Pix da sua chave."],
   ["Vocês cobram por pedido?", "No Pix na sua chave, dinheiro e cartão na entrega: não. Com o Mercado Pago automático, só a taxa dele e R$ 0,49 por pedido online acima de R$ 20."],
   ["Serve para loja de roupas ou só para comida?", "Para os dois. São 566 modelos: cardápios de delivery e lojas de produtos (moda, beleza, semijoias, pet, tech, casa e mais)."],
   ["Posso trocar o modelo depois?", "Sim, quando quiser. Seus produtos e pedidos continuam iguais."],
+  ["Como funciona o app do entregador?", "No plano Essencial você cria um link secreto e manda para o motoboy. Ele abre no celular, sem instalar nada, vê as entregas, abre o mapa e marca como entregue."],
   ["O cliente precisa baixar aplicativo?", "Não. Ele abre o link no celular, escolhe e paga. Funciona em qualquer celular."],
 ];
 
@@ -163,11 +164,11 @@ export default function Home() {
       <section id="planos" className="lxSec">
         <div className="lxIn">
           <span className="lxKick">Planos</span>
-          <h2>Comece grátis. Cresça quando quiser.</h2>
+          <h2>Dois planos. Sem pegadinha.</h2>
           <div className="lxPlans">
             {PLANS.map((p) => (
               <div key={p.n} className={"lxPlan" + (p.top ? " top" : "")}>
-                {p.top && <span className="lxBadge">Mais escolhido</span>}
+                {p.top && <span className="lxBadge">Tudo liberado</span>}
                 <b>{p.n}</b>
                 <div className="lxPrice">{p.p}<small>{p.s}</small></div>
                 <ul>{p.d.map((x) => <li key={x}><I n="check" s={16} />{x}</li>)}</ul>

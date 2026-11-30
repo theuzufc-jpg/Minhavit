@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireStore, errorResponse, HttpError } from "@/lib/auth";
 
-const LIMITS: Record<string, number> = { gratis: 15, essencial: 200, profissional: 100000 };
+const LIMITS: Record<string, number> = { gratis: 15, essencial: 100000, profissional: 100000 };
 
 export async function GET() {
   try {

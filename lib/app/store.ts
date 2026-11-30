@@ -5,7 +5,7 @@ import { THEMES } from "@/lib/themes";
 import NICHES from "@/lib/niches.json";
 
 export const cfgId = (dbId: number) => "s" + dbId;
-const PLAN_NAME: Record<string, string> = { gratis: "Grátis", essencial: "Essencial", profissional: "Profissional" };
+const PLAN_NAME: Record<string, string> = { gratis: "Grátis", essencial: "Essencial", profissional: "Essencial" };
 export const PLAN_KEY: Record<string, string> = { "Grátis": "gratis", Essencial: "essencial", Profissional: "profissional" };
 
 /** Loja antiga (sem config) → formato do app. */
@@ -59,7 +59,7 @@ export function publicConfig(cfg: any) {
   if (c.rec?.cupons?.list) c.rec.cupons.list = c.rec.cupons.list.filter((x: any) => x.on && x.pub).map((x: any) => ({ ...x, usos: 0 }));
   if (c.rec?.fid) c.rec.fid.resg = {};
   if (c.receb) c.receb = { modo: c.receb.modo, mpOk: c.receb.mpOk, auto: {}, chave: c.receb.modo === "chave" ? c.receb.chave : { tipo: "", v: "", nome: c.receb.chave?.nome || c.nome } };
-  delete c.assin;
+  delete c.assin; delete c.drv;
   return c;
 }
 

@@ -200,7 +200,7 @@ function pRecursos(s) {
     rsec('cupons', 'ticket', '#FFF2D6', '#8A5200', 'Cupons de desconto', 'Porcentagem, valor ou frete grátis, com pedido mínimo.', R.cupons.on, cup) +
     rsec('fid', 'stamp', '#EAEFFF', 'var(--b)', 'Cartão fidelidade', 'Selos a cada pedido. Ex.: na 10ª marmita, uma grátis.', R.fid.on, fid) +
     rsec('aval', 'msg', '#FDECF2', '#B4235A', 'Avaliações com foto', 'O cliente avalia depois de receber. Você responde ou oculta.', R.aval.on, av) +
-    (food ? rsec('mesa', 'qr', '#E3F6EC', 'var(--ok)', 'Pedido na mesa (QR Code)', 'Cliente pede da mesa pelo celular, sem garçom.', R.mesa.on, mesa, 'Profissional') : '') +
+    (food ? rsec('mesa', 'qr', '#E3F6EC', 'var(--ok)', 'Pedido na mesa (QR Code)', 'Cliente pede da mesa pelo celular, sem garçom.', R.mesa.on, mesa, 'Essencial') : '') +
     rsec('comanda', 'print', '#F1F2F6', '#0B1020', 'Comanda impressa', 'Impressora térmica Bluetooth, USB ou Wi-Fi.', R.comanda.on, com) +
     rsec('som', 'bell', '#FFF0E6', '#C2410C', 'Aviso sonoro de pedido novo', 'Para não perder pedido com a cozinha cheia.', R.som.on, som);
 }
