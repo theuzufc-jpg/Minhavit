@@ -257,3 +257,10 @@ textarea.inp{min-height:76px;resize:vertical;line-height:1.45;padding-top:10px}
 .obst.ok{color:#0F7B4D}.obst.ok::before{content:"✓ "}
 .obst.no{color:#B42318}
 .wiz.ob .obnext{min-width:160px;justify-content:center;min-height:50px;font-size:16px}
+/* opções do cardápio e pedidos */
+.opcard{display:flex;flex-direction:column;gap:10px}.opcard h3{display:flex;align-items:center;gap:8px;margin:0}.opcard>.mut{margin:0;font-size:14px}
+.oprow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.oprow span{display:flex;flex-direction:column;gap:2px}.oprow small{color:var(--mut);font-size:13px;line-height:1.4}
+.oplbl{margin-top:2px}.opgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.sf .opleft{position:absolute;left:8px;bottom:8px;z-index:2;background:#B91C1C;color:#fff;font-style:normal;font-weight:800;font-size:11.5px;padding:4px 8px;border-radius:999px;pointer-events:none}
+.sf .lc,.sf .card,.sf .pc{position:relative}

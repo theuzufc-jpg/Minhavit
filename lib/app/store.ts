@@ -59,7 +59,7 @@ export function publicConfig(cfg: any) {
   if (c.rec?.cupons?.list) c.rec.cupons.list = c.rec.cupons.list.filter((x: any) => x.on && x.pub).map((x: any) => ({ ...x, usos: 0 }));
   if (c.rec?.fid) c.rec.fid.resg = {};
   if (c.receb) c.receb = { modo: c.receb.modo, mpOk: c.receb.mpOk, auto: {}, chave: c.receb.modo === "chave" ? c.receb.chave : { tipo: "", v: "", nome: c.receb.chave?.nome || c.nome } };
-  delete c.assin; delete c.drv;
+  delete c.assin; delete c.drv; delete c.pushSubs;
   return c;
 }
 

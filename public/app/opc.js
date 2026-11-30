@@ -1,0 +1,119 @@
+/* MINHAVIT · opções do cardápio e dos pedidos:
+   esconder esgotados, "Restam X", número do pedido do dia, presente, encomendas com data e avisos no celular */
+function opV(s) { return s.vis || {}; }
+function opLeft(p) { if (!p.vars || !p.vars.length) return null; return p.vars.reduce(function (a, v) { return a + (+v.est || 0); }, 0); }
+function opDay(off) { var d = new Date(); d.setDate(d.getDate() + off); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function (h) { return h.trim(); }).filter(function (h) { return /^\d{1,2}:\d{2}$/.test(h); }); }
+
+(function () {
+  /* vitrine: esgotados e "Restam X" */
+  var _vp = visProds;
+  visProds = function (s) { var l = _vp(s); if (opV(s).hideOut) l = l.filter(function (p) { return opLeft(p) !== 0; }); return l; };
+  function left(h, p, s) {
+    var n = opLeft(p); if (!opV(s).left || !(n > 0 && n <= 5)) return h;
+    return h.replace(/^(<[a-z]+\b[^>]*>)/, '$1<em class="opleft">' + (n === 1 ? 'Última unidade' : 'Restam ' + n) + '</em>');
+  }
+  if (typeof lpCard === 'function') { var _lc = lpCard; lpCard = function (p, s, i) { return left(_lc(p, s, i), p, s); }; }
+  if (typeof cardP === 'function') { var _cp = cardP; cardP = function (p, s) { return left(_cp(p, s), p, s); }; }
+
+  /* checkout: presente e data da encomenda */
+  var encCache = {};
+  function encLoad(s, data) {
+    var k = s.slug + '|' + data; if (encCache[k] || window.MV_MODE !== 'loja') return;
+    encCache[k] = { busy: true };
+    fetch('/api/app/enc?slug=' + encodeURIComponent(s.slug) + '&data=' + data, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { encCache[k] = j; render(); }).catch(function () { encCache[k] = { n: 0, horas: [] }; });
+  }
+  function encBox(s, c) {
+    var E = s.enc || {}; if (!E.on) return '';
+    var min = opDay(+E.antes || 0), max = opDay(Math.max(1, +E.ate || 30)), hs = opHoras(E), info = c.encData ? encCache[s.slug + '|' + c.encData] : null;
+    if (c.encData) encLoad(s, c.encData);
+    var cheio = info && !info.busy && E.limDia && info.n >= +E.limDia, pegos = info && info.horas || [];
+    return '<div class="bx"><h3>' + ic('clock', 20) + ' Para quando é a encomenda?</h3><label class="lbl">Data<input class="inp" type="date" data-in="ck.encData" min="' + min + '" max="' + max + '" value="' + esc(c.encData || '') + '"></label>' +
+      (cheio ? '<div class="warnb">Esse dia já está lotado. Escolha outra data.</div>' : '') +
+      (hs.length && c.encData && !cheio ? '<div class="lbl">' + (E.turno ? 'Turno' : 'Horário') + '<div class="chips" style="flex-wrap:wrap">' + hs.map(function (h) { var off = E.umPorHora && pegos.indexOf(h) >= 0; return '<button class="chip' + (c.encHora === h ? ' on' : '') + '"' + (off ? ' disabled style="opacity:.4;text-decoration:line-through"' : ' data-act="ench" data-v="' + h + '"') + '>' + h + '</button>'; }).join('') + '</div></div>' : '') +
+      (E.aviso ? '<p class="mut" style="margin:0;font-size:13.5px">' + esc(E.aviso) + '</p>' : '') + '</div>';
+  }
+  var _rc = renderCheckout;
+  renderCheckout = function (s) {
+    var h = _rc(s); if (UI.ckStep !== 'form') return h;
+    var c = UI.ck || {}, add = encBox(s, c);
+    if (opV(s).presente) add += '<div class="bx"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:12px"><span><strong>É para presente?</strong><br><span style="font-size:13.5px;color:var(--mt)">A loja capricha na embalagem.</span></span><button class="sw' + (c.isPres ? ' on' : '') + '" data-act="ckpres" aria-label="É para presente"></button></div>' + (c.isPres ? '<label class="lbl">Nome de quem vai receber<input class="inp" data-in="ck.presente" value="' + esc(c.presente || '') + '" placeholder="Ex.: Maria"></label>' : '') + '</div>';
+    if (!add) return h;
+    if ((s.enc || {}).on) h = h.replace(/<div class="bx"><h3>Quando\?<\/h3>[\s\S]*?<\/div><\/div>(?=<div class="bx">)/, '');
+    var i = h.indexOf('<div class="bx"><h3>Pagamento</h3>'); return i >= 0 ? h.slice(0, i) + add + h.slice(i) : h;
+  };
+  var _po = placeOrder;
+  placeOrder = function () {
+    var s = store(), c = UI.ck, E = s.enc || {};
+    if (E.on && E.obrig !== false && !c.encData) { c.err = 'Escolha a data da encomenda.'; return; }
+    if (E.on && c.encData && opHoras(E).length && !c.encHora) { c.err = 'Escolha o horário da encomenda.'; return; }
+    if (!c.isPres) c.presente = '';
+    if (c.isPres && !String(c.presente || '').trim()) c.presente = 'Sim';
+    _po();
+  };
+  Object.assign(ACT, {
+    ench: function (d) { UI.ck.encHora = d.v; },
+    ckpres: function () { UI.ck.isPres = !UI.ck.isPres; }
+  });
+  if (typeof LIVE !== 'undefined') LIVE['ck.encData'] = 1;
+  var _si = setIn;
+  setIn = function (k, v, ch) {
+    var a = k.split('.'), s;
+    if (k === 'ck.encData') { UI.ck.encData = v; UI.ck.encHora = ''; render(); return; }
+    if (a[0] === 'op') { s = store(); if (a[1] === 'numIni') s.numIni = Math.max(1, parseInt(v, 10) || 1); else { s.enc = s.enc || {}; s.enc[a[1]] = a[1] === 'horas' || a[1] === 'aviso' ? v : (parseInt(v, 10) || 0); } save(); if (ch) render(); return; }
+    return _si(k, v, ch);
+  };
+
+  /* painel: cartões em Recursos */
+  function sw(on, act, v) { return '<button class="sw' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + v + '" aria-label="' + v + '"></button>'; }
+  function row(t, d, on, act, v) { return '<div class="oprow"><span><b>' + t + '</b><small>' + d + '</small></span>' + sw(on, act, v) + '</div>'; }
+  var _pr = pRecursos;
+  pRecursos = function (s) {
+    var V = opV(s), prod = s.tipo === 'produtos', E = s.enc || {};
+    var card1 = '<section class="card opcard"><h3>' + ic('box', 20) + ' Cardápio e pedidos</h3>' +
+      (prod ? row('Esconder produtos esgotados', 'O produto sem estoque some da loja e volta sozinho quando o estoque voltar.', V.hideOut, 'opsw', 'hideOut') + row('Mostrar “Restam X”', 'Quando sobrar 5 ou menos, o cliente vê quantas faltam. Ajuda a decidir.', V.left, 'opsw', 'left') : '') +
+      row('Número do pedido do dia', 'Começa do #0001 todo dia. Fica mais fácil chamar no balcão.', !!s.numDia, 'opsw', 'numDia') +
+      (s.numDia ? '<label class="lbl oplbl">Todo dia começar no número<input class="inp" data-in="op.numIni" value="' + (s.numIni || 1) + '" inputmode="numeric" style="max-width:120px"></label>' : '') +
+      row('Perguntar se é para presente', 'O cliente diz para quem é e aparece no pedido.', V.presente, 'opsw', 'presente') + '</section>';
+    var card2 = '<section class="card opcard"><h3>' + ic('clock', 20) + ' Encomendas com data</h3>' + row('Cliente escolhe o dia da encomenda', 'Ótimo para bolos, doces, kits e festas.', !!E.on, 'opsw', 'enc') +
+      (E.on ? '<div class="opgrid"><label class="lbl">Antecedência mínima (dias)<input class="inp" data-in="op.antes" value="' + (E.antes || 0) + '" inputmode="numeric"></label><label class="lbl">Aceitar até (dias)<input class="inp" data-in="op.ate" value="' + (E.ate || 30) + '" inputmode="numeric"></label><label class="lbl">Máximo de encomendas por dia<input class="inp" data-in="op.limDia" value="' + (E.limDia || '') + '" inputmode="numeric" placeholder="Sem limite"></label></div>' +
+        '<label class="lbl oplbl">Horários ou turnos (separe por vírgula)<input class="inp" data-in="op.horas" value="' + esc(E.horas || '') + '" placeholder="Ex.: 09:00, 11:00, 14:00, 16:00"></label>' +
+        row('Um pedido por horário', 'O horário escolhido some para os próximos clientes.', !!E.umPorHora, 'opsw', 'umPorHora') +
+        '<label class="lbl oplbl">Aviso para o cliente (opcional)<input class="inp" data-in="op.aviso" value="' + esc(E.aviso || '') + '" placeholder="Ex.: Retirada a partir das 9h"></label>' : '') + '</section>';
+    var P = UI.push || {}, ok = typeof Notification !== 'undefined' && Notification.permission === 'granted' && P.on;
+    var card3 = '<section class="card opcard"><h3>' + ic('bell', 20) + ' Aviso de pedido no celular</h3><p class="mut">O celular toca e mostra “Novo pedido” mesmo com o painel fechado.</p>' +
+      (ok ? '<div class="pill ok" style="align-self:flex-start">' + ic('check', 14, 3) + ' Ligado neste aparelho</div><button class="btn" data-act="pushon" style="align-self:flex-start">Ligar de novo / testar</button>'
+        : '<button class="btn p" data-act="pushon" style="align-self:flex-start">' + ic('bell', 18) + ' Ligar avisos neste celular</button>') +
+      (P.err ? '<div class="warnb">' + esc(P.err) + '</div>' : '') + '<p class="mut" style="font-size:12.5px;margin:0">No iPhone: abra o painel no Safari, toque em Compartilhar › “Adicionar à Tela de Início” e ligue por lá.</p></section>';
+    return card1 + card2 + card3 + _pr(s);
+  };
+  IC.bell = IC.bell || 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4';
+  IC.box = IC.box || 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10';
+  Object.assign(ACT, {
+    opsw: function (d) {
+      var s = store();
+      if (d.v === 'numDia') s.numDia = !s.numDia;
+      else if (d.v === 'enc') { s.enc = s.enc || {}; s.enc.on = !s.enc.on; if (s.enc.on && s.enc.ate == null) { s.enc.ate = 30; s.enc.antes = 1; } }
+      else if (d.v === 'umPorHora') { s.enc = s.enc || {}; s.enc.umPorHora = !s.enc.umPorHora; }
+      else { s.vis = Object.assign({}, s.vis || {}); s.vis[d.v] = !s.vis[d.v]; }
+      save();
+    },
+    pushon: function () {
+      UI.push = UI.push || {}; UI.push.err = '';
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') { UI.push.err = 'Este navegador não aceita avisos. Use o Chrome no Android ou adicione o painel à tela de início no iPhone.'; return; }
+      Notification.requestPermission().then(function (perm) {
+        if (perm !== 'granted') throw new Error('Você não liberou as notificações. Libere nas configurações do navegador e tente de novo.');
+        return Promise.all([navigator.serviceWorker.register('/sw.js'), fetch('/api/painel/push', { credentials: 'same-origin' }).then(function (r) { return r.json(); })]);
+      }).then(function (a) {
+        var reg = a[0], key = a[1] && a[1].key; if (!key) throw new Error('Os avisos ainda não estão ativos no servidor.');
+        return navigator.serviceWorker.ready.then(function () { return reg.pushManager.getSubscription(); }).then(function (old) {
+          var raw = atob(key.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((key.length + 3) % 4)), arr = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+          return old || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: arr });
+        });
+      }).then(function (sub) {
+        return fetch('/api/painel/push', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON() }) }).then(function (r) { if (!r.ok) throw new Error('Não deu para salvar este aparelho. Tente de novo.'); });
+      }).then(function () { UI.push.on = true; toast('Avisos ligados! Mandamos um aviso de teste.'); render(); })
+        .catch(function (e) { UI.push.err = e.message || 'Não deu para ligar os avisos.'; render(); });
+    }
+  });
+})();

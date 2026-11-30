@@ -54,6 +54,7 @@ export async function PUT(req: Request) {
     c.slug = patch.slug ?? row.slug;
     c.receb = { ...(c.receb || {}), mpOk: !!row.mp_access_token_enc };
     c.drv = row.config?.drv ?? undefined; // o link do entregador só o servidor cria
+    c.pushSubs = row.config?.pushSubs ?? undefined; // aparelhos com aviso ligado
     // limite de produtos do plano grátis
     if (row.plan === "gratis" || !row.plan_paid_until || new Date(row.plan_paid_until).getTime() + 3 * 864e5 < Date.now()) {
       const n = (c.prods || []).length, before = (row.config?.prods || []).length;

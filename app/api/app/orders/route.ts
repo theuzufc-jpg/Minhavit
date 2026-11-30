@@ -7,6 +7,7 @@ import { docOf, expireOverdue, PAY_ENUM, restockCfg, statusColumns } from "@/lib
 import { priceOrder } from "@/lib/app/pricing";
 import { withServerFields } from "@/lib/app/store";
 import { pixBrCode } from "@/lib/pixBrCode";
+import { pushAll } from "@/lib/push";
 import { mpConfigured, mpFetch, sellerToken, feeFor, appUrl } from "@/lib/mp";
 
 // Painel: pedidos atualizados (consulta a cada poucos segundos)
@@ -131,6 +132,16 @@ export async function POST(req: Request) {
       }
     }
     await db.from("orders").update(patch).eq("id", order.id);
+    // aviso no celular do lojista
+    if (row.config?.pushSubs?.length) {
+      try {
+        const keep = await pushAll(row.config.pushSubs);
+        if (keep.length !== row.config.pushSubs.length) {
+          const fresh = (await db.from("stores").select("config").eq("id", row.id).single()).data?.config;
+          if (fresh) { fresh.pushSubs = keep; await db.from("stores").update({ config: fresh }).eq("id", row.id); }
+        }
+      } catch (e) { console.error(e); }
+    }
     return NextResponse.json({ order: docOf({ ...order, ...patch }) });
   } catch (e) { console.error(e); return fail(e instanceof Error ? e.message : "Erro ao criar pedido", 500); }
 }
