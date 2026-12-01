@@ -24,7 +24,7 @@ function msgTxt(s, o, k) {
   return t.replace(/\{cliente\}/g, String((o.cliente && o.cliente.n) || '').split(' ')[0]).replace(/\{numero\}/g, o.num).replace(/\{total\}/g, brl(o.total || 0)).replace(/\{itens\}/g, itens)
     .replace(/\{loja\}/g, s.nome).replace(/\{link\}/g, link).replace(/\{loja_link\}/g, lj).replace(/\{troco\}/g, troco).replace(/\s+$/, '');
 }
-function msgUrl(o, txt) { var n = String((o.cliente && o.cliente.tel) || '').replace(/\D/g, ''); if (!n) return ''; if (!(n.indexOf('55') === 0 && n.length > 11)) n = '55' + n; return 'https://wa.me/' + n + '?text=' + encodeURIComponent(txt); }
+function msgUrl(o, txt) { var n = waNum(o.cliente && o.cliente.tel); if (!n) return ''; return 'https://wa.me/' + n + '?text=' + encodeURIComponent(txt); }
 
 (function () {
   /* janela ao mudar o status */
@@ -78,4 +78,15 @@ function msgUrl(o, txt) { var n = String((o.cliente && o.cliente.tel) || '').rep
   });
   var _si = setIn;
   setIn = function (k, v, ch) { var a = k.split('.'); if (a[0] === 'msg') { var s = store(); s.msgs = s.msgs || {}; s.msgs.t = Object.assign({}, s.msgs.t || {}); s.msgs.t[a[1]] = v; save(); return; } return _si(k, v, ch); };
+})();
+/* checkout: WhatsApp do cliente precisa ter DDD + número completo */
+(function () {
+  if (window.MV_MODE !== 'loja' || typeof placeOrder !== 'function') return;
+  var _po = placeOrder;
+  placeOrder = function () {
+    var c = UI.ck || {};
+    if (c.tel && !telOk(c.tel)) { c.err = 'Confira seu WhatsApp: coloque o DDD e o número completo, ex.: (75) 9 9999-0000.'; toast(c.err); render(); return; }
+    if (c.tel) c.tel = telBR(c.tel);
+    return _po.apply(this, arguments);
+  };
 })();

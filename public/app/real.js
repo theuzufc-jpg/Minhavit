@@ -18,7 +18,7 @@
   window.mvApi = api;
   function storeUrl(s) { return location.origin + '/loja/' + (s || store()).slug; }
   function digits(t) { return String(t || '').replace(/\D/g, ''); }
-  function waLink(tel, txt) { var n = digits(tel); if (!n) return ''; return 'https://wa.me/' + (n.indexOf('55') === 0 && n.length > 11 ? n : '55' + n) + '?text=' + encodeURIComponent(txt || ''); }
+  function waLink(tel, txt) { var n = waNum(tel); if (!n) return ''; return 'https://wa.me/' + n + '?text=' + encodeURIComponent(txt || ''); }
   function typing() { var a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName); }
   function qrImg(d, size) { return '<img class="mvqr" src="/api/app/qr?d=' + encodeURIComponent(d) + '" width="' + (size || 210) + '" height="' + (size || 210) + '" alt="QR Code">'; }
 

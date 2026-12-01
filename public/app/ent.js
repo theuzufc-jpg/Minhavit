@@ -197,7 +197,7 @@ function xZapMsg(s, o) {
   if (o.token) L.push('', 'Acompanhar: ' + location.origin + '/pedido/' + o.token);
   return L.join('\n');
 }
-function xZapUrl(s, o) { var n = String(s.whatsapp || '').replace(/\D/g, ''); if (!n) return ''; if (!(n.indexOf('55') === 0 && n.length > 11)) n = '55' + n; return 'https://wa.me/' + n + '?text=' + encodeURIComponent(xZapMsg(s, o)); }
+function xZapUrl(s, o) { var n = waNum(s.whatsapp); if (!n || !telOk(s.whatsapp)) return ''; return 'https://wa.me/' + n + '?text=' + encodeURIComponent(xZapMsg(s, o)); }
 (function () {
   var _r = render;
   render = function () {
@@ -205,11 +205,13 @@ function xZapUrl(s, o) { var n = String(s.whatsapp || '').replace(/\D/g, ''); if
     try {
       if (window.MV_MODE !== 'loja') return;
       var o = UI.orderId && ST.orders.find(function (x) { return x.id === UI.orderId; });
-      var old = document.getElementById('xzap'); if (old) old.remove();
-      if (!o || !o.zap || !o.token) return;
-      var k = 'mv-zap-' + o.token; if (localStorage.getItem(k)) return;
-      var s = store(o.storeId), u = xZapUrl(s, o); if (!u) return;
-      var d = document.createElement('div'); d.id = 'xzap'; d.className = 'xzap';
+      var old = document.getElementById('xzap'), k = o && o.token ? 'mv-zap-' + o.token : '';
+      var quer = !!(o && o.zap && o.token && !localStorage.getItem(k));
+      if (old && (!quer || old.getAttribute('data-k') !== k)) { old.remove(); old = null; }
+      if (!quer || old) return; /* já está na tela: não redesenha (não pisca) */
+      var s = store(o.storeId), u = xZapUrl(s, o);
+      if (!u) { if (!document.getElementById('xzap')) { var e = document.createElement('div'); e.id = 'xzap'; e.className = 'xzap'; e.setAttribute('data-k', k); e.innerHTML = '<div class="xzapb" role="dialog"><h2>Pedido salvo</h2><p>A loja recebeu o pedido <b>#' + esc(String(o.num)) + '</b> no painel. O WhatsApp da loja está cadastrado errado, então não deu para abrir a conversa.</p><button class="xzx" data-zapk="' + esc(k) + '">Entendi</button></div>'; document.body.appendChild(e); e.addEventListener('click', function (ev) { if (!ev.target.closest('[data-zapk]')) return; try { localStorage.setItem(k, '1'); } catch (x) {} e.remove(); }); } return; }
+      var d = document.createElement('div'); d.setAttribute('data-k', k); d.id = 'xzap'; d.className = 'xzap';
       d.innerHTML = '<div class="xzapb" role="dialog" aria-label="Enviar pedido no WhatsApp"><span class="xzi">' + waIcon(34) + '</span><h2>Falta 1 passo</h2><p>Envie o pedido <b>#' + esc(String(o.num)) + '</b> para a ' + esc(s.nome) + ' no WhatsApp. A mensagem já vai pronta.</p><a class="xzgo" href="' + esc(u) + '" target="_blank" rel="noopener" data-zapk="' + esc(k) + '">' + waIcon(28) + '<span>Enviar no WhatsApp</span></a><button class="xzx" data-zapk="' + esc(k) + '">Já enviei</button></div>';
       document.body.appendChild(d);
       d.addEventListener('click', function (ev) { var t = ev.target.closest('[data-zapk]'); if (!t) return; try { localStorage.setItem(t.getAttribute('data-zapk'), '1'); } catch (e) {} setTimeout(function () { d.remove(); }, t.tagName === 'A' ? 600 : 0); });

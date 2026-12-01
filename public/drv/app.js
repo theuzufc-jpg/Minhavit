@@ -29,7 +29,7 @@
   function kmOf(o) { return o.km != null ? o.km : km(st.data && st.data.loja.geo, o); }
   function ago(t) { var m = Math.max(0, Math.round((Date.now() - t) / 6e4)); return m < 1 ? 'agora' : m < 60 ? 'há ' + m + ' min' : 'há ' + Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : ''); }
   function hora(t) { return new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
-  function fone(f) { f = String(f || '').replace(/\D/g, ''); return f ? (f.length <= 11 ? '55' + f : f) : ''; }
+  function fone(f) { f = String(f || '').replace(/\D/g, ''); if (f.length > 11 && f.indexOf('55') === 0) f = f.slice(2); return f ? '55' + f : ''; }
   function dest(o) { return o.lat != null ? o.lat + ',' + o.lng : encodeURIComponent([o.end, o.bairro, B.cidade].filter(Boolean).join(', ')); }
   function gmaps(o) { return 'https://www.google.com/maps/dir/?api=1&destination=' + dest(o) + '&travelmode=driving'; }
   function waze(o) { return o.lat != null ? 'https://waze.com/ul?navigate=yes&ll=' + o.lat + ',' + o.lng : 'https://waze.com/ul?navigate=yes&q=' + dest(o); }
