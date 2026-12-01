@@ -174,6 +174,44 @@
     for (var j = l.length - 1; j >= 0 && tira > 0; j--) if (TPL[l[j]].gen === 1) { TPL[l[j]].hide = true; l.splice(j, 1); tira--; }
     vis[tipo] = novos.concat(l).slice(0, ALVO);
   });
+  /* ---------- modelos montados por partes (mix.js): cada um com estrutura própria ---------- */
+  if (window.MX) {
+    var HN = { full: 'capa com foto inteira', split: 'capa dividida texto e foto', big: 'nome gigante na capa', card: 'capa em cartão arredondado', circle: 'foto redonda em faixa colorida', center: 'capa centralizada com logo', collage: 'colagem de fotos na capa', frame: 'foto com moldura', strip: 'capa com fita de fotos correndo' };
+    var CN = { circ: 'categorias em círculo', tile: 'categorias em cartões de foto', chips: 'categorias em abas fixas', hcard: 'categorias em cartões deitados', sq: 'categorias em quadradinhos', num: 'categorias numeradas' };
+    var PN = { v: 'produtos com botão', row: 'produtos deitados com foto ao lado', ov: 'texto por cima da foto', plate: 'pratos redondos com preço em etiqueta', min: 'produtos mínimos', big: 'produtos grandes em uma coluna', thumb: 'lista com preço pontilhado' };
+    ['produtos', 'comida'].forEach(function (tipo) {
+      /* fica: até 2 modelos feitos à mão de cada layout antigo e 3 de cada layout novo */
+      var por = {}, keep = [];
+      vis[tipo].forEach(function (k) { var d = TPL[k], lim = d.gen === 2 ? 3 : d.gen === 1 ? 0 : 2, key = d.base + '|' + (d.gen || 0); por[key] = (por[key] || 0) + 1; if (por[key] <= lim) keep.push(k); else d.hide = true; });
+      var Ps = MX.P.filter(function (x) { return tipo === 'comida' || (x !== 'plate' && x !== 'thumb'); });
+      var tri = []; MX.H.forEach(function (h) { MX.C.forEach(function (c) { Ps.forEach(function (pp) { tri.push([h, c, pp]); }); }); });
+      tri.sort(function (a, b) { return hsh(tipo + a.join()) - hsh(tipo + b.join()); });
+      var falta = ALVO - keep.length, out = [], cats = Object.keys(CATS[tipo]), used = {};
+      for (var pass = 0; out.length < falta && pass < 8; pass++) {
+        for (var i = 0; i < tri.length && out.length < falta; i++) {
+          var T = tri[i], o = (i + pass * 3) % MX.O, sig2 = T.join() + o; if (used[sig2]) continue; used[sig2] = 1;
+          var n = out.length, c = cats[n % cats.length], P0 = CATS[tipo][c];
+          var modos = T[0] === 'strip' ? ['claro', 'creme'] : tipo === 'comida' ? ['claro', 'creme', 'escuro', 'vivo', 'pastel', 'claro'] : ['claro', 'creme', 'claro', 'escuro', 'pastel'];
+          var h = Math.round((n * 137.508 + hsh(T.join()) % 40) % 360), pal = paleta(h, modos[hsh(T.join() + 'm' + o) % modos.length], n);
+          var fh = P0.fonts[hsh(T.join() + 'f') % P0.fonts.length], fb = ['jak', 'man', 'ou', 'sg', 'arc'][n % 5];
+          if (fh === 'pc' || fh === 'bb') fb = ['ou', 'jak', 'man'][n % 3];
+          var xs = [];
+          ['h', 'b', 't', 'k'].forEach(function (dim) { var L = X[dim], q = L[hsh(T.join() + dim + o) % L.length]; if (q[0]) xs.push(q[0]); });
+          var w = P0.nomes.split('|'), nm = '', z = 0;
+          do { nm = w[(n + z) % w.length] + ' ' + ADJ[(n * 7 + z * 3 + o) % ADJ.length]; z++; } while (nomes[tipo + '|' + nm] && z < 800);
+          if (nomes[tipo + '|' + nm]) continue;
+          nomes[tipo + '|' + nm] = 1;
+          var key = 'x' + (tipo === 'comida' ? 'c' : 'v') + '-' + T.join('-') + '-' + o;
+          TPL[key] = { nome: nm, base: 'mix', mx: { h: T[0], c: T[1], p: T[2], o: o }, cat: c, tipo: tipo, desc: HN[T[0]].charAt(0).toUpperCase() + HN[T[0]].slice(1) + ', ' + CN[T[1]] + ' e ' + PN[T[2]] + '. Paleta ' + pal.n.toLowerCase() + '.', fh: fh, fb: fb, r: ['', 'p', 'q', 'r'][hsh(key) % 4], cs: '', pal: pal, img: P0.img[n % P0.img.length] || '', icn: tipo === 'comida' ? 'panela' : 'sacola', x: xs.join(' '), gen: 3 };
+          out.push(key);
+        }
+      }
+      /* mistura: um feito à mão a cada 12 montados, para a lista não ficar em blocos */
+      var res = [], a = 0, b = 0;
+      while (a < keep.length || b < out.length) { if (b < out.length) res.push(out[b++]); if (b % 12 === 0 && a < keep.length) res.push(keep[a++]); if (b >= out.length) while (a < keep.length) res.push(keep[a++]); }
+      vis[tipo] = res.slice(0, ALVO);
+    });
+  }
   /* nomes nunca repetem dentro do tipo */
   ['comida', 'produtos'].forEach(function (tipo) {
     var vist = {};

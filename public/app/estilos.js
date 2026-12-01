@@ -55,7 +55,7 @@
     var a = ps[1] || ps[0], b = ps[2] || ps[0], cs = lpCats(s);
     var ca = cs.find(function (c) { return c.id === a.cat; }), cb = cs.find(function (c) { return c.id === b.cat; });
     return '<div class="wrap"><div class="esdup ' + (cls || '') + '"><button data-act="lpcat" data-v="' + esc(a.cat) + '" data-id="' + esc(a.cat) + '"><span class="esdi">' + galImg(pImgs(a)[0], a.n) + '</span><span class="esdt"><b>' + esc(ca ? semEmoji(ca.n) : 'Mais desejados') + '</b><small>Peças escolhidas para você</small><i>Ver agora ' + ic('arrow', 15) + '</i></span></button>' +
-      '<button data-act="lpcat" data-v="' + esc(b.cat) + '" data-id="' + esc(b.cat) + '" class="cl"><span class="esdi">' + galImg(pImgs(b)[0], b.n) + '</span><span class="esdt"><b>' + esc(cb ? semEmoji(cb.n) : 'Para presentear') + '</b><small>Para todos os momentos</small><i>Explorar ' + ic('arrow', 15) + '</i></span></button></div></div>';
+      '<button data-act="lpcat" data-v="' + esc(b.cat) + '" data-id="' + esc(b.cat) + '" class="cl"><span class="esdi">' + galImg(pImgs(b)[0], b.n) + '</span><span class="esdt"><b>' + esc(cb ? semEmoji(cb.n) : 'Para presentear') + '</b><small>' + (s.tipo === 'comida' ? 'Peça agora e receba rapidinho' : 'Para todos os momentos') + '</small><i>Explorar ' + ic('arrow', 15) + '</i></span></button></div></div>';
   }
 
   /* =================== VITRINE =================== */
@@ -168,13 +168,14 @@
     }) + (all ? '<div class="wrap"><div class="eimct">' + (s.whatsapp ? '<button data-act="wa">' + waIcon(17) + ' ' + esc(s.whatsapp) + '</button>' : '') + (s.cidade ? '<span>' + ic('pin', 16) + ' ' + esc(s.cidade) + '</span>' : '') + '<span>' + ic('clock', 16) + ' ' + esc(openTxt(s)) + '</span></div></div>' : '');
   };
 
+  window.ES = { h1: h1, h2: h2, selosHTML: selosHTML, rodape: rodape, zap: zap, revs: revs, dupla: dupla, promoFaixa: promoFaixa, infoF: infoF, rodapeF: rodapeF, cupomPub: cupomPub, cupomTxt: cupomTxt, semEmoji: semEmoji, imgCat: imgCat, heroTag: heroTag, heroSrc: heroSrc, maisPedidos: maisPedidos, combos: combos, ativos: ativos, cidade: cidade };
   /* ---------- registro ---------- */
   var NV = ['classica', 'noite', 'drop', 'clean'], NF = ['escuro', 'doce', 'vidro', 'impresso'];
   if (typeof LPB !== 'undefined') NV.forEach(function (b) { if (LPB.indexOf(b) < 0) LPB.push(b); });
   if (typeof FDB !== 'undefined') NF.forEach(function (b) { if (FDB.indexOf(b) < 0) FDB.push(b); });
   window.MV_NOVAS_BASES = { produtos: NV, comida: NF };
   /* os layouts novos já têm categorias, banner e mais pedidos próprios: não repete os extras do Estilo App */
-  if (typeof apExtras === 'function') { var _ax = apExtras; apExtras = function (s) { var b = (TPL[s.template] || {}).base; return NV.indexOf(b) >= 0 || NF.indexOf(b) >= 0 ? '' : _ax(s); }; }
+  if (typeof apExtras === 'function') { var _ax = apExtras; apExtras = function (s) { var b = (TPL[s.template] || {}).base; return NV.indexOf(b) >= 0 || NF.indexOf(b) >= 0 || b === 'mix' ? '' : _ax(s); }; }
   /* miniatura no seletor de modelos: usa o desenho do layout mais parecido */
   if (typeof tplCard === 'function') {
     var MINI = { classica: 'editorial', noite: 'luxo', drop: 'street', clean: 'marca', escuro: 'noturno', doce: 'stories', vidro: 'noturno', impresso: 'cardapio' };
