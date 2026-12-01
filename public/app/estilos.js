@@ -54,8 +54,8 @@
     var ps = ativos(s).filter(function (p) { return p.img && String(p.img).indexOf('svg:') !== 0; }); if (ps.length < 2) return '';
     var a = ps[1] || ps[0], b = ps[2] || ps[0], cs = lpCats(s);
     var ca = cs.find(function (c) { return c.id === a.cat; }), cb = cs.find(function (c) { return c.id === b.cat; });
-    return '<div class="wrap"><div class="esdup ' + (cls || '') + '"><button data-act="lpcat" data-v="' + esc(a.cat) + '" data-id="' + esc(a.cat) + '"><span class="esdi">' + galImg(pImgs(a)[0], a.n) + '</span><span class="esdt"><b>' + esc(ca ? semEmoji(ca.n) : 'Mais desejados') + '</b><small>Peças escolhidas para você</small><i>Ver agora ' + ic('arrow', 15) + '</i></span></button>' +
-      '<button data-act="lpcat" data-v="' + esc(b.cat) + '" data-id="' + esc(b.cat) + '" class="cl"><span class="esdi">' + galImg(pImgs(b)[0], b.n) + '</span><span class="esdt"><b>' + esc(cb ? semEmoji(cb.n) : 'Para presentear') + '</b><small>' + (s.tipo === 'comida' ? 'Peça agora e receba rapidinho' : 'Para todos os momentos') + '</small><i>Explorar ' + ic('arrow', 15) + '</i></span></button></div></div>';
+    return '<div class="wrap"><div class="esdup ' + (cls || '') + '"><button data-act="lpcat" data-v="' + esc(a.cat) + '" data-id="' + esc(a.cat) + '"><span class="esdi">' + galImg(pImgs(a)[0], a.n) + '</span><span class="esdt"><b>' + esc(ca ? semEmoji(ca.n) : 'Mais desejados') + '</b><small>' + (s.tipo === 'comida' ? 'Feitos na hora para você' : 'Peças escolhidas para você') + '</small><i>Ver agora ' + ic('arrow', 15) + '</i></span></button>' +
+      '<button data-act="lpcat" data-v="' + esc(b.cat) + '" data-id="' + esc(b.cat) + '" class="cl"><span class="esdi">' + galImg(pImgs(b)[0], b.n) + '</span><span class="esdt"><b>' + esc(cb ? semEmoji(cb.n) : 'Para presentear') + '</b><small>' + (s.tipo === 'comida' ? 'Peça agora e receba rapidinho' : (s.tipo === 'comida' ? 'Peça agora e receba rapidinho' : 'Para todos os momentos')) + '</small><i>Explorar ' + ic('arrow', 15) + '</i></span></button></div></div>';
   }
 
   /* =================== VITRINE =================== */
