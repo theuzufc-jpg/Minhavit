@@ -231,3 +231,7 @@ table.tb { width: 100%; border-collapse: collapse; font-size: 14px; } table.tb t
 .lxCta p { margin: 0 0 24px; opacity: .85; font-size: 17px; }
 .lxFoot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; max-width: 1140px; margin: 0 auto; padding: 34px 20px 40px; color: var(--mut); font-size: 13px; }
 @media (min-width: 1180px) { .lxNums { margin: 46px auto 0 !important; max-width: 1100px; } }
+.gbtn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 12px 20px; border-radius: 14px; border: 1.5px solid #DADCE0; background: #fff; color: #1F1F1F; font: 700 16px inherit; cursor: pointer; }
+.gbtn:disabled { opacity: .6; cursor: default; }
+.ou { display: flex; align-items: center; gap: 10px; color: #6B7280; font-size: 13px; }
+.ou::before, .ou::after { content: ""; flex: 1; height: 1px; background: #E5E7EB; }
