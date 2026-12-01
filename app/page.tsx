@@ -79,7 +79,7 @@ export default function Home() {
         <div className="lxIn lxHeroG">
           <div className="lxHeroT">
             <span className="lxPill"><span className="lxLive" /> Cardápio digital e loja virtual no link</span>
-            <h1>Seu delivery com cara de app. <em>Sem pagar comissão.</em></h1>
+            <h1>Mais pedidos, menos trabalho. <em>Seu cliente pede e paga sozinho.</em></h1>
             <p>Cardápio digital ou loja virtual pronta em 2 minutos. O cliente escolhe, paga no Pix e o pedido chega organizado no seu celular. O dinheiro cai direto na sua conta.</p>
             <div className="lxCtas">
               <Link className="lxBtn" href="/entrar?criar=1">Testar 18 dias grátis <I n="arrow" s={18} /></Link>
