@@ -60,6 +60,8 @@ export async function PUT(req: Request) {
     c.drv = row.config?.drv ?? undefined; // o link do entregador só o servidor cria
     c.pushSubs = row.config?.pushSubs ?? undefined; // aparelhos com aviso ligado
     c.criadoEm = row.config?.criadoEm ?? c.criadoEm; // quem decide o início do teste é o servidor
+    c.me = row.config?.me ?? undefined; // Melhor Envio: só pela rota própria
+    c.sub = row.config?.sub ?? undefined; // assinatura no cartão: só o servidor
     // limite de produtos no teste grátis
     if (!essencial(row)) {
       const n = (c.prods || []).length, before = (row.config?.prods || []).length;

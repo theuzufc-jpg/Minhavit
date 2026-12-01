@@ -119,6 +119,7 @@
     ST.orders.forEach(function (o) { snap.orders[o.id] = JSON.stringify(o); });
     var saveT = null, saving = false;
 
+    window.mvReload = function () { return reloadStore(); };
     function reloadStore() { return api('/api/app/me').then(function (r) { if (r.store) { ST.stores = [r.store]; snap.store = JSON.stringify(r.store); R.mpAvailable = r.mpAvailable; R.plansAvailable = r.plansAvailable; } render(); }); }
     function sync() {
       var s = ST.stores[0];

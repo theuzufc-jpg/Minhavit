@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { meOn, lerCotacao } from "@/lib/melhorenvio";
 // Recalcula no servidor tudo o que o cliente montou na vitrine (preço, adicionais, frete, cupom).
 // Espelha a lógica do app (loja.js / v3.js / v6.js) para o total nunca depender do navegador.
 
@@ -130,9 +131,21 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
       ...(tx.km != null ? { km: tx.km } : {}) };
   } else if (modo === "brasil") {
     if (!e.brasil?.on) return fail("Esta loja não envia para outras cidades.");
+    const k: any = ck;
+    if (meOn(s)) { /* frete real do Melhor Envio: o preço vem do selo assinado pelo servidor */
+      const q = k.meq ? lerCotacao(k.meq, s.slug, String(ck.cep || "")) : null;
+      if (!q) return fail("Calcule o frete pelo CEP de novo e escolha a transportadora.");
+      const t = (x: unknown, n: number) => String(x ?? "").trim().slice(0, n);
+      const cpf = String(k.cpf || "").replace(/\D/g, "");
+      if (cpf.length !== 11 && cpf.length !== 14) return fail("Informe o CPF de quem vai receber. Ele vai na etiqueta dos Correios.");
+      if (!t(k.rua, 1) || !t(k.num, 1) || !t(k.cidade, 1) || t(k.uf, 2).length !== 2) return fail("Preencha rua, número, cidade e UF do endereço.");
+      const dest = { cpf, rua: t(k.rua, 120), num: t(k.num, 12), comp: t(k.comp, 60), bairro: t(k.bairroTxt ?? k.bairro, 80), cidade: t(k.cidade, 80), uf: t(k.uf, 2).toUpperCase() };
+      fr = q.v; entrega = { tipo: "brasil", cep: String(ck.cep).slice(0, 12), end: [dest.rua + ", " + dest.num, dest.comp, dest.bairro, dest.cidade + "/" + dest.uf].filter(Boolean).join(" · "), transp: q.t, prazo: q.prazo, cidade: dest.cidade + "/" + dest.uf, svc: q.svc, dest };
+    } else {
     const qs = quotes(s, String(ck.cep || "")); const q = qs[Number(ck.quote)];
     if (!q || !String(ck.end || "").trim()) return fail("Calcule o frete pelo CEP, escolha a transportadora e informe o endereço.");
     fr = q.v; entrega = { tipo: "brasil", cep: String(ck.cep).slice(0, 12), end: String(ck.end).slice(0, 200), transp: q.t, prazo: q.prazo, cidade: "" };
+    }
   } else if (modo === "retirada") {
     if (!mesaOn && !e.retirada?.on) return fail("Esta loja não tem retirada.");
     entrega = mesaOn ? { tipo: "retirada", mesa: Math.floor(Number(ck.mesa)) } : { tipo: "retirada" };

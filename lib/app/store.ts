@@ -6,6 +6,7 @@ import NICHES from "@/lib/niches.json";
 
 export const cfgId = (dbId: number) => "s" + dbId;
 import { planState } from "./plano";
+import { mePainel, meOn } from "@/lib/melhorenvio";
 const PLAN_NAME: Record<string, string> = { gratis: "Teste grátis", essencial: "Essencial", profissional: "Essencial" };
 export const PLAN_KEY: Record<string, string> = { "Grátis": "gratis", Essencial: "essencial", Profissional: "profissional" };
 
@@ -43,7 +44,12 @@ export function withServerFields(cfg: any, row: any) {
   const c = { ...cfg, id: cfgId(row.id), slug: row.slug };
   const P = planState({ ...row, config: cfg });
   c.plano = P.st === "pago" || P.st === "atrasado" ? "Essencial" : "Teste grátis";
-  c.assin = { ...(cfg.assin || {}), status: P.st === "pago" ? "ok" : P.st, venc: P.venc || P.testeFim, testeFim: P.testeFim, metodo: "pix", periodo: cfg.assin?.periodo || "mensal", hist: cfg.assin?.hist || [] };
+  const sub = cfg.sub || {}, subOn = sub.status === "authorized";
+  c.assin = { ...(cfg.assin || {}), status: P.st === "pago" ? "ok" : P.st, venc: P.venc || P.testeFim, testeFim: P.testeFim, metodo: subOn ? "cartao" : "pix", cartao: sub.cartao || "", subStatus: sub.status || "", periodo: subOn ? (sub.per || "mensal") : (cfg.assin?.periodo || "mensal"), hist: cfg.assin?.hist || [] };
+  delete c.sub;
+  c.me = mePainel(cfg.me); /* o token do Melhor Envio nunca sai do servidor */
+  c.entrega = { ...(cfg.entrega || {}) };
+  if (c.entrega.brasil) c.entrega.brasil = { ...c.entrega.brasil, me: meOn(cfg), conectado: meOn(cfg) };
   const R = { ...(cfg.receb || { modo: "chave", auto: {}, chave: { tipo: "Celular", v: "", nome: "" } }) };
   R.mpOk = !!row.mp_access_token_enc && mpConfigured();
   if (R.modo === "mp" && !R.mpOk) R.modo = "chave";
@@ -66,7 +72,7 @@ export function publicConfig(cfg: any) {
     if (c.lp) { c.lp.pixOff = 0; delete c.lp.promo; }
   }
   if (c.receb) c.receb = { modo: c.receb.modo, mpOk: c.receb.mpOk, auto: {}, chave: c.receb.modo === "chave" ? c.receb.chave : { tipo: "", v: "", nome: c.receb.chave?.nome || c.nome } };
-  delete c.assin; delete c.drv; delete c.pushSubs;
+  delete c.assin; delete c.drv; delete c.pushSubs; delete c.me; delete c.sub;
   return c;
 }
 

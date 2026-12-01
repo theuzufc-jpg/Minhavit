@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/admin";
 import { mpFetch, sellerToken } from "@/lib/mp";
+import { sincronizar } from "@/lib/assinatura";
 import { markPaidDoc, statusColumns } from "@/lib/app/orders";
 
 // Avisos do Mercado Pago. ?s=<loja> para pedidos; ?k=plan para assinatura (conta da plataforma).
@@ -9,8 +10,19 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const id = String(body?.data?.id ?? u.searchParams.get("data.id") ?? u.searchParams.get("id") ?? "");
   const type = body?.type ?? u.searchParams.get("type") ?? u.searchParams.get("topic");
-  if (!id || (type && type !== "payment")) return NextResponse.json({ ok: true });
   const db = adminDb();
+  // assinatura no cartão (preapproval): descobre a loja e sincroniza as cobranças
+  if (id && type && /preapproval|authorized_payment/.test(String(type))) {
+    try {
+      const T = process.env.MP_PLATFORM_ACCESS_TOKEN!;
+      const preId = /authorized_payment/.test(String(type)) ? String((await mpFetch(`/authorized_payments/${id}`, T)).preapproval_id ?? "") : id;
+      const pre = preId ? await mpFetch(`/preapproval/${preId}`, T) : null;
+      const [kind, sid] = String(pre?.external_reference ?? "").split(":");
+      if (kind === "sub" && Number(sid)) await sincronizar(db, Number(sid));
+    } catch (e) { console.error("webhook sub", e); }
+    return NextResponse.json({ ok: true });
+  }
+  if (!id || (type && type !== "payment")) return NextResponse.json({ ok: true });
   try {
     if (u.searchParams.get("k") === "plan") {
       const p = await mpFetch(`/v1/payments/${id}`, process.env.MP_PLATFORM_ACCESS_TOKEN!);

@@ -36,6 +36,7 @@ export async function POST(req: Request) {
     if (!row?.config) return fail("Loja não encontrada", 404);
     if (!lojaAtiva(row)) return fail("Esta loja não está recebendo pedidos no momento.", 403);
     const cfg = withServerFields(row.config, row);
+    cfg.me = row.config.me; // cotação real do Melhor Envio
     const mpOk = cfg.receb.modo === "mp" && cfg.receb.mpOk && mpConfigured();
     const ck = { ...(b.ck ?? {}) }; delete ck.kmRua; // a distância pelas ruas só o servidor calcula
     if (ck.modo === "local" && cfg.entrega?.local?.taxaModo === "distancia" && cfg.geo && isFinite(Number(ck.lat)) && isFinite(Number(ck.lng)))

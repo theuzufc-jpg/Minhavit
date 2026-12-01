@@ -1,0 +1,18 @@
+/* mensalidade no cartão, Melhor Envio e recebimento */
+.fncard{display:flex;flex-direction:column;gap:10px}
+.fncard h3{display:flex;align-items:center;gap:8px;margin:0}
+.fncard .mut{margin:0;font-size:14px;line-height:1.45}
+.fncard.on{border:2px solid #1D3FE0;background:#F5F7FF}
+.fnsteps{background:#F5F7FF;border:1px solid #DCE3FF;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5}
+.fnsteps ol{margin:6px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.fnsteps a{color:#1D3FE0;font-weight:600}
+.fnme{display:flex;flex-direction:column;gap:12px}
+.fnme textarea.inp{font-family:ui-monospace,monospace;font-size:12px;resize:vertical;min-height:64px}
+.fngrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.fngrid .lbl{min-width:0}
+.fngrid.fnck{margin-top:4px}
+.fnet{display:flex;flex-direction:column;gap:8px;font-size:14px}
+.fnet b{display:flex;align-items:center;gap:6px}
+.fnet.fndone b{color:#067647}
+.fnet .inp{min-width:0}
+@media (max-width:420px){.fngrid{grid-template-columns:1fr 1fr}}
