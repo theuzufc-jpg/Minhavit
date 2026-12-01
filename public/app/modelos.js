@@ -125,6 +125,55 @@
       TPL[key] = d; vis[tipo].push(key); cont[c]++; falta--;
     }
   });
+  /* ---------- layouts novos (estilos.js): entram primeiro na lista, cada um com várias variações ---------- */
+  var NB = {
+    produtos: [
+      { b: 'classica', n: 44, cats: ['acess', 'beleza', 'moda', 'casa', 'festa', 'fe'], fh: ['pf', 'cor', 'dm', 'fra'], d: 'Joalheria clássica: capa com foto, selos, categorias em círculo e botão dourado' },
+      { b: 'noite', n: 36, cats: ['acess', 'beleza', 'moda', 'tech'], fh: ['cor', 'pf', 'dm', 'arc'], d: 'Noite: fundo escuro, palavra gigante na capa e peça em destaque' },
+      { b: 'drop', n: 40, cats: ['moda', 'fitness', 'tech', 'festa'], fh: ['bb', 'arc', 'sg'], d: 'Drop streetwear: nome gigante, faixa correndo e contador do próximo lançamento' },
+      { b: 'clean', n: 50, cats: ['moda', 'beleza', 'casa', 'infantil', 'pet', 'fitness', 'artesanato', 'festa'], fh: ['jak', 'man', 'arc', 'sg', 'ou'], d: 'Loja limpa: capa grande, categorias em cartão de foto e seleção da estação' }
+    ],
+    comida: [
+      { b: 'escuro', n: 46, cats: ['lanches', 'oriental', 'comida', 'bebidas', 'cafe'], fh: ['bb', 'arc', 'ou', 'sg'], d: 'Delivery escuro: banner com chamada, categorias em bolinha, mais pedidos com selo e cupom em destaque' },
+      { b: 'doce', n: 42, cats: ['doces', 'acai', 'cafe', 'bebidas'], fh: ['pc', 'bl', 'ou'], d: 'Doce e divertido: capa com calda escorrendo, combos, ofertas por tempo limitado e fidelidade' },
+      { b: 'vidro', n: 34, cats: ['lanches', 'comida', 'oriental', 'bebidas'], fh: ['ou', 'sg', 'jak', 'arc'], d: 'Vidro escuro: foto desfocada no fundo e cartões de vidro' },
+      { b: 'impresso', n: 40, cats: ['comida', 'lanches', 'oriental', 'saudavel', 'cafe', 'acai'], fh: ['bl', 'arc', 'ou', 'bb', 'dm'], d: 'Cardápio impresso: quadro escuro, pratos redondos e preço em etiqueta' }
+    ]
+  };
+  function palNova(b, h, k) {
+    var s = 60 + (k * 11) % 30;
+    if (b === 'classica') { var bg = hsl(30 + k % 20, 38, 96), tx = hsl(25, 30, 12), a = hsl(h, 55, 40), L = 40; while (contr(a, '#FFFFFF') < 4.6 && L > 18) { L -= 3; a = hsl(h, 55, L); } return { n: cor(h) + ' clássico', p: hsl(h, 45, 32), a: a, bg: bg, tx: tx }; }
+    if (b === 'noite') { var bg2 = k % 3 === 2 ? hsl(222, 60, 10) : hsl(h, 10, 5 + k % 4); return { n: cor(h) + ' noite', p: hsl(h, 70, 62), a: hsl(h + 25, 75, 66), bg: bg2, tx: hsl(h, 10, 95) }; }
+    if (b === 'drop') { var dk = k % 3 === 0; return { n: cor(h) + (dk ? ' preto' : ' neon'), p: dk ? '#F4F4F2' : '#111111', a: hsl(h, 95, 58), bg: dk ? '#0B0B0C' : hsl(h, 6, 95), tx: dk ? '#F4F4F2' : '#0E0E0E' }; }
+    if (b === 'clean') { var bgc = [hsl(40, 25, 97), '#FFFFFF', hsl(h, 12, 96), hsl(30, 20, 94)][k % 4], pc = hsl(h, 30 + k % 30, 28); return { n: cor(h) + ' clean', p: pc, a: hsl(h, 40, 55), bg: bgc, tx: hsl(h, 15, 9) }; }
+    if (b === 'escuro') { var pe = hsl(h, 88, 56); return { n: cor(h) + ' escuro', p: pe, a: hsl(h + 30, 90, 60), bg: hsl(h, 12, 6 + k % 4), tx: '#F5F5F5' }; }
+    if (b === 'doce') { var bd = hsl(h, 70, 96), pd = hsl(h, 70, 52), L2 = 52; while (contr(pd, '#FFFFFF') < 3.2 && L2 > 30) { L2 -= 3; pd = hsl(h, 70, L2); } return { n: cor(h) + ' doce', p: pd, a: hsl(h + 140 + (k % 3) * 25, 90, 62), bg: bd, tx: hsl(h, 40, 16) }; }
+    if (b === 'vidro') return { n: cor(h) + ' vidro', p: hsl(h, 92, 58), a: hsl(h + 20, 90, 62), bg: '#0C0C0E', tx: '#F4F4F5' };
+    return { n: cor(h) + ' impresso', p: hsl(h, 55, 36), a: hsl(h + 30, 90, 58), bg: '#FFFFFF', tx: hsl(h + 180, 12, 12 + k % 6) };
+  }
+  var HB = { classica: [35, 20, 0, 330, 210, 40, 150, 280], noite: [45, 210, 0, 160, 280, 330, 190], drop: [80, 55, 320, 190, 10, 140, 270], clean: [30, 0, 210, 120, 340, 260, 45, 180], escuro: [22, 10, 40, 0, 30, 50, 140, 350], doce: [330, 340, 290, 270, 20, 160, 10], vidro: [28, 15, 45, 80, 0, 190], impresso: [25, 10, 35, 15, 140, 0, 200] };
+  ['produtos', 'comida'].forEach(function (tipo) {
+    var novos = [];
+    NB[tipo].forEach(function (L) {
+      for (var i = 0; i < L.n; i++) {
+        var c = L.cats[i % L.cats.length], P = CATS[tipo][c] || {}, hs = HB[L.b], h = hs[i % hs.length] + Math.floor(i / hs.length) * 7;
+        var pal = palNova(L.b, h, i), fh = L.fh[(i + (i >> 2)) % L.fh.length], fb = ['jak', 'man', 'ou', 'sg', 'arc'][(i * 3) % 5];
+        var xs = [], dsc = [];
+        ['b', 't', 'k', 'c'].forEach(function (dim, di) { var o = X[dim][hsh(L.b + i + dim) % X[dim].length]; if (o[0]) { xs.push(o[0]); if (o[1]) dsc.push(o[1]); } });
+        var w = (P.nomes || 'Estilo').split('|'), nm = '', z = 0;
+        do { nm = w[(i * 3 + z) % w.length] + ' ' + ADJ[(i * 7 + z * 3 + L.b.length) % ADJ.length]; z++; } while (nomes[tipo + '|' + nm] && z < 600);
+        if (nomes[tipo + '|' + nm]) continue;
+        nomes[tipo + '|' + nm] = 1;
+        var d = { nome: nm, base: L.b, cat: c, tipo: tipo, desc: L.d + (dsc.length ? '; ' + dsc.slice(0, 2).join(', ') : '') + '. Paleta ' + pal.n.toLowerCase() + '.', fh: fh, fb: fb, r: ['', 'p', 'q', 'r'][(i >> 1) % 4], cs: '', pal: pal, img: (P.img || [])[i % Math.max(1, (P.img || []).length)] || '', icn: tipo === 'comida' ? 'panela' : 'sacola', x: xs.join(' '), gen: 2 };
+        var key = 'n' + (tipo === 'comida' ? 'c' : 'v') + '-' + L.b + '-' + (i + 1);
+        TPL[key] = d; novos.push(key);
+      }
+    });
+    /* os 566 continuam 566: saem da lista os últimos modelos gerados antes (continuam funcionando em quem já usa) */
+    var tira = novos.length, l = vis[tipo];
+    for (var j = l.length - 1; j >= 0 && tira > 0; j--) if (TPL[l[j]].gen === 1) { TPL[l[j]].hide = true; l.splice(j, 1); tira--; }
+    vis[tipo] = novos.concat(l).slice(0, ALVO);
+  });
   /* nomes nunca repetem dentro do tipo */
   ['comida', 'produtos'].forEach(function (tipo) {
     var vist = {};
