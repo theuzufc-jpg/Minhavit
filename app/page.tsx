@@ -91,9 +91,9 @@ export default function Home() {
           </div>
           <div className="lxStage" aria-label="Loja de exemplo funcionando">
             <div className="lxGlow" />
-            <div className="lxPhone"><iframe src="/exemplo/brasa-smash" title="Loja de exemplo Brasa Smash" loading="lazy" /></div>
-            <div className="lxFloat f1"><span className="ic g"><I n="bell" s={18} /></span><div><b>Novo pedido #128</b><small>Combo Smash · R$ 32,90</small></div></div>
-            <div className="lxFloat f2"><span className="ic t"><I n="pix" s={18} /></span><div><b>Pix recebido</b><small>R$ 32,90 na sua conta</small></div></div>
+            <div className="lxPhone"><iframe src="/exemplo/cafe-esquina" title="Loja de exemplo Café da Esquina" loading="lazy" /></div>
+            <div className="lxFloat f1"><span className="ic g"><I n="bell" s={18} /></span><div><b>Novo pedido #128</b><small>Cappuccino + croissant · R$ 21,90</small></div></div>
+            <div className="lxFloat f2"><span className="ic t"><I n="pix" s={18} /></span><div><b>Pix recebido</b><small>R$ 21,90 na sua conta</small></div></div>
           </div>
         </div>
         <div className="lxNums lxIn">
