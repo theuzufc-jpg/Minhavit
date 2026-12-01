@@ -62,6 +62,7 @@ export default function LoginForm({ initial = "entrar", erro }: { initial?: "ent
       {msg && <div className="note">{msg}</div>}
       <button className="btnP" disabled={busy}>{busy ? "Aguarde..." : tab === "entrar" ? "Entrar" : "Criar conta"}</button>
       {tab === "entrar" && <button type="button" className="link" onClick={reset}>Esqueci minha senha</button>}
+      <p className="lgTerms">Ao continuar, você concorda com os <a href="/termos">Termos de uso</a> e a <a href="/privacidade">Política de privacidade</a>.</p>
     </form>
   );
 }

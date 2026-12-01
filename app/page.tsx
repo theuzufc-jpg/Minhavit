@@ -196,7 +196,7 @@ export default function Home() {
           <Link className="lxBtn wh" href="/entrar?criar=1">Testar 18 dias grátis <I n="arrow" s={18} /></Link>
         </div>
       </section>
-      <footer className="lxFoot"><span className="lxBrand sm"><Logo s={22} />MINHAVIT</span><span>Feito na Bahia · © {new Date().getFullYear()}</span></footer>
+      <footer className="lxFoot"><span className="lxBrand sm"><Logo s={22} />MINHAVIT</span><span className="lxLegal"><a href="/termos">Termos</a><a href="/privacidade">Privacidade</a><a href="/suporte">Suporte</a></span><span>Feito na Bahia · © {new Date().getFullYear()}</span></footer>
     </main>
   );
 }
