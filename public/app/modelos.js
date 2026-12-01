@@ -1,0 +1,218 @@
+/* MINHAVIT · modelos: 566 para vitrine (cara de site de loja, sem nada de comida) e 566 para cardápio (só comida e bebida).
+   Cada modelo é uma combinação única de: layout, estilo dos cartões, fontes, cantos, paleta própria (nenhuma repete)
+   e detalhes de site (cabeçalho, botões, formato das fotos, títulos, enfeite dos títulos, fundo, cartões e preço).
+   Os modelos antigos continuam funcionando nas lojas que já usam, mas os que não servem para o tipo saem da lista. */
+(function () {
+  if (typeof TPL === 'undefined') return;
+  var ALVO = 566;
+
+  /* ---------- cores ---------- */
+  function hsl(h, s, l) { h = ((h % 360) + 360) % 360; s /= 100; l /= 100; var k = function (n) { return (n + h / 30) % 12; }, a = s * Math.min(l, 1 - l), f = function (n) { return l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); }; return '#' + [f(0), f(8), f(4)].map(function (x) { return Math.round(x * 255).toString(16).padStart(2, '0'); }).join('').toUpperCase(); }
+  function lum(hex) { var n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+  function contr(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+  function cor(h) { var N = [[8, 'Vermelho'], [18, 'Coral'], [30, 'Laranja'], [40, 'Âmbar'], [50, 'Mostarda'], [62, 'Limão'], [80, 'Oliva'], [110, 'Folha'], [140, 'Verde'], [160, 'Jade'], [175, 'Menta'], [188, 'Turquesa'], [200, 'Petróleo'], [212, 'Céu'], [228, 'Azul'], [245, 'Anil'], [262, 'Lavanda'], [278, 'Violeta'], [292, 'Uva'], [308, 'Ameixa'], [322, 'Magenta'], [336, 'Rosa'], [350, 'Framboesa'], [361, 'Vermelho']]; h = ((h % 360) + 360) % 360; for (var i = 0; i < N.length; i++) if (h < N[i][0]) return N[i][1]; return 'Vermelho'; }
+  var MODO = { claro: 'claro', creme: 'creme', escuro: 'noite', vivo: 'vivo', pastel: 'suave' };
+  function paleta(h, modo, k) {
+    var s = 62 + (k * 7) % 26, p, bg, tx, a;
+    if (modo === 'escuro') { bg = hsl(h, 14 + k % 10, 7 + k % 5); tx = hsl(h, 12, 94); p = hsl(h, s, 58); var L = 58; while (contr(p, bg) < 4.6 && L < 80) { L += 3; p = hsl(h, s, L); } a = hsl(h + 40 + (k % 5) * 25, 70, 62); }
+    else {
+      bg = modo === 'creme' ? hsl(38 + k % 14, 40, 95) : modo === 'vivo' ? hsl(h, 70, 95) : modo === 'pastel' ? hsl(h + 20, 45, 96) : hsl(h, 18, 98.5);
+      tx = hsl(h, 24, 11); var L2 = 44; p = hsl(h, s, L2); while (contr(p, bg) < 4.6 && L2 > 16) { L2 -= 3; p = hsl(h, s, L2); }
+      a = hsl(h + 150 + (k % 4) * 30, 72, modo === 'vivo' ? 50 : 56);
+    }
+    return { n: cor(h) + ' ' + MODO[modo], p: p, a: a, bg: bg, tx: tx };
+  }
+
+  /* ---------- o que cada tipo usa ---------- */
+  var COMIDA_RX = /a[çc]a[ií]|lanch|card[aá]pio|delivery|hamb|pizz|comida|marmit|sorvet|bebida|adega|food|restaurante|cozinha|prato|chopp|burger|sushi|doceria|confeit/i;
+  var COMIDA_IMG = /img\/(bb|vo|fp|de|ge|li|na|wo)-/;
+  function serve(d) {
+    if (d.tipo === 'comida') return true;
+    if (['app', 'lista', 'stories', 'limpo'].indexOf(d.base) >= 0) return false;
+    if (COMIDA_IMG.test(d.img || '') || COMIDA_RX.test((d.nome || '') + ' ' + (d.desc || ''))) return false;
+    return true;
+  }
+  var I = function (k) { return typeof ingPhoto === 'function' ? ingPhoto(k, 640) : ''; };
+  var CATS = {
+    produtos: {
+      moda: { t: 'Moda', img: ['img/am-henley.jpg', 'img/am-trench.jpg', 'img/am-couro.jpg', 'img/am-mangalonga.jpg', 'img/am-sarja.jpg', 'img/am-ombro.jpg', 'img/am-dry.jpg', 'img/am-cortavento.jpg', 'img/am-bekind.jpg', I('vestido'), I('jaqueta-jeans'), I('arara-roupas'), I('moletom'), I('calca-jeans')], nomes: 'Closet|Ateliê|Passarela|Linho|Alfaiataria|Arara|Provador|Costura|Tecido|Algodão|Seda|Veludo|Malha|Cetim|Bordado|Renda|Coleção|Estação|Vitrine|Armário|Tricô|Jeans|Trama|Corte', bases: ['marca', 'editorial', 'colecao', 'street', 'minimo', 'boutique', 'revista', 'vitrine', 'atelie'], fonts: ['pf', 'dm', 'cor', 'fra', 'arc', 'sg', 'bb', 'ou', 'man'] },
+      beleza: { t: 'Beleza', img: [I('batom'), I('perfume'), I('creme-hidratante'), I('serum'), I('esmalte'), I('pinceis'), I('kit-maquiagem'), I('paleta-sombra'), I('sabonete'), I('shampoo'), I('locao')], nomes: 'Glow|Essência|Pétala|Brilho|Viço|Aroma|Pele|Toque|Blush|Rubor|Orvalho|Bálsamo|Seiva|Óleo|Pó|Gloss|Matiz|Cuidado|Ritual|Flor', bases: ['marca', 'editorial', 'minimo', 'boutique', 'luxo', 'atelie', 'joalheria', 'vitrine', 'colecao'], fonts: ['pf', 'dm', 'cor', 'fra', 'ou', 'man', 'jak'] },
+      acess: { t: 'Acessórios', img: ['img/lu-solitario.jpg', 'img/lu-alianca.jpg', 'img/lu-argola.jpg', 'img/lu-pulseira.jpg', I('bolsa'), I('bolsa-couro'), I('oculos-sol'), I('relogio'), I('bone')], nomes: 'Joia|Quilate|Ouro|Prata|Brilhante|Pérola|Elo|Argola|Pingente|Relicário|Lapidado|Banho|Cristal|Safira|Topázio|Ônix|Esmeralda|Rubi|Ametista|Charme', bases: ['joalheria', 'atelie', 'luxo', 'marca', 'minimo', 'editorial', 'boutique', 'colecao'], fonts: ['pf', 'cor', 'dm', 'fra', 'man'] },
+      infantil: { t: 'Infantil e bebê', img: [I('brinquedo-pelucia'), I('tenis-colorido'), I('camiseta-branca'), I('cupcake'), I('pirulito')], nomes: 'Pimpolho|Ninho|Bercinho|Arco-íris|Balão|Cirandinha|Pião|Carrossel|Fofura|Nuvem|Estrelinha|Ursinho|Tesouro|Algodão|Joaninha|Pipa|Gira|Bolha|Docinho|Sementinha', bases: ['vitrine', 'mercado', 'colecao', 'marca', 'boutique', 'revista'], fonts: ['bl', 'ou', 'pc', 'jak', 'sg'] },
+      fitness: { t: 'Fitness e esporte', img: [I('tenis'), I('tenis-colorido'), I('smartwatch'), I('moletom'), I('agua-sem-gas'), I('bone')], nomes: 'Pulso|Treino|Fôlego|Arena|Pódio|Ritmo|Força|Garra|Impulso|Meta|Série|Largada|Raia|Sprint|Corrida|Atleta|Equilíbrio|Vigor|Energia|Foco', bases: ['street', 'colecao', 'marca', 'revista', 'mercado', 'vitrine', 'minimo'], fonts: ['bb', 'arc', 'sg', 'ou', 'jak'] },
+      pet: { t: 'Pet', img: [I('racao'), I('comedouro'), I('guia-coleira'), I('coleira'), I('brinquedo-pelucia'), I('brinquedo-osso'), I('petisco'), I('cama-pet'), I('cama-gato'), I('arranhador')], nomes: 'Patinha|Focinho|Bigode|Rabicho|Latido|Miado|Petisco|Ossinho|Coleira|Mascote|Faro|Pelúcia|Caminha|Peludo|Amigo|Quintal|Bichano|Totó|Farejo|Lambida', bases: ['mercado', 'vitrine', 'colecao', 'marca', 'revista', 'boutique'], fonts: ['bl', 'ou', 'jak', 'sg', 'arc'] },
+      tech: { t: 'Tech e celular', img: [I('fone'), I('fone-preto'), I('celular'), I('celular-mao'), I('caixa-som'), I('smartwatch'), I('notebook'), I('mouse'), I('teclado'), I('controle-game'), I('camera'), I('tablet'), I('carregador')], nomes: 'Pixel|Byte|Conecta|Sinal|Watt|Giga|Turbo|Plug|Circuito|Mega|Nuvem|Teclado|Onda|Bluetooth|Chip|Tela|Bateria|Lente|Volt|Rede', bases: ['street', 'mercado', 'minimo', 'colecao', 'marca', 'vitrine', 'revista'], fonts: ['sg', 'arc', 'ou', 'bb', 'jak', 'man'] },
+      festa: { t: 'Festas e presentes', img: [I('caneca'), I('vela'), I('difusor'), I('perfume'), I('macaron'), I('cupcake'), I('bombom'), I('almofada')], nomes: 'Laço|Confete|Surpresa|Mimo|Embrulho|Brinde|Festança|Serpentina|Lembrança|Presente|Cartão|Carinho|Celebra|Brinde|Balão|Fita|Caixinha|Afeto|Sorriso|Encanto', bases: ['vitrine', 'mercado', 'colecao', 'marca', 'boutique', 'revista', 'editorial'], fonts: ['pc', 'bl', 'ou', 'dm', 'fra', 'jak'] },
+      artesanato: { t: 'Artesanato', img: [I('caneca-artesanal'), I('vela'), I('almofada'), I('vaso-planta'), I('luminaria'), I('toalhas')], nomes: 'Feito à Mão|Agulha|Barro|Ponto|Novelo|Retalho|Ateliê|Oficina|Linha|Bastidor|Cerâmica|Palha|Trançado|Madeira|Fio|Crochê|Bordado|Argila|Tear|Cesto', bases: ['atelie', 'editorial', 'boutique', 'marca', 'colecao', 'minimo', 'vitrine'], fonts: ['fra', 'cor', 'dm', 'pf', 'ou', 'man'] },
+      casa: { t: 'Casa e decoração', img: [I('almofada'), I('almofadas'), I('vaso-planta'), I('caneca'), I('toalhas'), I('luminaria'), I('panela'), I('pratos'), I('jogo-cama'), I('difusor')], nomes: 'Lar|Varanda|Morada|Aconchego|Recanto|Sala|Jardim|Quintal|Telhado|Janela|Ninho|Abrigo|Cantinho|Raiz|Pátio|Terraço|Alpendre|Moradia|Estar|Casa Nova', bases: ['editorial', 'minimo', 'colecao', 'marca', 'boutique', 'mercado', 'vitrine', 'atelie', 'revista'], fonts: ['fra', 'dm', 'cor', 'man', 'ou', 'jak', 'sg'] },
+      fe: { t: 'Fé e livros', img: [I('vela'), I('caneca'), I('luminaria'), I('almofada')], nomes: 'Graça|Aliança|Promessa|Fé|Esperança|Caminho|Luz|Paz|Benção|Semente|Oliveira|Videira|Farol|Rocha|Refúgio|Manancial|Jordão|Sião|Salmo|Louvor', bases: ['editorial', 'marca', 'minimo', 'boutique', 'colecao', 'atelie', 'vitrine'], fonts: ['pf', 'fra', 'cor', 'dm', 'man', 'ou'] }
+    },
+    comida: {
+      lanches: { t: 'Lanches e pizza', img: ['img/bb-banner.jpg', 'img/bb-classico.jpg', 'img/bb-duplo.jpg', 'img/bb-fritas.jpg', 'img/fp-banner.jpg', 'img/fp-marguerita.jpg', I('hamburguer'), I('pizza'), I('cachorro-quente'), I('pastel'), I('coxinha'), I('batata-frita'), I('sanduiche')], nomes: 'Brasa|Chapa|Fornalha|Smash|Lenha|Grelha|Forno|Fatia|Mussarela|Calabresa|Cheddar|Bacon|Crocante|Esquina|Parada|Garagem|Tostado|Rodízio|Lanchão|Pão Quente', bases: ['app', 'balcao', 'gourmet', 'pop', 'combo', 'noturno', 'cardapio', 'lista', 'revista', 'mercado'], fonts: ['bb', 'arc', 'sg', 'ou', 'bl', 'jak'] },
+      oriental: { t: 'Japonês e oriental', img: ['img/wo-sushi.jpg', 'img/wo-legumes.jpg', I('sushi'), I('salmao'), I('salmao-grelhado'), I('camarao'), I('shoyu')], nomes: 'Sakura|Bambu|Nori|Wasabi|Hashi|Gengibre|Lótus|Koi|Tatame|Lanterna|Shoyu|Tempurá|Sashimi|Temaki|Yakisoba|Missô|Gergelim|Matcha|Hosomaki|Uramaki', bases: ['revista', 'noturno', 'gourmet', 'app', 'lista', 'bistro', 'balcao', 'stories'], fonts: ['sg', 'ou', 'man', 'dm', 'arc'] },
+      acai: { t: 'Açaí e sorvete', img: ['img/ge-sundae.jpg', 'img/ge-iogurte.jpg', I('acai'), I('acai-morango'), I('acai-banana'), I('sorvete-morango'), I('sorvete-chocolate'), I('milkshake-chocolate')], nomes: 'Tigela|Copão|Paçoca|Granola|Leite Ninho|Morango|Cupuaçu|Guaraná|Frutal|Gelato|Picolé|Casquinha|Sundae|Cremoso|Geladinho|Polpa|Roxinho|Tropical|Amazônia|Pomar', bases: ['pop', 'app', 'stories', 'combo', 'cardapio', 'mercado', 'balcao', 'lista'], fonts: ['bl', 'pc', 'ou', 'sg', 'jak'] },
+      comida: { t: 'Comida', img: ['img/vo-frango1.jpg', 'img/vo-colorido.jpg', 'img/na-carbonara.jpg', 'img/wo-legumes.jpg', I('frango-assado'), I('picanha'), I('churrasco'), I('costela'), I('salada'), I('almondega'), I('carne-moida')], nomes: 'Panela|Tempero|Caldeirão|Fogão a Lenha|Quentinha|Sabor|Prato Feito|Mesa Posta|Cozinha|Almoço|Feijoada|Moqueca|Vatapá|Tropeiro|Baião|Buchada|Sertão|Roça|Quintal|Engenho', bases: ['cardapio', 'bistro', 'lista', 'app', 'balcao', 'mercado', 'revista', 'gourmet', 'noturno'], fonts: ['fra', 'dm', 'ou', 'jak', 'arc', 'bl'] },
+      doces: { t: 'Doces e bolos', img: ['img/de-charlotte.jpg', 'img/de-macarons.jpg', 'img/de-panqueca.jpg', 'img/de-sonho.jpg', I('bolo-chocolate'), I('fatia-bolo'), I('cupcake'), I('donut'), I('brownie'), I('pudim'), I('cheesecake'), I('brigadeiro')], nomes: 'Confeito|Cobertura|Glacê|Granulado|Brigadeiro|Bem-casado|Pão de Mel|Merengue|Ganache|Calda|Docinho|Fondant|Chantilly|Biscoito|Rocambole|Quindim|Cocada|Pé de Moleque|Doce de Leite|Bombom', bases: ['cardapio', 'stories', 'pop', 'bistro', 'mercado', 'app', 'lista', 'revista'], fonts: ['pc', 'dm', 'fra', 'bl', 'ou', 'pf'] },
+      bebidas: { t: 'Bebidas e adega', img: [I('cerveja-long-neck'), I('chopp'), I('vinho-tinto'), I('caipirinha'), I('suco-laranja'), I('drink-laranja'), I('mojito'), I('espumante'), I('whisky')], nomes: 'Gelada|Brinde|Adega|Rolha|Taça|Tonel|Barril|Garrafa|Malte|Lúpulo|Cevada|Gole|Saideira|Happy Hour|Balcão|Esquina|Copo Sujo|Engarrafado|Safra|Destilaria', bases: ['noturno', 'revista', 'app', 'lista', 'mercado', 'gourmet', 'balcao'], fonts: ['bb', 'dm', 'sg', 'arc', 'ou'] },
+      cafe: { t: 'Café e padaria', img: [I('cafe'), I('cappuccino'), I('croissant'), I('pao-de-queijo'), I('pao-frances'), I('cesta-paes'), I('expresso'), I('cafe-gelado'), I('waffle')], nomes: 'Grão|Torra|Coado|Expresso|Fornada|Massa Mãe|Fermento|Broa|Rosca|Café com Leite|Bule|Xícara|Moenda|Coador|Padoca|Manhã|Desjejum|Cuscuz|Tapioca|Bolo de Milho', bases: ['bistro', 'cardapio', 'stories', 'lista', 'revista', 'app', 'mercado'], fonts: ['fra', 'dm', 'cor', 'man', 'ou', 'pc'] },
+      saudavel: { t: 'Fit e natural', img: ['img/wo-legumes.jpg', 'img/vo-colorido.jpg', I('salada'), I('abacate'), I('suco-verde'), I('brocolis'), I('frutas-vermelhas')], nomes: 'Verde|Raiz|Broto|Horta|Semente|Folha|Colheita|Natural|Leveza|Equilíbrio|Integral|Pomar|Grão|Orgânico|Detox|Vitalidade|Fibra|Frescor|Sabor da Terra|Quinoa', bases: ['lista', 'app', 'cardapio', 'revista', 'mercado', 'stories', 'bistro'], fonts: ['ou', 'sg', 'man', 'fra', 'jak'] }
+    }
+  };
+  function hsh(s) { var h = 2166136261; for (var q = 0; q < s.length; q++) { h ^= s.charCodeAt(q); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; h = Math.imul(h, 0x27d4eb2d); h ^= h >>> 16; return (h >>> 0); }
+  var ADJ = ['Nobre', 'Solar', 'Urbano', 'Clássico', 'Moderno', 'Puro', 'Leve', 'Prime', 'Aurora', 'Brisa', 'Lume', 'Norte', 'Sul', 'Mar', 'Areia', 'Serra', 'Ouro', 'Bossa', 'Real', 'Viva', 'Cais', 'Sol', 'Lua', 'Rio', 'Vale', 'Mata', 'Campo', 'Ilha', 'Praia', 'Baía', 'Centro', 'Vila', 'Mais', 'Novo', 'Raro', 'Fino', 'Doce', 'Forte', 'Livre', 'Bela'];
+
+  /* detalhes de site (classes extras no .sf) */
+  var X = {
+    h: [['', 'cabeçalho claro'], ['xh-solid', 'cabeçalho na cor da marca'], ['xh-dark', 'cabeçalho escuro'], ['xh-line', 'cabeçalho com faixa']],
+    b: [['', 'botões padrão'], ['xb-pill', 'botões redondos'], ['xb-sq', 'botões retos'], ['xb-out', 'botões contornados']],
+    i: [['', 'fotos padrão'], ['xi-sq', 'fotos quadradas'], ['xi-pt', 'fotos em retrato'], ['xi-ls', 'fotos deitadas']],
+    t: [['', 'títulos normais'], ['xt-up', 'títulos em caixa alta'], ['xt-it', 'títulos em itálico'], ['xt-lg', 'títulos grandes']],
+    k: [['', ''], ['xk-bar', 'título sublinhado'], ['xk-dot', 'título com ponto']],
+    g: [['', 'fundo liso'], ['xg-dots', 'fundo pontilhado'], ['xg-grad', 'fundo em degradê'], ['xg-paper', 'fundo de papel']],
+    c: [['', ''], ['xc-frame', 'cartões com moldura'], ['xc-float', 'cartões flutuando']],
+    p: [['', ''], ['xp-acc', 'preço em destaque'], ['xp-tag', 'preço em etiqueta']]
+  };
+  var BDESC = { marca: 'Site de marca', editorial: 'Editorial de revista', colecao: 'Coleção com carrossel', street: 'Street, impacto', minimo: 'Mínimo e espaçoso', boutique: 'Boutique com mosaico', revista: 'Revista com foto grande', vitrine: 'Vitrine em grade', luxo: 'Luxo, serifa fina', mercado: 'Loja de ofertas', atelie: 'Ateliê com história', joalheria: 'Joalheria com selos e contador', app: 'Estilo app de delivery', balcao: 'Balcão rápido', gourmet: 'Gourmet escuro', pop: 'Pop colorido', combo: 'Combo do dia em destaque', cardapio: 'Cardápio clássico', noturno: 'Noturno com foto', bistro: 'Bistrô impresso', lista: 'Lista rápida', stories: 'Perfil com destaques' };
+  var CS_COMUM = ['', 'plano', 'sombra', 'borda', 'cor', 'vidro'], CS_APP = ['apclaro', 'apnoite', 'apvivo'];
+  var HUES = { produtos: null, comida: [0, 6, 12, 18, 24, 30, 36, 42, 48, 96, 120, 140, 160, 280, 290, 300, 330, 340, 350, 20, 28, 210, 190] };
+
+  /* ---------- quais ficam e quais entram ---------- */
+  var sigs = {}, nomes = {};
+  function sig(d) { var q = typeof palOf === 'function' ? palOf(d) : d.pal; return [d.tipo, d.base, d.cs || '', d.fh || '', d.fb || '', d.r || '', (q && q.p) || '', (q && q.bg) || '', d.x || ''].join('|'); }
+  var vis = { comida: [], produtos: [] };
+  Object.keys(TPL).forEach(function (k) {
+    var d = TPL[k]; if (!d || !vis[d.tipo]) return;
+    var g = sig(d);
+    if (!serve(d) || sigs[g]) { d.hide = true; return; }
+    sigs[g] = 1; nomes[d.tipo + '|' + d.nome] = 1; vis[d.tipo].push(k);
+  });
+  /* cardápio: modelos antigos das categorias genéricas que sobram ficam, mas no máximo o alvo */
+  ['comida', 'produtos'].forEach(function (tipo) {
+    var falta = ALVO - vis[tipo].length;
+    if (falta < 0) { vis[tipo].slice(ALVO).forEach(function (k) { TPL[k].hide = true; }); vis[tipo] = vis[tipo].slice(0, ALVO); return; }
+    var C = CATS[tipo], cats = Object.keys(C), cont = {};
+    cats.forEach(function (c) { cont[c] = vis[tipo].filter(function (k) { return TPL[k].cat === c; }).length; });
+    var n = 0, guard = 0;
+    while (falta > 0 && guard < 20000) {
+      guard++;
+      /* a categoria com menos modelos recebe o próximo */
+      var c = cats.slice().sort(function (a, b) { return cont[a] - cont[b] || cats.indexOf(a) - cats.indexOf(b); })[0], P = C[c], i = cont[c], j = n++;
+      var base = P.bases[(i + j) % P.bases.length];
+      var cs = base === 'app' ? CS_APP[(i + (j >> 1)) % 3] : CS_COMUM[(i * 5 + j) % CS_COMUM.length];
+      var modos = base === 'gourmet' || base === 'noturno' ? ['escuro', 'escuro', 'creme'] : cs === 'apnoite' ? ['escuro'] : tipo === 'comida' ? ['claro', 'creme', 'vivo', 'escuro', 'claro', 'pastel'] : ['claro', 'creme', 'claro', 'escuro', 'pastel', 'vivo', 'claro'];
+      var modo = modos[(i + (j >> 2)) % modos.length];
+      if (cs === 'vidro' && modo === 'escuro') cs = 'sombra';
+      var hs = HUES[tipo], h = hs ? hs[(i * 7 + j) % hs.length] + (j % 5) * 2 : Math.round((i * 137.508 + cats.indexOf(c) * 31 + j * 3) % 360);
+      var pal = paleta(h, modo, i + j);
+      var fh = P.fonts[(i * 3 + (j % 7)) % P.fonts.length], fb = ['jak', 'man', 'ou', 'sg', 'arc'][(i + j) % 5];
+      if (fh === 'pc' || fh === 'bb') fb = ['ou', 'jak', 'man'][(i + j) % 3];
+      var r = ['', 'p', 'q', 'r'][(i + (j >> 3)) % 4];
+      var xs = [], dsc = [];
+      ['h', 'b', 'i', 't', 'k', 'g', 'c', 'p'].forEach(function (dim, di) {
+        var L = X[dim]; if (dim === 'i' && tipo === 'comida') L = L.slice(0, 2);
+        var o = L[hsh(tipo + c + i + '|' + j + dim) % L.length]; if (o[0]) { xs.push(o[0]); if (o[1]) dsc.push(o[1]); }
+      });
+      var d = { nome: '', base: base, cat: c, tipo: tipo, desc: '', fh: fh, fb: fb, r: r, cs: cs, pal: pal, img: P.img[(i + j) % P.img.length] || P.img[0], icn: tipo === 'comida' ? 'panela' : 'sacola', x: xs.join(' '), gen: 1 };
+      var g = sig(d); if (sigs[g]) continue;
+      var nm = '', w = P.nomes.split('|'), t = 0;
+      do { nm = w[(i + t) % w.length] + ' ' + ADJ[(i * 3 + j + t * 7) % ADJ.length]; t++; } while (nomes[tipo + '|' + nm] && t < 400);
+      if (nomes[tipo + '|' + nm]) continue;
+      nomes[tipo + '|' + nm] = 1; sigs[g] = 1;
+      d.nome = nm;
+      d.desc = BDESC[base] + ': ' + (dsc.slice(0, 4).join(', ') || 'visual limpo') + '. Paleta ' + pal.n.toLowerCase() + '.';
+      var key = 'm' + (tipo === 'comida' ? 'c' : 'v') + '-' + c + '-' + (i + 1);
+      while (TPL[key]) key += 'x';
+      TPL[key] = d; vis[tipo].push(key); cont[c]++; falta--;
+    }
+  });
+  /* nomes nunca repetem dentro do tipo */
+  ['comida', 'produtos'].forEach(function (tipo) {
+    var vist = {};
+    vis[tipo].forEach(function (k) { var d = TPL[k], n = d.nome; if (vist[n]) { var ct = (CATS[tipo][d.cat] || {}).t || d.cat; n = d.nome + ' ' + ct; var z = 2; while (vist[n]) n = d.nome + ' ' + ct + ' ' + (z++); d.nome = n; } vist[n] = 1; });
+  });
+  window.MV_TPL_VIS = vis;
+
+  /* ---------- categorias por tipo ---------- */
+  var TC = {
+    comida: [['todos', 'Todos'], ['limpo', '✨ Cardápio limpo'], ['lanches', '🍔 Lanches e pizza'], ['comida', '🍛 Comida'], ['oriental', '🍣 Japonês'], ['acai', '🍧 Açaí e sorvete'], ['doces', '🎂 Doces e bolos'], ['cafe', '☕ Café e padaria'], ['bebidas', '🍺 Bebidas e adega'], ['saudavel', '🥗 Fit e natural']],
+    produtos: [['todos', 'Todos'], ['moda', '👗 Moda'], ['beleza', '💄 Beleza'], ['acess', '💍 Acessórios e joias'], ['infantil', '🧸 Infantil e bebê'], ['fitness', '🏋️ Fitness'], ['pet', '🐶 Pet'], ['tech', '📱 Tech e celular'], ['festa', '🎁 Festas e presentes'], ['artesanato', '🧶 Artesanato'], ['casa', '🛋️ Casa e decoração'], ['fe', '📖 Fé e livros']]
+  };
+  window.mvTcat = function (tipo) { var l = TC[tipo] || TC.produtos; return l.filter(function (c) { return c[0] === 'todos' || vis[tipo].some(function (k) { return TPL[k].cat === c[0]; }); }); };
+  if (typeof TCAT !== 'undefined') { TC.comida.concat(TC.produtos).forEach(function (c) { if (!TCAT.some(function (x) { return x[0] === c[0]; })) TCAT.push(c); }); }
+  /* nichos de cardápio apontam para as categorias novas */
+  if (typeof SEGCAT !== 'undefined') Object.assign(SEGCAT, { hamburguer: 'lanches', pizza: 'lanches', lanches: 'lanches', salgados: 'lanches', pastelaria: 'lanches', churrasco: 'lanches', japones: 'oriental', acai: 'acai', cafeteria: 'cafe', padaria: 'cafe', tapioca: 'cafe', cestas: 'cafe', naturais: 'beleza' });
+
+  /* ---------- classes extras na loja ---------- */
+  if (typeof sfCls === 'function') { var _sf = sfCls; sfCls = function (s) { var c = _sf(s), d = TPL[s && s.template]; return d && d.x ? c + ' ' + d.x : c; }; }
+
+  /* ---------- só aparecem os modelos do tipo da loja ---------- */
+  function okTipo(t, tipo) { var d = TPL[t]; return d && !d.hide && d.tipo === tipo; }
+  window.mvTplOk = okTipo;
+  if (typeof nchTplOk === 'function') { var _nk = nchTplOk; nchTplOk = function (w, t) { return _nk(w, t) && !(TPL[t] && TPL[t].hide); }; }
+  if (typeof renderCadastro === 'function') {
+    var _rc = renderCadastro;
+    renderCadastro = function () {
+      var w = UI.wiz; if (!w) return _rc();
+      var st = typeof wizSteps === 'function' ? wizSteps(w) : [], k = st[Math.min(w.i || 0, st.length - 1)]; if (k !== 'visual') return _rc();
+      var sg = (typeof SEGS !== 'undefined' ? SEGS : []).find(function (s) { return s.id === w.seg; }), tipo = w.ramo ? (w.ramo === 'cardapio' ? 'comida' : 'produtos') : (sg ? sg.tipo : 'comida');
+      var T0 = TPL, out = {}, cat = sg && typeof segCat === 'function' ? segCat(sg) : '';
+      var l = vis[tipo].filter(function (t) { return !T0[t].hide; });
+      var rec = l.filter(function (t) { return T0[t].cat === cat; });
+      var lim = UI.wlim || 24, lista = (w.tall ? l : (rec.length ? rec : l));
+      if (w.tpl && lista.indexOf(w.tpl) < 0 && T0[w.tpl] && !T0[w.tpl].hide) lista = [w.tpl].concat(lista);
+      if (!w.tpl || !T0[w.tpl] || T0[w.tpl].hide || T0[w.tpl].tipo !== tipo) w.tpl = lista[0];
+      lista.slice(0, lim).forEach(function (t) { out[t] = T0[t]; });
+      if (sg && sg.tpl && T0[sg.tpl] && !T0[sg.tpl].hide && T0[sg.tpl].tipo === tipo && !out[sg.tpl] && !w.tall) out[sg.tpl] = T0[sg.tpl];
+      TPL = out; var h;
+      try { h = _rc(); } finally { TPL = T0; }
+      h = h.replace(/<p class="mut">\d+ modelos\.[^<]*<\/p>/, '<p class="mut">' + ALVO + ' modelos de ' + (tipo === 'comida' ? 'cardápio' : 'vitrine') + ', todos diferentes. Cada um já vem com uma paleta, mas você troca logo, banner e cada cor depois.</p>');
+      var resto = lista.length - Math.min(lim, lista.length);
+      if (resto > 0) h = h.replace(/(<div class="tplg">[\s\S]*?<\/button><\/div>)/, '$1<button class="btn" data-act="wmore" style="align-self:stretch">Ver mais ' + Math.min(24, resto) + ' modelos (faltam ' + resto + ')</button>');
+      return h;
+    };
+    ACT.wmore = function () { UI.wlim = (UI.wlim || 24) + 24; };
+    var _wt = ACT.wtall; ACT.wtall = function (d) { UI.wlim = 24; return _wt ? _wt(d) : (UI.wiz.tall = !UI.wiz.tall); };
+  }
+
+  /* ---------- Aparência organizada ---------- */
+  if (typeof pAparencia === 'function') {
+    var _ap = pAparencia;
+    pAparencia = function (s) {
+      var tipo = s.tipo === 'comida' ? 'comida' : 'produtos', cats = window.mvTcat(tipo);
+      if (!UI.tf || !cats.some(function (c) { return c[0] === UI.tf; })) UI.tf = (TPL[s.template] && !TPL[s.template].hide && TPL[s.template].tipo === tipo && TPL[s.template].cat) || 'todos';
+      var q = String(UI.tq || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      var T0 = TPL, out = {}, l = vis[tipo].filter(function (t) { var d = T0[t]; if (d.hide) return false; if (UI.tf !== 'todos' && d.cat !== UI.tf) return false; if (q && (d.nome + ' ' + d.desc).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').indexOf(q) < 0) return false; return true; });
+      if (T0[s.template] && l.indexOf(s.template) < 0) out[s.template] = T0[s.template];
+      l.forEach(function (t) { out[t] = T0[t]; });
+      var TC0 = typeof TCAT !== 'undefined' ? TCAT : null;
+      TPL = out; if (TC0) TCAT = cats;
+      var h; try { h = _ap(s); } finally { TPL = T0; if (TC0) TCAT = TC0; }
+      var box = document.createElement('div'); box.innerHTML = h;
+      /* números certos e busca */
+      box.querySelectorAll('.pill.blue').forEach(function (p) { if (/modelos/.test(p.textContent)) p.textContent = ALVO + ' modelos'; });
+      box.querySelectorAll('.tcats .chip').forEach(function (b) { var v = b.getAttribute('data-v'), n = v === 'todos' ? vis[tipo].length : vis[tipo].filter(function (k) { return T0[k].cat === v && !T0[k].hide; }).length, c = cats.find(function (x) { return x[0] === v; }); if (c) b.textContent = c[1] + ' · ' + n; });
+      var tc = box.querySelector('.tcats');
+      if (tc) tc.insertAdjacentHTML('beforebegin', '<label class="tqsrch">' + ic('search', 17) + '<input class="inp" data-in="tq" value="' + esc(UI.tq || '') + '" placeholder="Buscar modelo pelo nome ou estilo" aria-label="Buscar modelo"></label>');
+      if (tc && !l.length) tc.insertAdjacentHTML('afterend', '<p class="mut" style="margin:8px 0">Nenhum modelo com “' + esc(UI.tq || '') + '”.</p>');
+      /* prévia: no celular vira um botão que abre a loja em tela cheia */
+      var grid = box.querySelector('.grid'); if (grid) { grid.classList.add('apgrid'); var cols = grid.children; if (cols[1]) cols[1].classList.add('apprev'); }
+      var cur = T0[s.template];
+      var top = '<div class="apcur"><div><small>Modelo atual</small><b>' + esc(cur ? cur.nome : '') + '</b></div><button class="btn p" data-act="apview">' + ic('eye', 17) + ' Ver prévia</button></div>';
+      var sub = box.querySelector('.apsub'); if (sub) sub.insertAdjacentHTML('afterend', top);
+      return box.innerHTML;
+    };
+    ACT.apview = function () { document.body.classList.add('apv-open'); return 'nav'; };
+    ACT.apclose = function () { document.body.classList.remove('apv-open'); return 'nav'; };
+    if (typeof setIn === 'function') { var _si = setIn; setIn = function (k, v, ch) { if (k === 'tq') { UI.tq = String(v).slice(0, 40); UI.tlim = 8; return; } return _si(k, v, ch); }; }
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.apvx')) { document.body.classList.remove('apv-open'); } });
+  }
+  var _r = render;
+  render = function () {
+    _r.apply(this, arguments);
+    try {
+      var pv = document.querySelector('.apprev');
+      if (pv && !pv.querySelector('.apvx')) pv.insertAdjacentHTML('afterbegin', '<button class="apvx" aria-label="Fechar prévia">' + ic('x', 20) + ' Fechar prévia</button>');
+      if (!pv) document.body.classList.remove('apv-open');
+    } catch (e) {}
+  };
+})();

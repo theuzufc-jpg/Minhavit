@@ -1,0 +1,42 @@
+/* MINHAVIT · montadores (hambúrguer, açaí, marmita, poke, salada) */
+.mtsheet .mts{margin-top:18px}
+.mtsheet .mth{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0 8px;margin:0;border-bottom:1px solid color-mix(in srgb,var(--tx) 8%,transparent)}
+.mtsheet .mth>span:first-child{flex:1;min-width:0;display:flex;flex-direction:column}
+.mtsheet .mth small{color:var(--mt);font-size:12.5px;margin-top:1px}
+.mtcnt{font-weight:800;font-size:13.5px;color:var(--mt);flex:none}
+.mto{padding:9px 12px}
+.mto.dis{opacity:.45}
+.mtim{width:46px;height:46px;border-radius:12px;overflow:hidden;flex:none!important;background:#F4F1EC;display:block}
+.mtim img,.mtim .ingbl{width:100%;height:100%;object-fit:cover;display:block}
+.mtim.sm{width:34px;height:34px;border-radius:9px}
+.mtnoim{background:color-mix(in srgb,var(--tx,#111) 6%,transparent)}
+.mto .mtn{flex:1;min-width:0}
+.mto em.mtfree{color:#0F7B4D}
+.mto em.mtfree s{color:var(--mt);font-weight:600;font-size:12px;margin-right:3px}
+.mtck{width:24px;height:24px;flex:none;border-radius:7px;border:2px solid color-mix(in srgb,var(--tx) 25%,transparent);display:flex;align-items:center;justify-content:center;color:var(--on,#fff)}
+.mtck.rd{border-radius:50%}
+.mto.on .mtck{background:var(--p);border-color:var(--p)}
+.mtq{display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--ln);border-radius:12px;color:var(--mt);margin-bottom:4px}
+.mtq .inp{border:0!important;background:transparent!important;padding:10px 0!important;box-shadow:none!important;flex:1;min-width:0}
+.mtbase{margin:4px 0 0;color:var(--mt);font-size:14px}
+.mtbase b{color:var(--tx)}
+.mtres{margin-top:12px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--p) 7%,var(--bg))}
+.mtres small{display:block;font-size:12px;font-weight:700;color:var(--mt);margin-bottom:6px;letter-spacing:.02em}
+.mtres>div{display:flex;flex-wrap:wrap;gap:6px}
+.mtchip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border-radius:999px;background:var(--bg);border:1px solid color-mix(in srgb,var(--tx) 10%,transparent);font-size:12.5px;font-weight:600}
+.mtchip i{width:22px;height:22px;border-radius:50%;overflow:hidden;display:block}
+.mtchip i img,.mtchip i .ingbl{width:100%;height:100%;object-fit:cover}
+.mtchip:not(:has(i)){padding-left:9px}
+
+/* painel */
+#mtcard .mtrow{display:flex;flex-direction:column;padding:12px 0;border-top:1px solid var(--line,#E5E7EF)}
+#mtcard .mtrow:first-of-type{border-top:0}
+#mtcard .mtrow small{display:block;margin-top:2px}
+.mted{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.mtee{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:#F6F8FC;border:1px solid var(--line,#E5E7EF)}
+.mtnum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mtnum label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--mut,#6B7280)}
+.mtopr .inp{min-width:0}
+.mted2{margin-bottom:12px}
+/* foto do item no topo (pizza e montadores): não pode sumir */
+.pzsheet .pzimg{flex:none;width:100%;aspect-ratio:16/9;min-height:180px;max-height:280px}

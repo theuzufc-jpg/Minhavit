@@ -1,0 +1,64 @@
+/* MINHAVIT · detalhes de site que deixam cada modelo único (classes x* no .sf) e a aba Aparência organizada */
+
+/* ---------- cabeçalho ---------- */
+.sf.xh-solid .top{background:var(--p)!important;color:var(--on)!important;border-bottom:0!important;backdrop-filter:none}
+.sf.xh-solid .top *{color:inherit}
+.sf.xh-dark .top{background:#111!important;color:#fff!important;border-bottom:0!important;backdrop-filter:none}
+.sf.xh-dark .top *{color:inherit}
+.sf.xh-line .top{border-bottom:3px solid var(--p)!important}
+
+/* ---------- botões ---------- */
+.sf.xb-pill :is(.lpbtn,.jabt,.vjcta,.btn,.chip,.cat,.lpfb,.apfr,.cupt){border-radius:999px!important}
+.sf.xb-sq :is(.lpbtn,.jabt,.vjcta,.btn,.chip,.cat,.lpfb,.go){border-radius:3px!important}
+.sf.xb-out :is(.lpbtn,.jabt,.vjcta){background:transparent!important;color:var(--p)!important;border:2px solid var(--p)!important;box-shadow:none!important}
+.sf.xb-out .chip.on{background:transparent!important;color:var(--p)!important;border:2px solid var(--p)!important}
+
+/* ---------- formato das fotos dos produtos ---------- */
+.sf.xi-sq :is(.lci,.vjci,.pc .im,.lpcsi){aspect-ratio:1/1!important;height:auto!important}
+.sf.xi-pt :is(.lci,.vjci,.pc .im,.lpcsi){aspect-ratio:4/5!important;height:auto!important}
+.sf.xi-ls :is(.lci,.vjci,.pc .im,.lpcsi){aspect-ratio:4/3!important;height:auto!important}
+.sf:is(.xi-sq,.xi-pt,.xi-ls) :is(.lci,.vjci,.pc .im,.lpcsi) img{width:100%;height:100%;object-fit:cover}
+.sf.xi-sq :is(.apim,.lim,.lmci,.fdcci) img{object-fit:cover}
+
+/* ---------- títulos ---------- */
+.sf.xt-up h2.sec,.sf.xt-up .lmh2{text-transform:uppercase;letter-spacing:.07em;font-size:clamp(17px,4.6vw,22px)}
+.sf.xt-it h2.sec,.sf.xt-it .lmh2{font-style:italic}
+.sf.xt-lg h2.sec{font-size:clamp(24px,7vw,34px);line-height:1.08}
+.sf.xk-bar h2.sec{text-decoration:underline;text-decoration-color:var(--p);text-decoration-thickness:3px;text-underline-offset:7px}
+.sf.xk-dot h2.sec::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--p);margin-right:9px;vertical-align:.18em}
+
+/* ---------- fundo ---------- */
+.sf.xg-dots{background-image:radial-gradient(color-mix(in srgb,var(--tx) 10%,transparent) 1px,transparent 1.3px);background-size:18px 18px}
+.sf.xg-grad{background-image:linear-gradient(180deg,color-mix(in srgb,var(--p) 13%,var(--bg)) 0,var(--bg) 620px);background-repeat:no-repeat}
+.sf.xg-paper{background-image:repeating-linear-gradient(0deg,color-mix(in srgb,var(--tx) 3%,transparent) 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,color-mix(in srgb,var(--tx) 2%,transparent) 0 1px,transparent 1px 5px)}
+
+/* ---------- cartões ---------- */
+.sf.xc-frame :is(.lc,.pc,.vjc){background:color-mix(in srgb,var(--bg) 94%,var(--tx) 6%);border:1px solid color-mix(in srgb,var(--tx) 12%,transparent);border-radius:14px;padding:8px;overflow:hidden}
+.sf.xc-frame.r-q :is(.lc,.pc,.vjc){border-radius:4px}
+.sf.xc-float :is(.lc,.pc,.vjc){background:color-mix(in srgb,var(--bg) 97%,#fff 3%);border-radius:16px;box-shadow:0 10px 26px rgba(0,0,0,.09);padding:6px 6px 10px;overflow:hidden}
+.sf.xc-float .aprow{box-shadow:0 8px 22px rgba(0,0,0,.07);border-radius:16px;padding:12px;margin-bottom:10px;border-bottom:0}
+
+/* ---------- preço ---------- */
+.sf.xp-acc :is(.lcp,.pc,.vjc,.appr) .pr{color:var(--p)}
+.sf.xp-tag :is(.lcp,.pc,.vjc) .pr{background:var(--p);color:var(--on);padding:2px 8px;border-radius:7px;display:inline-block}
+
+/* ---------- Aparência ---------- */
+.apcur{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:0 0 12px;border-radius:16px;background:#fff;border:1px solid var(--line,#E5E7EF)}
+.apcur small{display:block;font-size:12px;color:var(--mut,#6B7280)}
+.apcur b{font-size:16px}
+.apcur .btn{flex:none;display:inline-flex;align-items:center;gap:6px}
+.tqsrch{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:0 12px;border:1px solid var(--line,#E5E7EF);border-radius:12px;background:#fff;color:var(--mut,#6B7280)}
+.tqsrch .inp{border:0!important;padding:11px 0!important;background:transparent!important;box-shadow:none!important;flex:1;min-width:0}
+.apsub{position:sticky;top:0;z-index:20;background:var(--bg0,#F4F6FB);padding:6px 0}
+.apvx{display:none}
+@media (max-width:899px){
+  .apgrid .apprev{display:none!important}
+  body.apv-open .apgrid .apprev{display:flex!important;position:fixed!important;inset:0!important;z-index:300!important;background:#0B1020!important;padding:58px 10px 16px!important;overflow:auto!important;top:0!important;margin:0!important;max-width:none!important;width:auto!important;height:auto!important}
+  body.apv-open .apgrid .apprev>.pill{display:none}
+  body.apv-open .apgrid .apprev .apvx{display:flex;align-items:center;gap:6px;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:301;border:0;border-radius:999px;padding:9px 16px;background:#fff;color:#111;font:inherit;font-weight:800}
+  body.apv-open{overflow:hidden}
+}
+@media (min-width:900px){.apcur .btn[data-act="apview"]{display:none}}
+
+/* preço nunca quebra no meio */
+.sf .pr{white-space:nowrap}

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { meOn, lerCotacao } from "@/lib/melhorenvio";
+import { precoMontado } from "@/lib/app/montar";
 // Recalcula no servidor tudo o que o cliente montou na vitrine (preço, adicionais, frete, cupom).
 // Espelha a lógica do app (loja.js / v3.js / v6.js) para o total nunca depender do navegador.
 
@@ -74,7 +75,7 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
     if (!p || p.ativo === false) return fail("Um item da sacola não está mais disponível. Atualize a página.");
     const qtd = Math.max(1, Math.min(99, Math.floor(Number(line.qtd) || 1)));
     const Z = s.pz; const pzSel = (line.sel as any)?.pz;
-    if (Z?.on && Array.isArray(p.pz) && pzSel) {
+    if (Z?.on && s.tipo === "comida" && Array.isArray(p.pz) && pzSel) {
       /* montador de pizza: tamanho, até N sabores (cobra o mais caro) e borda */
       const tams: any[] = Z.tams || []; const t = Math.floor(Number(pzSel.t)); const tam = tams[t];
       if (!tam) return fail(`Escolha o tamanho de ${p.n}.`);
@@ -91,6 +92,14 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
       if (bi >= 0 && !bd) return fail("Essa borda não está mais disponível.");
       if (bd) { extra = Math.max(0, Math.round(Number(bd.p) || 0)); ops.push("Borda " + bd.n + (extra ? " (+" + brl(extra) + ")" : "")); }
       itens.push({ pid: p.id, n: sabs.length > 1 ? "Pizza " + tam.n + " · " + sabs.length + " sabores" : p.n, img: p.img, qtd, preco, extra, ops, obs: String(line.obs ?? "").slice(0, 200), sel: { pz: { t, s: ids.slice(1), b: bd ? bi : null } }, v: null });
+      continue;
+    }
+    const mtSel = (line.sel as any)?.mt;
+    if (mtSel && p.mt && s.tipo === "comida") {
+      /* montador (hambúrguer, açaí, marmita, poke, salada): item + opções de cada etapa */
+      const R = precoMontado(s, p, mtSel);
+      if ("error" in R) return fail(R.error);
+      itens.push({ pid: p.id, n: p.n, img: p.img, qtd, preco: p.promo || p.preco || 0, extra: R.extra, ops: R.ops, obs: String(line.obs ?? "").slice(0, 200), sel: { mt: R.sel }, v: null });
       continue;
     }
     const ops: string[] = []; let extra = 0;
@@ -130,7 +139,7 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
       ...(geo ? { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, mapa: `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}` } : {}),
       ...(tx.km != null ? { km: tx.km } : {}) };
   } else if (modo === "brasil") {
-    if (!e.brasil?.on) return fail("Esta loja não envia para outras cidades.");
+    if (!e.brasil?.on || food) return fail("Esta loja não envia para outras cidades.");
     const k: any = ck;
     if (meOn(s)) { /* frete real do Melhor Envio: o preço vem do selo assinado pelo servidor */
       const q = k.meq ? lerCotacao(k.meq, s.slug, String(ck.cep || "")) : null;

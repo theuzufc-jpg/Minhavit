@@ -39,9 +39,22 @@ export function configFromColumns(row: any, products: any[]): any {
   };
 }
 
+/** Cada tipo de loja só usa as funções que servem para ele: cardápio não envia pelos Correios; vitrine não tem mesa nem montador. */
+export function tipoNorm(c: any) {
+  if (!c || typeof c !== "object") return c;
+  if (c.tipo === "comida") {
+    if (c.entrega?.brasil?.on) c.entrega = { ...c.entrega, brasil: { ...c.entrega.brasil, on: false } };
+  } else if (c.tipo) {
+    if (c.rec?.mesa?.on) c.rec = { ...c.rec, mesa: { ...c.rec.mesa, on: false } };
+    if (c.pz?.on) c.pz = { ...c.pz, on: false };
+    if (c.mt && typeof c.mt === "object") for (const k of Object.keys(c.mt)) if (c.mt[k]?.on) c.mt[k] = { ...c.mt[k], on: false };
+  }
+  return c;
+}
+
 /** Aplica o que só o servidor decide (plano, Mercado Pago, id) por cima do que o lojista salvou. */
 export function withServerFields(cfg: any, row: any) {
-  const c = { ...cfg, id: cfgId(row.id), slug: row.slug };
+  const c = tipoNorm({ ...cfg, id: cfgId(row.id), slug: row.slug });
   const P = planState({ ...row, config: cfg });
   c.plano = P.st === "pago" || P.st === "atrasado" ? "Essencial" : "Teste grátis";
   const sub = cfg.sub || {}, subOn = sub.status === "authorized";
@@ -62,7 +75,7 @@ export function withServerFields(cfg: any, row: any) {
 
 /** O que vai para a vitrine pública (sem dados internos). */
 export function publicConfig(cfg: any) {
-  const c = JSON.parse(JSON.stringify(cfg));
+  const c = tipoNorm(JSON.parse(JSON.stringify(cfg)));
   if (c.rec?.cupons?.list) c.rec.cupons.list = c.rec.cupons.list.filter((x: any) => x.on && x.pub).map((x: any) => ({ ...x, usos: 0 }));
   if (c.rec?.fid) c.rec.fid.resg = {};
   if (c.plano !== "Essencial") { /* no teste grátis, recursos do Essencial não aparecem para o cliente */

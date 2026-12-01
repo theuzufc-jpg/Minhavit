@@ -4,14 +4,14 @@ import { NextResponse } from "next/server";
 import { lojaCookie } from "@/lib/curStore";
 import { adminDb } from "@/lib/admin";
 import { requireUser, requireStore, errorResponse, HttpError } from "@/lib/auth";
-import { columnsFromConfig, stripDataUrls, withServerFields } from "@/lib/app/store";
+import { columnsFromConfig, stripDataUrls, tipoNorm, withServerFields } from "@/lib/app/store";
 
 const slugify = (s: string) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "minha-loja";
 const RESERVED = new Set(["painel", "entrar", "loja", "pedido", "api", "app", "admin", "dono", "nova-senha", "img", "exemplo", "entregador", "caixa", "extrato"]);
 
 function clean(cfg: any) {
   if (!cfg || typeof cfg !== "object") throw new HttpError(400, "Dados inválidos.");
-  const c = stripDataUrls(cfg);
+  const c = tipoNorm(stripDataUrls(cfg));
   delete c.id; delete c.assin;
   if (JSON.stringify(c).length > 900_000) throw new HttpError(400, "A loja ficou grande demais. Use menos fotos.");
   return c;
