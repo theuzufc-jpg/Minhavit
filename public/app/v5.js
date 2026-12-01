@@ -13,7 +13,7 @@ var DTH = {
   oceano: { n: 'Oceano', d: 'Azul-petróleo e areia, tranquilo', dc: '#0891B2', dc2: '#155E75', hd: '#082F3A', bg: '#F0FAFC', sf: '#FFFFFF', tx: '#082F3A', mt: '#4F6E77', ln: '#D6EDF2', map: 'claro' },
   loja: { n: 'Cores da loja', d: 'Usa a paleta e o logo da sua loja automaticamente', map: 'claro' }
 };
-function isPro(s) { return !!s && s.plano !== 'Grátis'; }
+function isPro(s) { return !!s && (typeof essOn === 'function' ? essOn(s) : s.plano === 'Essencial'); }
 function drvKey(s) { var k = s && s.drvTheme; return isPro(s) && k && DTH[k] ? k : 'padrao'; }
 function drvT(s, k) {
   k = k || drvKey(s); var t = Object.assign({}, DTH[k]);

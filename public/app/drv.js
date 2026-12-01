@@ -6,7 +6,7 @@ if (typeof drvMini === 'function') drvMini = function (s, k) {
 };
 (function () {
   if (window.MV_MODE !== 'painel' || typeof pEntregas !== 'function') return;
-  function pago(s) { return s.plano !== 'Grátis' && (!s.assin || s.assin.status !== 'suspenso'); }
+  function pago(s) { return typeof essOn === 'function' ? essOn(s) : s.plano === 'Essencial'; }
   function lista(s) { var D = s.drv || {}, l = (D.list || []).slice(); if (D.token && !l.some(function (x) { return x.token === D.token; })) l.unshift({ id: 'd0', nome: 'Entregador', token: D.token, ativo: true }); return l.filter(function (x) { return x.ativo !== false; }); }
   function link(s, d) { return location.origin + '/entregador/' + s.slug + '?k=' + d.token; }
   function semana() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime() - ((d.getDay() + 6) % 7) * 864e5; }
@@ -34,13 +34,13 @@ if (typeof drvMini === 'function') drvMini = function (s, k) {
         '<div class="drvl" style="gap:12px;background:#F7F8FC"><b>Regras</b><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:12px"><span><b style="font-size:14.5px">Pedir código de entrega</b><br><span class="mut" style="font-size:13px">O cliente fala 4 números para o entregador. Evita “não recebi”.</span></span><button class="sw' + (D.codigo !== false ? ' on' : '') + '" data-act="drvcod" aria-label="Código de entrega"></button></div>' +
         '<div><b style="font-size:14.5px">Quanto o entregador ganha por entrega</b><div class="xseg" style="margin-top:8px"><button class="' + (P.modo !== 'fixo' ? 'on' : '') + '" data-act="drvpg" data-v="taxa">A taxa de entrega</button><button class="' + (P.modo === 'fixo' ? 'on' : '') + '" data-act="drvpg" data-v="fixo">Valor fixo</button></div>' + (P.modo === 'fixo' ? '<label class="lbl" style="margin-top:8px;max-width:200px">Valor por entrega<input class="inp" data-in="dvp.v" value="' + ((P.v || 0) / 100).toFixed(2).replace('.', ',') + '" inputmode="decimal"></label>' : '') + '</div></div>';
     }
-    var grid = '<h4 class="drvh">Modelo do app</h4>' + (ok ? '' : '<div class="dplan">' + ic('lock', 18) + '<span>No plano Grátis o app usa o modelo <b>Padrão</b>. Os outros modelos são do <b>Essencial</b>, por R$ 39/mês.</span><button class="btn sm p" data-act="tab" data-v="plano">Ver plano</button></div>') + '<div class="dthg">' + keys.map(function (k) { var on = cur === k, lk = !ok && k !== 'padrao'; return '<button class="dth' + (on ? ' on' : '') + (lk ? ' lock' : '') + '" data-act="drvth2" data-v="' + k + '">' + drvMini(s, k) + '<span class="dtn">' + esc(DTH[k].n) + (on ? ' ' + ic('check', 14, 3) : '') + (lk ? ' ' + ic('lock', 13) : '') + '</span><span class="dtd">' + esc(DTH[k].d) + '</span></button>'; }).join('') + '</div>';
+    var grid = '<h4 class="drvh">Modelo do app</h4>' + (ok ? '' : '<div class="dplan">' + ic('lock', 18) + '<span>No teste grátis o app usa o modelo <b>Padrão</b>. Os outros modelos são do <b>Essencial</b>, por R$ 39/mês.</span><button class="btn sm p" data-act="tab" data-v="plano">Ver plano</button></div>') + '<div class="dthg">' + keys.map(function (k) { var on = cur === k, lk = !ok && k !== 'padrao'; return '<button class="dth' + (on ? ' on' : '') + (lk ? ' lock' : '') + '" data-act="drvth2" data-v="' + k + '">' + drvMini(s, k) + '<span class="dtn">' + esc(DTH[k].n) + (on ? ' ' + ic('check', 14, 3) : '') + (lk ? ' ' + ic('lock', 13) : '') + '</span><span class="dtd">' + esc(DTH[k].d) + '</span></button>'; }).join('') + '</div>';
     var card = '<section class="card ecard" id="drvthemes"><div class="ehead"><span class="eic" style="background:#0B1020;color:#FFB020">' + ic('moto', 24) + '</span><div class="etx"><h3>App do entregador</h3><p>Você passa as entregas para o seu motoboy. Ele vê a rota, cobra, confirma com o código, e o cliente acompanha ele no mapa.</p></div></div><div class="ebody">' + body + grid + '</div></section>';
     return h.replace(/<section class="card ecard" id="drvthemes">[\s\S]*<\/section>\s*$/, '') + card;
   };
   function setDrv(j) { var s = store(); s.drv = j.drv; render(); }
   Object.assign(ACT, {
-    drvth2: function (d) { var s = store(); if (!pago(s) && d.v !== 'padrao') { UI.tab = 'plano'; toast('Esse modelo é do plano Essencial. No Grátis fica o Padrão.'); return; } s.drvTheme = d.v; save(); toast('Modelo do app: ' + DTH[d.v].n); },
+    drvth2: function (d) { var s = store(); if (!pago(s) && d.v !== 'padrao') { UI.tab = 'plano'; toast('Esse modelo é do plano Essencial. No teste grátis fica o Padrão.'); return; } s.drvTheme = d.v; save(); toast('Modelo do app: ' + DTH[d.v].n); },
     drvopen: function (d) { UI.drvOpen = UI.drvOpen === d.v ? null : d.v; },
     drvadd: function () { UI.drvAdd = true; UI.dva = { nome: '', tel: '' }; },
     drvaddx: function () { UI.drvAdd = false; },

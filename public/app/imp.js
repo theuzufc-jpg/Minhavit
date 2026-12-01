@@ -125,7 +125,7 @@
   }
   window.mvImprimir = imprimir;
 
-  ACT.comprint = function (d) { var o = ST.orders.find(function (x) { return x.id === (d.id || UI.comanda); }); UI.comanda = null; if (o) imprimir(o); };
+  ACT.comprint = function (d) { if (typeof essOn === 'function' && !essOn(store())) { UI.comanda = null; UI.essLock = 'comanda'; return; } var o = ST.orders.find(function (x) { return x.id === (d.id || UI.comanda); }); UI.comanda = null; if (o) imprimir(o); };
   ACT.impcon = function () { escolher().then(function () { toast('Impressora conectada: ' + (BT.dev.name || 'Bluetooth')); }).catch(function (e) { if (e && e.name === 'NotFoundError') return; if (e && e.message !== 'sem bt') toast(e.message || 'Não deu para conectar'); }); };
   ACT.impre = function () { var id = UI.impPend; (BT.dev ? conectar(BT.dev) : escolher()).then(function () { UI.impPend = null; var o = id && ST.orders.find(function (x) { return x.id === id; }); if (o) imprimir(o); else render(); }).catch(function (e) { if (e && e.name !== 'NotFoundError') toast((e && e.message) || 'Não deu para conectar'); }); };
   ACT.impdes = function () { try { BT.dev && BT.dev.gatt && BT.dev.gatt.disconnect(); } catch (e) {} BT.dev = null; BT.ch = null; var c = C(store()); c.btNome = ''; c.con = false; save(); };
@@ -139,7 +139,7 @@
   ACT.impagora = function () { var o = ST.orders.find(function (x) { return x.id === UI.impPend; }); UI.impPend = null; if (o) imprimir(o); };
 
   /* imprime sozinho ao aceitar */
-  advance = (function (_a) { return function (o) { var b = o.etapa, s = store(o.storeId), R = recOf(s); var _ac = R.comanda.auto; R.comanda.auto = false; try { _a(o); } finally { R.comanda.auto = _ac; } if (b === 1 && o.etapa === 2 && R.comanda.on && R.comanda.auto && !o.impresso) imprimir(o, true); }; })(advance);
+  advance = (function (_a) { return function (o) { var b = o.etapa, s = store(o.storeId), R = recOf(s); var _ac = R.comanda.auto; R.comanda.auto = false; try { _a(o); } finally { R.comanda.auto = _ac; } if (b === 1 && o.etapa === 2 && R.comanda.on && R.comanda.auto && !o.impresso && (typeof essOn !== 'function' || essOn(s))) imprimir(o, true); }; })(advance);
 
   /* configuração em Recursos › Comanda impressa */
   function corpo(s) {

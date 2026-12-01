@@ -43,15 +43,16 @@ const FEATS: [string, string, string, string?][] = [
   ["moto", "App do entregador", "O motoboy vê as entregas, abre o mapa, liga pro cliente e marca como entregue."],
   ];
 const PLANS = [
-  { n: "Grátis", p: "R$ 0", s: "para sempre", d: ["Até 15 produtos", "Pedidos ilimitados", "Pix direto na sua conta", "Todos os modelos de loja", "App do entregador (modelo padrão)"] },
-  { n: "Essencial", p: "R$ 39", s: "/mês", d: ["Produtos ilimitados", "App do entregador com a cara da loja", "Caixa, relatórios e estoque", "Pedido na mesa com QR Code", "Cupons, fidelidade e avaliações"], top: true },
+  { n: "Teste grátis", p: "R$ 0", s: "por 18 dias", d: ["Cardápio ou vitrine completa", "Pedidos e Pix direto na sua conta", "Todos os modelos de loja", "Até 15 produtos", "Sem cartão de crédito"] },
+  { n: "Essencial", p: "R$ 39", s: "/mês", d: ["Produtos ilimitados", "Pedido na mesa com QR Code", "Mensagens prontas no WhatsApp", "Cupons, fidelidade e desconto no Pix", "Comanda impressa, relatórios e caixa", "App do entregador com 11 modelos"], top: true },
 ];
 const FAQ = [
+  ["Como funciona o teste grátis?", "Você usa a MINHAVIT por 18 dias sem pagar nada e sem cartão. Depois, assina o Essencial por R$ 39/mês no Pix para a loja continuar no ar. Se não assinar, a loja sai do ar, mas nada é apagado."],
   ["Preciso de CNPJ?", "Não. Dá para vender com CPF e receber no Pix da sua chave."],
   ["Vocês cobram por pedido?", "No Pix na sua chave, dinheiro e cartão na entrega: não. Com o Mercado Pago automático, só a taxa dele e R$ 0,49 por pedido online acima de R$ 20."],
   ["Serve para loja de roupas ou só para comida?", "Para os dois. São 566 modelos: cardápios de delivery e lojas de produtos (moda, beleza, semijoias, pet, tech, casa e mais)."],
   ["Posso trocar o modelo depois?", "Sim, quando quiser. Seus produtos e pedidos continuam iguais."],
-  ["Como funciona o app do entregador?", "Em qualquer plano, até no Grátis, você cria um link secreto e manda para o motoboy. Ele abre no celular, sem instalar nada, vê as entregas, abre o mapa e marca como entregue. No Essencial você escolhe entre vários modelos de tela."],
+  ["Como funciona o app do entregador?", "Em qualquer plano, até no teste grátis, você cria um link secreto e manda para o motoboy. Ele abre no celular, sem instalar nada, vê as entregas, abre o mapa e marca como entregue. No Essencial você escolhe entre vários modelos de tela."],
   ["O cliente precisa baixar aplicativo?", "Não. Ele abre o link no celular, escolhe e paga. Funciona em qualquer celular."],
 ];
 
@@ -81,7 +82,7 @@ export default function Home() {
             <h1>Venda pelo seu link. <em>Receba o Pix inteiro.</em></h1>
             <p>Sua loja pronta em 2 minutos, com cara de aplicativo grande. O cliente monta o pedido, paga no Pix e você recebe tudo organizado no celular. Sem comissão por venda.</p>
             <div className="lxCtas">
-              <Link className="lxBtn" href="/entrar?criar=1">Criar minha loja grátis <I n="arrow" s={18} /></Link>
+              <Link className="lxBtn" href="/entrar?criar=1">Testar 18 dias grátis <I n="arrow" s={18} /></Link>
               <a className="lxBtn2" href="#exemplos">Ver lojas prontas</a>
             </div>
             <ul className="lxTrust">
@@ -172,7 +173,7 @@ export default function Home() {
                 <b>{p.n}</b>
                 <div className="lxPrice">{p.p}<small>{p.s}</small></div>
                 <ul>{p.d.map((x) => <li key={x}><I n="check" s={16} />{x}</li>)}</ul>
-                <Link href="/entrar?criar=1" className={p.top ? "lxBtn" : "lxBtn2 lt"}>{p.n === "Grátis" ? "Começar grátis" : "Escolher " + p.n}</Link>
+                <Link href="/entrar?criar=1" className={p.top ? "lxBtn" : "lxBtn2 lt"}>{p.n === "Teste grátis" ? "Testar 18 dias grátis" : "Escolher " + p.n}</Link>
               </div>
             ))}
           </div>
@@ -191,8 +192,8 @@ export default function Home() {
       <section className="lxIn">
         <div className="lxCta">
           <h2>Sua loja no ar ainda hoje</h2>
-          <p>Comece grátis. Sem cartão, sem contrato.</p>
-          <Link className="lxBtn wh" href="/entrar?criar=1">Criar minha loja grátis <I n="arrow" s={18} /></Link>
+          <p>18 dias grátis. Sem cartão, sem contrato.</p>
+          <Link className="lxBtn wh" href="/entrar?criar=1">Testar 18 dias grátis <I n="arrow" s={18} /></Link>
         </div>
       </section>
       <footer className="lxFoot"><span className="lxBrand sm"><Logo s={22} />MINHAVIT</span><span>Feito na Bahia · © {new Date().getFullYear()}</span></footer>

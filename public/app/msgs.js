@@ -29,7 +29,7 @@ function msgUrl(o, txt) { var n = waNum(o.cliente && o.cliente.tel); if (!n) ret
 (function () {
   /* janela ao mudar o status */
   function ask(o) {
-    var s = store(o.storeId); if (!msgCfg(s).on || !o.cliente || !String(o.cliente.tel || '').replace(/\D/g, '')) return;
+    var s = store(o.storeId); if (!msgCfg(s).on || (typeof essOn === 'function' && !essOn(s)) || !o.cliente || !String(o.cliente.tel || '').replace(/\D/g, '')) return;
     UI.msgAsk = { id: o.id, k: msgKey(o) };
   }
   var _adv = ACT.adv;

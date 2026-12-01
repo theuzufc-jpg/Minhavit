@@ -5,7 +5,8 @@ import { THEMES } from "@/lib/themes";
 import NICHES from "@/lib/niches.json";
 
 export const cfgId = (dbId: number) => "s" + dbId;
-const PLAN_NAME: Record<string, string> = { gratis: "Grátis", essencial: "Essencial", profissional: "Essencial" };
+import { planState } from "./plano";
+const PLAN_NAME: Record<string, string> = { gratis: "Teste grátis", essencial: "Essencial", profissional: "Essencial" };
 export const PLAN_KEY: Record<string, string> = { "Grátis": "gratis", Essencial: "essencial", Profissional: "profissional" };
 
 /** Loja antiga (sem config) → formato do app. */
@@ -40,9 +41,9 @@ export function configFromColumns(row: any, products: any[]): any {
 /** Aplica o que só o servidor decide (plano, Mercado Pago, id) por cima do que o lojista salvou. */
 export function withServerFields(cfg: any, row: any) {
   const c = { ...cfg, id: cfgId(row.id), slug: row.slug };
-  c.plano = PLAN_NAME[row.plan] ?? "Grátis";
-  const paidUntil = row.plan_paid_until ? new Date(row.plan_paid_until).getTime() : 0;
-  c.assin = { ...(cfg.assin || {}), status: row.plan === "gratis" ? "ok" : paidUntil > Date.now() ? "ok" : paidUntil + 3 * 864e5 > Date.now() ? "atrasado" : "suspenso", venc: paidUntil || Date.now(), metodo: "pix", periodo: cfg.assin?.periodo || "mensal", hist: cfg.assin?.hist || [] };
+  const P = planState({ ...row, config: cfg });
+  c.plano = P.st === "pago" || P.st === "atrasado" ? "Essencial" : "Teste grátis";
+  c.assin = { ...(cfg.assin || {}), status: P.st === "pago" ? "ok" : P.st, venc: P.venc || P.testeFim, testeFim: P.testeFim, metodo: "pix", periodo: cfg.assin?.periodo || "mensal", hist: cfg.assin?.hist || [] };
   const R = { ...(cfg.receb || { modo: "chave", auto: {}, chave: { tipo: "Celular", v: "", nome: "" } }) };
   R.mpOk = !!row.mp_access_token_enc && mpConfigured();
   if (R.modo === "mp" && !R.mpOk) R.modo = "chave";
@@ -58,6 +59,12 @@ export function publicConfig(cfg: any) {
   const c = JSON.parse(JSON.stringify(cfg));
   if (c.rec?.cupons?.list) c.rec.cupons.list = c.rec.cupons.list.filter((x: any) => x.on && x.pub).map((x: any) => ({ ...x, usos: 0 }));
   if (c.rec?.fid) c.rec.fid.resg = {};
+  if (c.plano !== "Essencial") { /* no teste grátis, recursos do Essencial não aparecem para o cliente */
+    if (c.rec?.cupons) c.rec.cupons.list = [];
+    if (c.rec?.fid) c.rec.fid.on = false;
+    if (c.rec?.mesa) c.rec.mesa.on = false;
+    if (c.lp) { c.lp.pixOff = 0; delete c.lp.promo; }
+  }
   if (c.receb) c.receb = { modo: c.receb.modo, mpOk: c.receb.mpOk, auto: {}, chave: c.receb.modo === "chave" ? c.receb.chave : { tipo: "", v: "", nome: c.receb.chave?.nome || c.nome } };
   delete c.assin; delete c.drv; delete c.pushSubs;
   return c;

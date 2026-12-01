@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { lojaAtiva } from "@/lib/app/plano";
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { adminDb } from "@/lib/admin";
@@ -33,6 +34,7 @@ export async function POST(req: Request) {
     const db = adminDb();
     const { data: row } = await db.from("stores").select("*").eq("slug", String(b.slug ?? "")).maybeSingle();
     if (!row?.config) return fail("Loja não encontrada", 404);
+    if (!lojaAtiva(row)) return fail("Esta loja não está recebendo pedidos no momento.", 403);
     const cfg = withServerFields(row.config, row);
     const mpOk = cfg.receb.modo === "mp" && cfg.receb.mpOk && mpConfigured();
     const ck = { ...(b.ck ?? {}) }; delete ck.kmRua; // a distância pelas ruas só o servidor calcula

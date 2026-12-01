@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { lojaAtiva } from "@/lib/app/plano";
 import { adminDb } from "@/lib/admin";
 import { drvTheme, findDriver, planoPago } from "@/lib/entregador";
 
@@ -17,6 +18,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const me = row ? findDriver(row, k) : null;
   if (!row || !me) return aviso("Link inválido", "Esse link do entregador não funciona mais. Peça o link novo para a loja.");
   const cfg = row.config || {};
+  if (!lojaAtiva(row)) return aviso("App pausado", "A loja está com o plano vencido. O app volta a funcionar quando a loja assinar o Essencial.");
   const t = drvTheme(planoPago(row) ? cfg : { ...cfg, drvTheme: "padrao" });
   const nome = cfg.nome || row.name || "Loja";
   const logo = typeof cfg.logo?.img === "string" && /^https?:/.test(cfg.logo.img) ? cfg.logo.img : "";

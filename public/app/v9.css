@@ -419,3 +419,36 @@ textarea.inp{min-height:76px;resize:vertical;line-height:1.45;padding-top:10px}
 .pzfr{display:flex;gap:10px;align-items:center}.pzfr .go{flex:1;margin:0}
 .pzq{flex:none}
 .pixoffb{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#E9F8EF;color:#146C3A;font-size:14px;font-weight:700}
+/* categorias de modelos: rolam para o lado */
+.chips.tcats{display:flex;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;scroll-snap-type:x proximity;margin:0 -18px;padding:2px 18px 12px!important;max-width:none;mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 28px),transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 28px),transparent 100%)}
+.chips.tcats .chip{flex:none;scroll-snap-align:start;white-space:nowrap}
+/* teste grátis e Essencial */
+.tsban{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:16px;background:#EEF2FF;border:1px solid #C9D3FB;margin-bottom:12px}
+.tsban>span{display:flex;align-items:center;gap:10px;color:#1D3FE0;min-width:0}.tsban>span>span{display:flex;flex-direction:column;color:var(--ink,#0B1020)}
+.tsban b{font-size:14.5px}.tsban small{font-size:12.5px;color:var(--mut,#5B6478)}
+.tsban.warn{background:#FFF6DA;border-color:#F4D58A}.tsban.warn>span{color:#8A5200}
+.tshead.bad{border:2px solid #F0A2A2}
+.tsbar{height:8px;border-radius:99px;background:#E8ECF5;overflow:hidden;margin-top:12px}.tsbar i{display:block;height:100%;background:var(--b,#1D3FE0);border-radius:99px}
+.tscard{display:flex;flex-direction:column;gap:12px}
+.tstab{border:1px solid var(--line,#E3E7EF);border-radius:14px;overflow:hidden}
+.tsth,.tstr{display:grid;grid-template-columns:1fr 74px 84px;align-items:center;gap:6px;padding:10px 12px}
+.tsth{background:#F7F8FB;font-size:13.5px}.tsth b{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.15}.tsth small{font-size:11px;font-weight:600;color:var(--mut,#5B6478);margin-top:2px}
+.tsth b.pro{color:#1D3FE0}
+.tstr{border-top:1px solid var(--line,#E3E7EF);font-size:14px}.tstr>span:first-child{line-height:1.3}
+.tstr>span:not(:first-child){display:flex;justify-content:center}
+.tsy{color:#16A34A}.tsn{color:#9AA3B5}.tst{font-size:12.5px;font-weight:700;text-align:center}
+.tstr>span:last-child{background:#F5F7FF;margin:-10px -12px -10px 0;padding:10px 0;align-self:stretch;align-items:center}
+.tsan{margin:0;font-size:13.5px;color:var(--mut,#5B6478);text-align:center}
+.essb{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:3px 8px;border-radius:99px;border:0;background:#FFF2D6;color:#8A5200;font:inherit;font-size:11.5px;font-weight:800;vertical-align:middle;cursor:pointer}
+.essc{position:relative}.essc .sw:not(.on){opacity:.55}
+.essdot{position:absolute;top:2px;right:calc(50% - 20px);width:16px;height:16px;border-radius:50%;background:#FFF2D6;color:#8A5200;display:flex;align-items:center;justify-content:center;font-style:normal}
+.bnav button,.bnav a{position:relative}
+.esssh{text-align:left;gap:10px}
+.esslk{width:56px;height:56px;border-radius:18px;background:#FFF2D6;color:#8A5200;display:flex;align-items:center;justify-content:center}
+.esslk.bad{background:#FDECEA;color:#B42318}
+.essul{list-style:none;margin:4px 0;padding:12px 14px;border-radius:14px;background:#F5F7FF;display:flex;flex-direction:column;gap:7px;font-size:14px}
+.essul li{display:flex;gap:8px;align-items:flex-start}.essul svg{color:#16A34A;flex:none;margin-top:2px}
+.tsexp{padding-top:20px}.tsexpc{display:flex;flex-direction:column;gap:8px;border:2px solid #F0A2A2}.tsexpc h1{font-size:24px;margin:4px 0 0}.tsexpc p{margin:0;line-height:1.5}
+.essc>.ebody,.essc .ebody,.essc .cpnew,.essc .msgvars,.essc textarea{display:none!important}
+.essc .sw{opacity:.4;pointer-events:auto}
+.essnote{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px dashed #E5B567;background:#FFF9EE;color:#8A5200;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}

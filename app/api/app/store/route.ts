@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { essencial } from "@/lib/app/plano";
 import { NextResponse } from "next/server";
 import { lojaCookie } from "@/lib/curStore";
 import { adminDb } from "@/lib/admin";
@@ -37,7 +38,7 @@ export async function POST(req: Request) {
     const c = clean(config);
     if (String(c.nome || "").trim().length < 2) throw new HttpError(400, "Digite o nome da loja.");
     const slug = await freeSlug(db, c.slug || c.nome);
-    c.slug = slug; c.plano = "Grátis"; c.receb = { ...(c.receb || {}), mpOk: false };
+    c.slug = slug; c.plano = "Teste grátis"; c.criadoEm = Date.now(); c.receb = { ...(c.receb || {}), mpOk: false };
     const { data: row, error } = await db.from("stores").insert({ owner_id: user.id, slug, config: c, ...columnsFromConfig(c) }).select("*").single();
     if (error) throw error;
     const res = NextResponse.json({ store: withServerFields(c, row) });
@@ -58,10 +59,11 @@ export async function PUT(req: Request) {
     c.receb = { ...(c.receb || {}), mpOk: !!row.mp_access_token_enc };
     c.drv = row.config?.drv ?? undefined; // o link do entregador só o servidor cria
     c.pushSubs = row.config?.pushSubs ?? undefined; // aparelhos com aviso ligado
-    // limite de produtos do plano grátis
-    if (row.plan === "gratis" || !row.plan_paid_until || new Date(row.plan_paid_until).getTime() + 3 * 864e5 < Date.now()) {
+    c.criadoEm = row.config?.criadoEm ?? c.criadoEm; // quem decide o início do teste é o servidor
+    // limite de produtos no teste grátis
+    if (!essencial(row)) {
       const n = (c.prods || []).length, before = (row.config?.prods || []).length;
-      if (n > 15 && n > before) throw new HttpError(400, "O plano Grátis permite até 15 produtos. Mude de plano em Menu › Meu plano.");
+      if (n > 15 && n > before) throw new HttpError(400, "No teste grátis dá para cadastrar até 15 produtos. Assine o Essencial em Menu › Meu plano para liberar produtos ilimitados.");
     }
     const { data, error } = await db.from("stores").update({ config: c, ...columnsFromConfig(c), ...patch }).eq("id", row.id).select("*").single();
     if (error) throw error;

@@ -139,7 +139,8 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
   } else return fail("Escolha como quer receber.");
   if (food && !isOpenCfg(s) && !ck.agendar) return fail("A loja está fechada. Escolha um horário para agendar.");
 
-  const cp = findCoupon(s, ck.cupom); let desc = 0;
+  const ess = s.plano === "Essencial"; /* cupom e desconto no Pix são do plano Essencial */
+  const cp = ess ? findCoupon(s, ck.cupom) : null; let desc = 0;
   if (cp && sub >= (cp.min || 0)) {
     if (cp.tipo === "pct") desc = Math.round(sub * cp.v / 100);
     else if (cp.tipo === "valor") desc = Math.min(cp.v, sub);
@@ -147,7 +148,7 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
   }
   const pag = String(ck.pag || "");
   /* desconto no Pix (configurado pela loja) */
-  const pixOff = Math.max(0, Math.min(30, Math.floor(Number(s.lp?.pixOff) || 0)));
+  const pixOff = ess ? Math.max(0, Math.min(30, Math.floor(Number(s.lp?.pixOff) || 0))) : 0;
   const pixDesc = pixOff && (pag === "pix" || pag === "pixmanual" || pag === "pixzap") ? Math.round((sub - desc) * pixOff / 100) : 0;
   desc += pixDesc;
   const total = Math.max(0, sub + fr - desc);
