@@ -133,11 +133,39 @@ function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function
     if (!o || !o.drv || o.cancelado || o.etapa >= 4 || !o.entrega || o.entrega.tipo !== 'local') return h;
     var ET = { aceito: 'está indo buscar o seu pedido', loja: 'está pegando o seu pedido na loja', rota: 'está a caminho com o seu pedido', cliente: 'chegou! Vá até a porta', ausente: 'não conseguiu entregar. A loja vai falar com você' };
     var nm = String(o.drv.nome || 'O entregador').split(' ')[0], P = o.drvPos, map = '';
-    if (P && Date.now() - P.t < 10 * 60000) { var d = .007; map = '<div class="trkmap"><iframe loading="lazy" title="Entregador no mapa" src="https://www.openstreetmap.org/export/embed.html?bbox=' + (P.lng - d) + ',' + (P.lat - d * .7) + ',' + (P.lng + d) + ',' + (P.lat + d * .7) + '&layer=mapnik&marker=' + P.lat + ',' + P.lng + '"></iframe><span>' + ic('moto', 14) + ' ' + esc(nm) + ' · atualizado ' + ago(P.t) + '</span></div>'; }
+    var vivo = window.MV_MBX && window.MVMap && (o.entrega.lat != null || (P && Date.now() - P.t < 10 * 60000));
+    if (vivo) map = '<div class="trkmap2"><div id="trkslot"></div><div class="trketa" id="trketa">' + (P && Date.now() - P.t < 10 * 60000 ? ic('moto', 15) + ' ' + esc(nm) + ' · ao vivo' : 'Esperando o GPS do entregador…') + '</div></div>';
+    else if (P && Date.now() - P.t < 10 * 60000) { var d = .007; map = '<div class="trkmap"><iframe loading="lazy" title="Entregador no mapa" src="https://www.openstreetmap.org/export/embed.html?bbox=' + (P.lng - d) + ',' + (P.lat - d * .7) + ',' + (P.lng + d) + ',' + (P.lat + d * .7) + '&layer=mapnik&marker=' + P.lat + ',' + P.lng + '"></iframe><span>' + ic('moto', 14) + ' ' + esc(nm) + ' · atualizado ' + ago(P.t) + '</span></div>'; }
     var box = '<div class="bx trk"><div class="trkh"><span class="trka">' + ic('moto', 22) + '</span><div><b>' + esc(nm) + ' ' + esc(ET[o.drvEt] || 'vai fazer a sua entrega') + '</b>' + (o.etapa === 3 && o.codigo ? '<small>Código de entrega: <b>' + esc(o.codigo) + '</b> · fale só ao receber</small>' : '') + '</div></div>' + map + '</div>';
     var i = h.indexOf('<div class="bx">'); return i >= 0 ? h.slice(0, i) + box + h.slice(i) : h + box;
   };
   VIEWS.pedido = function () { return renderPedido(); };
+  /* mapa ao vivo: fica vivo entre as atualizações (não recarrega a cada 5 s) */
+  var T = { node: null, M: null, last: null, t: 0, chave: '', busy: 0 };
+  var _r = render;
+  render = function () {
+    _r.apply(this, arguments);
+    var slot = document.getElementById('trkslot'); if (!slot) return;
+    var o = ST.orders.find(function (x) { return x.id === UI.orderId; }); if (!o) return;
+    if (!T.node) { T.node = document.createElement('div'); T.node.className = 'trkgl'; }
+    if (T.node.parentNode !== slot) { slot.appendChild(T.node); if (T.M) T.M.resize(); }
+    var s = store(o.storeId), L = s.geo && s.geo.lat != null ? s.geo : null, E = o.entrega || {}, cli = E.lat != null ? { lat: E.lat, lng: E.lng } : null;
+    var P = o.drvPos && Date.now() - o.drvPos.t < 10 * 60000 ? o.drvPos : null;
+    function upd() {
+      var M = T.M; M.set('loja', L, 'Loja'); M.set('cli', cli, 'Você'); M.set('moto', P);
+      var antes = o.drvEt === 'aceito' || o.drvEt === 'loja', pts = antes ? [P || L, L, cli] : [P || L, cli];
+      pts = pts.filter(function (p, i, a) { return p && p.lat != null && (i === 0 || a[i - 1] !== p); });
+      var chave = (o.drvEt || '') + o.id, longe = P && T.last && MVMap.dist(P, T.last) > 120;
+      if (pts.length >= 2 && !T.busy && (chave !== T.chave || longe || Date.now() - T.t > 60000)) {
+        var nova = chave !== T.chave; T.chave = chave; T.last = P; T.t = Date.now(); T.busy = 1;
+        MVMap.rota(window.MV_MBX, pts).then(function (r) { T.busy = 0; M.linha(r.geo); var e = document.getElementById('trketa'); if (e) e.innerHTML = ic('moto', 15) + ' <b>' + (antes ? 'Chega em ~' : 'Chegando em ~') + Math.max(1, Math.round(r.min + (antes ? 5 : 0))) + ' min</b> · ' + (r.km < 1 ? Math.round(r.km * 1000) + ' m' : r.km.toFixed(1).replace('.', ',') + ' km') + (P ? ' · ao vivo' : ''); if (nova) M.ver(pts.concat([cli]), { top: 40, bottom: 40, left: 40, right: 40 }); })
+          .catch(function () { T.busy = 0; if (nova) M.ver(pts, { top: 40, bottom: 40, left: 40, right: 40 }); });
+      } else if (!T.ver) { T.ver = 1; M.ver([P, L, cli], { top: 40, bottom: 40, left: 40, right: 40 }); }
+    }
+    if (T.M) { upd(); return; }
+    if (T.loading) return; T.loading = 1;
+    MVMap.create(T.node, { token: window.MV_MBX, center: P || cli || L, zoom: 14, coop: true }).then(function (M) { T.M = M; upd(); }).catch(function () { T.loading = 0; });
+  };
 })();
 
 /* painel instalável (Chrome mostra "Instalar app") */

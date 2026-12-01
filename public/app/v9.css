@@ -366,3 +366,7 @@ textarea.inp{min-height:76px;resize:vertical;line-height:1.45;padding-top:10px}
 .telhint{background:none!important;padding:0!important;text-transform:none!important;letter-spacing:0!important}
 .telhint.bad{background:#FFF1F0!important;padding:7px 10px!important;border-radius:10px;color:#B42318!important}
 .telhint.ok{background:#ECFDF3!important;padding:5px 10px!important;border-radius:10px;color:#067647!important;display:inline-block}
+.trkmap2{position:relative;margin-top:10px;border-radius:18px;overflow:hidden;border:1px solid var(--ln)}
+#trkslot,.trkgl{height:280px;width:100%}
+.trketa{position:absolute;left:10px;top:10px;right:10px;width:max-content;max-width:calc(100% - 20px);background:rgba(11,16,32,.88);color:#fff;font-size:13px;font-weight:600;padding:8px 12px;border-radius:999px;display:flex;align-items:center;gap:6px;z-index:2}
+.trketa b{font-weight:800}

@@ -106,7 +106,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     if (!isFinite(lat) || !isFinite(lng)) throw new HttpError(400, "Localização inválida.");
     const since = new Date(Date.now() - 2 * 864e5).toISOString();
     const { data } = await db.from("orders").select("id, doc, updated_at").eq("store_id", row.id).eq("fulfillment", "entrega").in("status", ["novo", "preparando", "saiu"]).gte("created_at", since).limit(50);
-    const pos = { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, t: Date.now() };
+    const hd = Number(b.h); const pos: any = { lat: Math.round(lat * 1e5) / 1e5, lng: Math.round(lng * 1e5) / 1e5, t: Date.now() }; if (b.h != null && isFinite(hd)) pos.h = Math.round(hd);
     let n = 0;
     for (const o of data ?? []) {
       if (o.doc?.drv?.id !== me.id || o.doc.etapa >= 4 || o.doc.cancelado) continue;

@@ -34,7 +34,13 @@
   function gmaps(o) { return 'https://www.google.com/maps/dir/?api=1&destination=' + dest(o) + '&travelmode=driving'; }
   function waze(o) { return o.lat != null ? 'https://waze.com/ul?navigate=yes&ll=' + o.lat + ',' + o.lng : 'https://waze.com/ul?navigate=yes&q=' + dest(o); }
   function lojaNav() { var g = st.data && st.data.loja.geo; return g ? 'https://www.google.com/maps/dir/?api=1&destination=' + g.lat + ',' + g.lng : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((st.data && st.data.loja.end) || B.nome); }
-  function osm(p, lbl) { if (!p || p.lat == null) return ''; var d = .006; return '<div class="map"><iframe loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=' + (p.lng - d) + ',' + (p.lat - d * .7) + ',' + (p.lng + d) + ',' + (p.lat + d * .7) + '&layer=mapnik&marker=' + p.lat + ',' + p.lng + '" title="Mapa"></iframe><span>' + esc(lbl) + '</span></div>'; }
+  function osm(p, lbl, o) {
+    if (B.mbx && window.MVMap && p && p.lat != null) {
+      var L = st.data && st.data.loja.geo, pts = lbl === 'Loja' ? [{ k: 'loja', lat: p.lat, lng: p.lng }] : [L ? { k: 'loja', lat: L.lat, lng: L.lng } : null, { k: 'cli', lat: p.lat, lng: p.lng }];
+      if (st.pos) pts.push({ k: 'moto', lat: st.pos.lat, lng: st.pos.lng });
+      return '<button class="smap" data-a="mapa" data-id="' + (o ? o.id : '') + '"><img loading="lazy" alt="Mapa" src="' + esc(MVMap.estatica(B.mbx, pts, 600, 260)) + '"><span>' + ic('nav', 16) + ' Abrir mapa com a rota</span></button>';
+    }
+    if (!p || p.lat == null) return ''; if (!p || p.lat == null) return ''; var d = .006; return '<div class="map"><iframe loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=' + (p.lng - d) + ',' + (p.lat - d * .7) + ',' + (p.lng + d) + ',' + (p.lat + d * .7) + '&layer=mapnik&marker=' + p.lat + ',' + p.lng + '" title="Mapa"></iframe><span>' + esc(lbl) + '</span></div>'; }
 
   /* ordem da rota: o mais perto primeiro, a partir de onde estou */
   function rota(list) {
@@ -56,9 +62,9 @@
     var steps = '<div class="steps">' + STL.map(function (x, i) { return '<span class="' + (i < s ? 'd' : i === s ? 'c' : '') + '"></span>'; }).join('') + '</div><div class="stl">' + STL.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>';
     var head = '<div class="h"><h2>' + (toLoja ? 'Retire na loja' : o.et === 'ausente' ? 'Entrega não concluída' : 'Leve até o cliente') + '</h2><span class="tag">#' + esc(o.num) + '</span></div>';
     var place = toLoja
-      ? '<div class="addr">' + ic('store') + '<span><b>' + esc(st.data.loja.nome) + '</b><small>' + esc(st.data.loja.end || 'Endereço da loja') + '</small></span></div>' + osm(st.data.loja.geo, 'Loja')
+      ? '<div class="addr">' + ic('store') + '<span><b>' + esc(st.data.loja.nome) + '</b><small>' + esc(st.data.loja.end || 'Endereço da loja') + '</small></span></div>' + osm(st.data.loja.geo, 'Loja', o)
       : '<div class="who"><span class="av">' + esc(String(o.nome || '?').charAt(0).toUpperCase()) + '</span><div><b>' + esc(o.nome || 'Cliente') + '</b><small>' + (kmOf(o) != null ? kmT(kmOf(o)) + ' da loja · ' : '') + 'pedido ' + ago(o.criado) + '</small></div></div>' +
-        '<div class="addr">' + ic('pin') + '<span><b>' + esc(o.end || 'Endereço no mapa') + '</b>' + (o.bairro ? '<small>' + esc(o.bairro) + '</small>' : '') + (o.ref ? '<small>Ref.: ' + esc(o.ref) + '</small>' : '') + (o.lat != null ? '<small class="gps">Ponto exato marcado pelo cliente</small>' : '') + '</span></div>' + osm(o.lat != null ? o : null, 'Cliente');
+        '<div class="addr">' + ic('pin') + '<span><b>' + esc(o.end || 'Endereço no mapa') + '</b>' + (o.bairro ? '<small>' + esc(o.bairro) + '</small>' : '') + (o.ref ? '<small>Ref.: ' + esc(o.ref) + '</small>' : '') + (o.lat != null ? '<small class="gps">Ponto exato marcado pelo cliente</small>' : '') + '</span></div>' + osm(o.lat != null ? o : null, 'Cliente', o);
     var acts = '<div class="acts">' + (toLoja ? '<a href="' + lojaNav() + '" target="_blank" rel="noopener">' + ic('nav') + 'Ir à loja</a>' + (st.data.loja.wa ? '<a href="https://wa.me/' + fone(st.data.loja.wa) + '" target="_blank" rel="noopener">' + ic('wa') + 'Loja</a>' : '<span></span>') + '<span></span><span></span>'
       : '<a href="' + gmaps(o) + '" target="_blank" rel="noopener">' + ic('nav') + 'Maps</a><a href="' + waze(o) + '" target="_blank" rel="noopener">' + ic('route') + 'Waze</a>' + (f ? '<a href="tel:+' + f + '">' + ic('phone') + 'Ligar</a><a href="https://wa.me/' + f + '?text=' + encodeURIComponent('Olá, ' + String(o.nome || '').split(' ')[0] + '! Sou ' + B.me + ', entregador da ' + B.nome + '. ' + (s >= 3 ? 'Cheguei com o seu pedido #' + o.num + '.' : 'Estou a caminho com o seu pedido #' + o.num + '.')) + '" target="_blank" rel="noopener">' + ic('wa') + 'Mensagem</a>' : '<span></span><span></span>')) + '</div>';
     var pay = o.pago ? '<div class="pay pg">' + ic('check') + '<span>Já está pago</span><big>' + brl(o.total) + '</big></div>'
@@ -67,14 +73,23 @@
     var btn = { aceito: ['loja', 'store', 'Cheguei na loja', ''], loja: ['peguei', 'bag', 'Peguei o pedido', ''], rota: ['cliente', 'pin', 'Cheguei no cliente', ''], cliente: ['fim', 'check', 'Finalizar entrega', 'ok'], ausente: ['denovo', 'ref', 'Tentar entregar de novo', ''] }[o.et] || ['loja', 'store', 'Cheguei na loja', ''];
     var aus = o.et === 'ausente' ? '<div class="pay co">' + ic('alert') + '<span>' + esc((o.ausente && o.ausente.motivo) || 'Cliente ausente') + '<small>A loja foi avisada. Combine com ela se volta ou tenta de novo.</small></span></div>' : '';
     var extra = s < 2 ? '<button class="lnk" data-a="soltar" data-id="' + o.id + '">Não vou conseguir levar</button>' : (o.et === 'rota' || o.et === 'cliente') ? '<button class="lnk bad" data-a="ausenteq" data-id="' + o.id + '">Não consegui entregar</button>' : '';
-    return '<section class="card">' + head + steps + aus + place + acts + (toLoja ? '' : pay) + its + (toLoja ? pay : '') + '<button class="big ' + btn[3] + '" data-a="' + btn[0] + '" data-id="' + o.id + '">' + ic(btn[1], 22) + btn[2] + '</button>' + extra + '</section>';
+    var mbtn = B.mbx ? '<button class="mbig" data-a="mapa" data-id="' + o.id + '">' + ic('nav', 20) + (toLoja ? 'Ver rota até a loja' : 'Ver rota até o cliente') + '</button>' : '';
+    return '<section class="card">' + head + steps + aus + place + mbtn + acts + (toLoja ? '' : pay) + its + (toLoja ? pay : '') + '<button class="big ' + btn[3] + '" data-a="' + btn[0] + '" data-id="' + o.id + '">' + ic(btn[1], 22) + btn[2] + '</button>' + extra + '</section>';
   }
   function routeCard(list) {
     if (list.length < 2) return '';
     var r = rota(list), cur = current(), fr = fullRoute(list);
     return '<section class="card rota"><div class="h"><h3>Sua rota · ' + r.length + ' entregas</h3>' + (fr ? '<a class="tag" href="' + fr + '" target="_blank" rel="noopener">Abrir rota</a>' : '') + '</div>' + r.map(function (o, i) { return '<button class="ri' + (cur && cur.id === o.id ? ' cur' : '') + '" data-a="sel" data-id="' + o.id + '"><span class="n">' + (i + 1) + '</span><div><b>' + esc(o.bairro || o.end || o.nome) + '</b><small>#' + esc(o.num) + ' · ' + STL[STEP[o.et] || 0] + (o.pago ? '' : ' · cobrar ' + brl(o.total)) + '</small></div></button>'; }).join('') + '</section>';
   }
-  function livreRow(o) { var k = kmOf(o); return '<div class="lv card"><span class="g">' + brl(o.ganho) + '</span><div><b>' + esc(o.bairro || 'Entrega') + (k != null ? ' · ' + kmT(k) : '') + '</b><small>#' + esc(o.num) + ' · ' + o.itens.reduce(function (a, i) { return a + i.q; }, 0) + ' itens · ' + (o.etapa >= 3 ? 'pronto' : 'em preparo') + ' · ' + ago(o.criado) + (o.pago ? '' : ' · cobrar ' + brl(o.total)) + '</small></div><button class="ac" data-a="aceitar" data-id="' + o.id + '">Levar</button></div>'; }
+  function livreRow(o) {
+    var k = kmOf(o), n = o.itens.reduce(function (a, i) { return a + i.q; }, 0), L = st.data && st.data.loja.geo;
+    var img = B.mbx && window.MVMap && o.lat != null ? '<img class="lvmap" loading="lazy" alt="" src="' + esc(MVMap.estatica(B.mbx, [L ? { k: 'loja', lat: L.lat, lng: L.lng } : null, { k: 'cli', lat: o.lat, lng: o.lng }], 600, 220)) + '">' : '';
+    return '<div class="lv2 card">' + img + '<div class="lvt"><div><b>' + esc(o.bairro || 'Entrega') + '</b><small>' + esc(String(o.end || '').split(' · ')[0] || 'Endereço no pedido') + '</small></div><span class="g">' + brl(o.ganho) + '<small>você ganha</small></span></div>' +
+      '<div class="lvc"><span>' + ic('route', 15) + (k != null ? kmT(k) + ' da loja' : 'distância no mapa') + '</span><span>' + ic('bag', 15) + n + ' ite' + (n === 1 ? 'm' : 'ns') + '</span><span>' + ic('clock', 15) + (o.etapa >= 3 ? 'pronto' : 'em preparo') + '</span></div>' +
+      '<div class="lvp ' + (o.pago ? 'pg' : 'co') + '">' + (o.pago ? ic('check', 16) + 'Já pago' : ic('cash', 16) + 'Cobrar ' + brl(o.total) + ' · ' + esc(FORMA[o.forma] || 'na entrega')) + '<small>#' + esc(o.num) + ' · ' + ago(o.criado) + '</small></div>' +
+      '<button class="ac2" data-a="aceitar" data-id="' + o.id + '">' + ic('moto', 20) + 'Levar esta entrega</button></div>';
+  }
+  function livreRowOld(o) { var k = kmOf(o); return '<div class="lv card"><span class="g">' + brl(o.ganho) + '</span><div><b>' + esc(o.bairro || 'Entrega') + (k != null ? ' · ' + kmT(k) : '') + '</b><small>#' + esc(o.num) + ' · ' + o.itens.reduce(function (a, i) { return a + i.q; }, 0) + ' itens · ' + (o.etapa >= 3 ? 'pronto' : 'em preparo') + ' · ' + ago(o.criado) + (o.pago ? '' : ' · cobrar ' + brl(o.total)) + '</small></div><button class="ac" data-a="aceitar" data-id="' + o.id + '">Levar</button></div>'; }
   function viewInicio() {
     var D = st.data; if (!D) return '<div class="empty">' + (st.err ? esc(st.err) : 'Carregando…') + '</div>';
     var h = '';
@@ -116,7 +131,53 @@
       '<main>' + (st.tab === 'ganhos' ? viewGanhos() : st.tab === 'conta' ? viewConta() : viewInicio()) + '</main>' +
       '<nav class="nav"><div>' + [['inicio', 'moto', 'Entregas', nM], ['ganhos', 'cash', 'Ganhos', 0], ['conta', 'user', 'Conta', 0]].map(function (t) { return '<button class="' + (st.tab === t[0] ? 'on' : '') + '" data-tab="' + t[0] + '">' + ic(t[1], 22) + t[2] + (t[3] ? '<b>' + t[3] + '</b>' : '') + '</button>'; }).join('') + '</div></nav>';
     $('ov').innerHTML = st.sheet ? sheetHTML() : '';
+    if (MP.open) mapPainel();
   }
+
+  /* mapa em tela cheia: rota até a loja e depois até o cliente, com a motinha ao vivo */
+  var MP = { open: false, id: null, M: null, el: null, last: null, alvo: null, t: 0, info: null };
+  function alvoDe(o) { var L = st.data.loja.geo; return STEP[o.et] != null && STEP[o.et] < 2 ? { k: 'loja', p: L, nome: st.data.loja.nome, sub: st.data.loja.end || 'Endereço da loja' } : { k: 'cli', p: o.lat != null ? { lat: o.lat, lng: o.lng } : null, nome: o.nome || 'Cliente', sub: [String(o.end || '').split(' · ')[0], o.bairro].filter(Boolean).join(' · ') }; }
+  function abrirMapa(id) {
+    var o = st.data && st.data.meus.find(function (x) { return x.id === id; }); if (!o) return;
+    gpsOn(); MP.open = true; MP.id = id; MP.last = null; MP.info = null;
+    if (!MP.el) { MP.el = document.createElement('div'); MP.el.id = 'mapv'; MP.el.innerHTML = '<div class="mvm" id="mvm"></div><div class="mvtop"><button class="mvx" data-a="mfechar" aria-label="Fechar mapa">' + ic('x', 22) + '</button><div class="mveta" id="mveta">Calculando rota…</div></div><button class="mvfol" id="mvfol" data-a="mseguir" aria-label="Seguir minha posição">' + ic('nav', 20) + '</button><div class="mvp" id="mvp"></div>'; document.body.appendChild(MP.el); }
+    MP.el.style.display = 'block'; document.body.classList.add('mvon'); mapPainel();
+    var a = alvoDe(o), c = st.pos || a.p || st.data.loja.geo;
+    if (MP.M) { MP.M.resize(); atualizarMapa(true); return; }
+    MVMap.create($('mvm'), { token: B.mbx, center: c, zoom: 15 }).then(function (M) { MP.M = M; M.onUnfollow = function () { var f = $('mvfol'); if (f) f.classList.remove('on'); }; atualizarMapa(true); })
+      .catch(function (e) { $('mveta').textContent = e.message; });
+  }
+  function fecharMapa() { MP.open = false; if (MP.el) MP.el.style.display = 'none'; document.body.classList.remove('mvon'); }
+  function mapSeguir() { if (!MP.M) return; var on = !MP.M.follow; MP.M.seguir(on, st.pos); $('mvfol').classList.toggle('on', on); if (!on) atualizarMapa(true); }
+  function mapPainel() {
+    var o = st.data && st.data.meus.find(function (x) { return x.id === MP.id; }), box = $('mvp'); if (!box) return;
+    if (!o) { fecharMapa(); return; }
+    var a = alvoDe(o), f = fone(o.fone), btn = { aceito: ['loja', 'store', 'Cheguei na loja', ''], loja: ['peguei', 'bag', 'Peguei o pedido', ''], rota: ['cliente', 'pin', 'Cheguei no cliente', ''], cliente: ['fim', 'check', 'Finalizar entrega', 'ok'], ausente: ['denovo', 'ref', 'Tentar entregar de novo', ''] }[o.et] || ['loja', 'store', 'Cheguei na loja', ''];
+    var ext = a.k === 'loja' ? lojaNav() : gmaps(o);
+    box.innerHTML = '<div class="mvph"><span class="mvpi ' + a.k + '">' + ic(a.k === 'loja' ? 'store' : 'home', 20) + '</span><div><small>' + (a.k === 'loja' ? 'Buscar o pedido #' + esc(o.num) + ' na loja' : 'Entregar o pedido #' + esc(o.num)) + '</small><b>' + esc(a.nome) + '</b><span>' + esc(a.sub) + '</span>' + (a.k === 'cli' && o.ref ? '<span>Ref.: ' + esc(o.ref) + '</span>' : '') + '</div></div>' +
+      (a.k === 'cli' ? (o.pago ? '<div class="mvpay pg">' + ic('check', 16) + 'Já está pago</div>' : '<div class="mvpay co">' + ic('cash', 16) + 'Cobrar ' + brl(o.total) + ' · ' + esc(FORMA[o.forma] || 'na entrega') + (o.troco ? ' · troco de ' + brl(o.troco - o.total) : '') + '</div>') : '') +
+      '<div class="mvpa"><a href="' + ext + '" target="_blank" rel="noopener">' + ic('route', 18) + 'Voz no Maps</a>' + (a.k === 'cli' && f ? '<a href="tel:+' + f + '">' + ic('phone', 18) + 'Ligar</a><a href="https://wa.me/' + f + '" target="_blank" rel="noopener">' + ic('wa', 18) + 'WhatsApp</a>' : st.data.loja.wa ? '<a href="https://wa.me/' + fone(st.data.loja.wa) + '" target="_blank" rel="noopener">' + ic('wa', 18) + 'Loja</a>' : '') + '</div>' +
+      '<button class="big ' + btn[3] + '" data-a="' + btn[0] + '" data-id="' + o.id + '">' + ic(btn[1], 22) + btn[2] + '</button>';
+    try { MP.el.style.setProperty('--mvph', box.offsetHeight + 'px'); } catch (e) {}
+    if (MP.M) atualizarMapa(false);
+  }
+  function padM() { var h = ($('mvp') && $('mvp').offsetHeight) || 240; return { top: 110, bottom: h + 40, left: 60, right: 60 }; }
+  function atualizarMapa(enquadrar) {
+    var M = MP.M, o = st.data && st.data.meus.find(function (x) { return x.id === MP.id; }); if (!M || !o) return;
+    var a = alvoDe(o), L = st.data.loja.geo, cli = o.lat != null ? { lat: o.lat, lng: o.lng } : null;
+    M.set('loja', L, 'Loja'); M.set('cli', cli, String(o.nome || 'Cliente').split(' ')[0]); M.set('moto', st.pos);
+    var ori = st.pos || (a.k === 'cli' ? L : null), chave = a.k + o.id;
+    var mudou = MP.alvo !== chave, longe = ori && MP.last && MVMap.dist(ori, MP.last) > 120, velho = Date.now() - MP.t > 60000;
+    if (a.p && ori && (mudou || longe || velho || !MP.last)) {
+      MP.alvo = chave; MP.last = ori; MP.t = Date.now();
+      MVMap.rota(B.mbx, [ori, a.p]).then(function (r) { if (!MP.open) return; M.linha(r.geo); MP.info = r; eta(a); if (enquadrar || mudou) M.ver([ori, a.p], padM()); })
+        .catch(function () { M.linha({ type: 'LineString', coordinates: [[ori.lng, ori.lat], [a.p.lng, a.p.lat]] }); MP.info = { km: MVMap.dist(ori, a.p) / 1000 * 1.3, min: null }; eta(a); if (enquadrar || mudou) M.ver([ori, a.p], padM()); });
+    } else if (enquadrar) { M.ver([ori, a.p, L, cli], padM()); eta(a); }
+    if (!a.p) $('mveta').textContent = a.k === 'cli' ? 'Cliente sem ponto no mapa · use o endereço' : 'Loja sem ponto no mapa';
+    else if (!ori) $('mveta').textContent = 'Ligue o GPS para ver a rota';
+  }
+  function eta(a) { var r = MP.info, e = $('mveta'); if (!e || !r) return; e.innerHTML = '<b>' + (r.min != null ? Math.max(1, Math.round(r.min)) + ' min' : '—') + '</b><span>' + kmT(r.km) + ' até ' + (a.k === 'loja' ? 'a loja' : 'o cliente') + '</span>'; }
+  window.mvMapPos = function (p) { if (MP.open && MP.M) { MP.M.set('moto', p); atualizarMapa(false); } };
 
   /* som */
   var actx = null;
@@ -151,9 +212,9 @@
     if (!navigator.geolocation) { st.gpsErr = 'Este celular não informa a localização.'; return; }
     if (watch != null) return;
     watch = navigator.geolocation.watchPosition(function (p) {
-      st.pos = { lat: p.coords.latitude, lng: p.coords.longitude }; st.gpsErr = '';
-      if (st.data && st.data.meus.some(function (o) { return o.et !== 'fim'; }) && Date.now() - lastSent > 15000) { lastSent = Date.now(); api('POST', { lat: st.pos.lat, lng: st.pos.lng }).catch(function () {}); }
-    }, function () { st.gpsErr = 'Libere a localização para a loja e o cliente verem você no mapa.'; draw(); }, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+      st.pos = { lat: p.coords.latitude, lng: p.coords.longitude, h: p.coords.heading != null && !isNaN(p.coords.heading) && p.coords.speed > 1 ? p.coords.heading : null }; st.gpsErr = ''; if (window.mvMapPos) window.mvMapPos(st.pos);
+      if (st.data && st.data.meus.some(function (o) { return o.et !== 'fim'; }) && Date.now() - lastSent > 5000) { lastSent = Date.now(); api('POST', { lat: st.pos.lat, lng: st.pos.lng, h: st.pos.h }).catch(function () {}); }
+    }, function () { st.gpsErr = 'Libere a localização para a loja e o cliente verem você no mapa.'; draw(); }, { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 });
   }
   function gpsOff() { if (watch != null) { navigator.geolocation.clearWatch(watch); watch = null; } }
   function wakeOn() { try { if ('wakeLock' in navigator && !wake) navigator.wakeLock.request('screen').then(function (w) { wake = w; w.addEventListener('release', function () { wake = null; }); }).catch(function () {}); } catch (e) {} }
@@ -176,6 +237,9 @@
     if (a === 'testsom') { var s0 = st.som; st.som = true; beep(); st.som = s0; return; }
     if (a === 'sel') { st.cur = id; draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     if (a === 'x') { st.sheet = null; draw(); return; }
+    if (a === 'mapa') { abrirMapa(id || (current() && current().id)); return; }
+    if (a === 'mfechar') { fecharMapa(); return; }
+    if (a === 'mseguir') { mapSeguir(); return; }
     if (a === 'aceitar') { t.disabled = true; act(id, 'aceitar').then(function () { st.cur = id; st.tab = 'inicio'; known = null; toast('Entrega é sua! Vá até a loja.'); load(); window.scrollTo(0, 0); }).catch(function (e) { toast(e.message); load(); }); return; }
     if (a === 'soltar') { if (!confirm('Devolver esta entrega para a loja?')) return; act(id, 'soltar').then(function () { toast('Entrega liberada'); load(); }).catch(function (e) { toast(e.message); }); return; }
     if (a === 'loja' || a === 'peguei' || a === 'cliente' || a === 'denovo') {

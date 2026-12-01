@@ -20,8 +20,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const t = drvTheme(planoPago(row) ? cfg : { ...cfg, drvTheme: "padrao" });
   const nome = cfg.nome || row.name || "Loja";
   const logo = typeof cfg.logo?.img === "string" && /^https?:/.test(cfg.logo.img) ? cfg.logo.img : "";
-  const boot = JSON.stringify({ slug, k, nome, me: me.nome, logo, ini: String(nome).trim().charAt(0).toUpperCase(), wa: String(cfg.whatsapp || row.whatsapp || "").replace(/\D/g, ""), cidade: cfg.cidade || row.city || "" }).replace(/</g, "\\u003c");
-  const v = "5";
+  const boot = JSON.stringify({ slug, k, nome, me: me.nome, logo, ini: String(nome).trim().charAt(0).toUpperCase(), wa: String(cfg.whatsapp || row.whatsapp || "").replace(/\D/g, ""), cidade: cfg.cidade || row.city || "", mbx: process.env.MAPBOX_TOKEN || "" }).replace(/</g, "\\u003c");
+  const v = "6";
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="${esc(t.hd)}"><meta name="robots" content="noindex">
@@ -32,6 +32,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
 <link rel="stylesheet" href="/drv/app.css?v=${v}">
 <style>:root{--dc:${t.dc};--on:${t.on};--hd:${t.hd};--bg:${t.bg};--sf:${t.sf};--tx:${t.tx};--mt:${t.mt};--ln:${t.ln}}</style>
 </head><body><div id="app"></div><div id="ov"></div>
-<script>window.DRV=${boot}</script><script src="/drv/app.js?v=${v}"></script></body></html>`;
+<script>window.DRV=${boot}</script><script src="/mvmap.js?v=${v}"></script><script src="/drv/app.js?v=${v}"></script></body></html>`;
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
 }
