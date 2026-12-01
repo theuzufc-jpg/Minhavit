@@ -172,29 +172,53 @@ function xEntHTML(s, c) {
 
 /* ---------- mensagem do pedido para o WhatsApp da loja ---------- */
 function xZapMsg(s, o) {
-  var e = o.entrega || {}, P = o.pag || {}, R = s.receb || {}, L = [];
-  L.push('*Novo pedido #' + o.num + '* · ' + s.nome);
-  L.push('');
-  L.push('*Cliente:* ' + o.cliente.n + (o.cliente.tel ? ' · ' + o.cliente.tel : ''));
-  if (e.mesa) L.push('*Mesa:* ' + e.mesa);
-  else if (e.tipo === 'local') { L.push('*Entrega:* ' + [e.end, e.bairro].filter(Boolean).join(' · ')); if (e.ref) L.push('*Referência:* ' + e.ref); if (e.mapa) L.push('*Localização:* ' + e.mapa); }
-  else if (e.tipo === 'brasil') L.push('*Envio:* ' + (e.end || '') + (e.cep ? ' · CEP ' + e.cep : '') + (e.transp ? ' · ' + e.transp : ''));
-  else L.push('*Retirada na loja*');
-  if (o.agendado) L.push('*Agendado:* ' + o.agendado);
-  if (o.enc) L.push('*Encomenda para:* ' + o.enc.data.split('-').reverse().join('/') + (o.enc.hora ? ' · ' + o.enc.hora : ''));
-  L.push('');
-  L.push('*Itens*');
-  (o.itens || []).forEach(function (i) { L.push(i.qtd + 'x ' + i.n + ' · ' + brl((i.preco + (i.extra || 0)) * i.qtd)); if (i.ops && i.ops.length) L.push('   ' + i.ops.join(', ')); if (i.obs) L.push('   Obs.: ' + i.obs); });
-  L.push('');
+  var e = o.entrega || {}, P = o.pag || {}, R = s.receb || {}, L = [], SEP = '━━━━━━━━━━━━━━';
+  function tf(t) { var d = String(t || '').replace(/\D/g, ''); if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2); return d.length === 11 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7) : d.length === 10 ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6) : String(t || ''); }
+  var tipo = e.mesa ? '🍽️ Mesa ' + e.mesa : e.tipo === 'local' ? '🛵 Entrega' : e.tipo === 'brasil' ? '📦 Envio pelos Correios' : '🏪 Retirada na loja';
+  L.push('🧾 *NOVO PEDIDO #' + o.num + '*');
+  L.push(s.nome + ' · ' + tipo);
+  L.push(SEP);
+  L.push('👤 *Cliente*');
+  L.push(o.cliente.n);
+  if (o.cliente.tel) L.push('📱 ' + tf(o.cliente.tel));
+  if (e.tipo === 'local' && !e.mesa) {
+    L.push(''); L.push('📍 *Endereço de entrega*');
+    var end = String(e.end || '').split(' · ').filter(Boolean);
+    var linha1 = end[0] || '', resto = end.slice(1).filter(function (x) { return !/^CEP /.test(x) && x !== e.bairro; }), cep = end.filter(function (x) { return /^CEP /.test(x); })[0];
+    if (linha1) L.push(linha1);
+    if (resto.length) L.push(resto.join(' · '));
+    if (e.bairro || cep) L.push([e.bairro, cep].filter(Boolean).join(' · '));
+    if (e.ref) L.push('🔎 Referência: ' + e.ref);
+    if (e.mapa) L.push('🗺️ Ver no mapa: ' + e.mapa);
+  } else if (e.tipo === 'brasil') {
+    L.push(''); L.push('📦 *Enviar para*'); L.push(e.end || ''); if (e.cep) L.push('CEP ' + e.cep); if (e.transp) L.push('Frete: ' + e.transp);
+  }
+  if (o.agendado) { L.push(''); L.push('⏰ *Agendado para:* ' + o.agendado); }
+  if (o.enc) { L.push(''); L.push('📅 *Encomenda para:* ' + o.enc.data.split('-').reverse().join('/') + (o.enc.hora ? ' às ' + o.enc.hora : '')); }
+  L.push(SEP);
+  L.push('🛒 *Itens*');
+  (o.itens || []).forEach(function (i) {
+    L.push('');
+    L.push('*' + i.qtd + 'x ' + i.n + '*  —  ' + brl((i.preco + (i.extra || 0)) * i.qtd));
+    (i.ops || []).forEach(function (x) { L.push('   ➕ ' + x); });
+    if (i.obs) L.push('   📝 ' + i.obs);
+  });
+  L.push(SEP);
   L.push('Subtotal: ' + brl(o.subtotal || 0));
-  if (e.tipo !== 'retirada') L.push('Entrega: ' + (o.frete ? brl(o.frete) : 'grátis'));
-  if (o.desconto) L.push('Desconto' + (o.cupom ? ' (' + o.cupom + ')' : '') + ': − ' + brl(o.desconto));
-  L.push('*Total: ' + brl(o.total) + '*');
+  if (e.tipo !== 'retirada' && !e.mesa) L.push('Entrega: ' + (o.frete ? brl(o.frete) : 'grátis'));
+  if (o.desconto) L.push('Desconto' + (o.cupom ? ' (' + o.cupom + ')' : '') + ': -' + brl(o.desconto));
+  L.push('💰 *TOTAL: ' + brl(o.total) + '*');
   L.push('');
-  var forma = { pixzap: 'Pix', pixmanual: 'Pix', dinheiro: 'Dinheiro', cartaoentrega: 'Cartão na entrega', pix: 'Pix (pago no app)', cartao: 'Cartão (pago no app)' }[P.metodo] || P.metodo;
-  L.push('*Pagamento:* ' + forma + (P.troco ? ' · troco para ' + brl(P.troco) : ''));
-  if (P.metodo === 'pixzap' && R.chave && R.chave.v) L.push('Chave Pix (' + (R.chave.tipo || 'chave') + '): ' + R.chave.v + (R.chave.nome ? ' · ' + R.chave.nome : ''));
-  if (o.token) L.push('', 'Acompanhar: ' + location.origin + '/pedido/' + o.token);
+  var forma = { pixzap: 'Pix', pixmanual: 'Pix', dinheiro: 'Dinheiro', cartaoentrega: 'Cartão na entrega', pix: 'Pix (já pago no site)', cartao: 'Cartão (já pago no site)' }[P.metodo] || P.metodo;
+  L.push('💳 *Pagamento:* ' + forma);
+  if (P.troco) L.push('💵 Troco para ' + brl(P.troco) + ' (devolver ' + brl(Math.max(0, P.troco - o.total)) + ')');
+  if (P.metodo === 'pixzap' && R.chave && R.chave.v) {
+    var cv = R.chave.tipo === 'Celular' ? String(R.chave.v).replace(/\D/g, '') : R.chave.v;
+    L.push('🔑 Chave Pix (' + (R.chave.tipo || 'chave') + '): ' + cv);
+    if (R.chave.nome) L.push('Nome: ' + R.chave.nome);
+    L.push('_Depois de pagar, envie o comprovante aqui._');
+  }
+  if (o.token) { L.push(SEP); L.push('📲 Acompanhe o pedido:'); L.push(location.origin + '/pedido/' + o.token); }
   return L.join('\n');
 }
 function xZapUrl(s, o) { var n = waNum(s.whatsapp); if (!n || !telOk(s.whatsapp)) return ''; return 'https://wa.me/' + n + '?text=' + encodeURIComponent(xZapMsg(s, o)); }

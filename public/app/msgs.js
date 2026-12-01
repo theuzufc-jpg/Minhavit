@@ -85,8 +85,29 @@ function msgUrl(o, txt) { var n = waNum(o.cliente && o.cliente.tel); if (!n) ret
   var _po = placeOrder;
   placeOrder = function () {
     var c = UI.ck || {};
-    if (c.tel && !telOk(c.tel)) { c.err = 'Confira seu WhatsApp: coloque o DDD e o número completo, ex.: (75) 9 9999-0000.'; toast(c.err); render(); return; }
-    if (c.tel) c.tel = telBR(c.tel);
+    var st = telSt(c.tel);
+    if (c.tel && st !== 'ok') { c.err = telMsg(st, c.tel); UI.telBad = 1; toast(c.err); render(); var i = document.querySelector('[data-in="ck.tel"]'); if (i) i.focus(); return; }
+    UI.telBad = 0;
     return _po.apply(this, arguments);
+  };
+  /* máscara do WhatsApp do cliente: (75) 99923-3911 enquanto digita */
+  function dig(v) { var d = String(v || '').replace(/\D/g, ''); if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2); return d.slice(0, 11); }
+  function fmt(d) { if (!d) return ''; if (d.length <= 2) return '(' + d; var a = '(' + d.slice(0, 2) + ') ', r = d.slice(2); if (d.length === 11) return a + r.slice(0, 5) + '-' + r.slice(5); if (r.length > 4) return a + r.slice(0, r.length - 4) + '-' + r.slice(-4); return a + r; }
+  function telSt(v) { var d = dig(v); if (!d) return 'vazio'; if (!/^[1-9][1-9]/.test(d)) return 'ddd'; if (d.length === 11) return d.charAt(2) === '9' ? 'ok' : 'bad'; if (d.length === 10 && /[6-9]/.test(d.charAt(2))) return 'sem9'; if (d.length === 10) return 'fixo'; return 'curto'; }
+  function telMsg(st, v) { var d = dig(v); return st === 'sem9' ? 'Faltou o 9 depois do DDD. O certo é ' + fmt(d.slice(0, 2) + '9' + d.slice(2)) + '.' : st === 'fixo' ? 'Esse parece telefone fixo. Coloque um celular com WhatsApp.' : st === 'ddd' ? 'Comece pelo DDD, ex.: (75).' : st === 'curto' ? 'Faltam números: coloque DDD + 9 dígitos.' : 'Confira o número: DDD + 9 dígitos, ex.: (75) 99999-0000.'; }
+  function hint(v, final) { var st = telSt(v), d = dig(v); if (st === 'vazio') return ['', '']; if (st === 'ok') return ['ok', '✓ WhatsApp certinho']; if (!final && d.length < 11 && st !== 'ddd') return ['', (11 - d.length > 1 ? 'Faltam ' + (11 - d.length) + ' números' : 'Falta 1 número')]; return ['bad', telMsg(st, v)]; }
+  function paint(inp, final) { var h = hint(inp.value, final), el = document.getElementById('telhint'); inp.classList.toggle('telbad', h[0] === 'bad'); inp.classList.toggle('telok', h[0] === 'ok'); if (el) { el.className = 'telhint ' + h[0]; el.textContent = h[1]; } }
+  var _si = setIn;
+  setIn = function (k, v, ch) {
+    if (k !== 'ck.tel') return _si(k, v, ch);
+    var f = fmt(dig(v)); UI.ck = UI.ck || {}; UI.ck.tel = f;
+    var inp = document.querySelector('[data-in="ck.tel"]');
+    if (inp) { if (inp.value !== f) { inp.value = f; try { inp.setSelectionRange(f.length, f.length); } catch (e) {} } paint(inp, !!ch || UI.telBad); }
+  };
+  document.addEventListener('focusout', function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute('data-in') === 'ck.tel') paint(t, true); });
+  var _rc = renderCheckout;
+  renderCheckout = function (s) {
+    var h = _rc(s), c = UI.ck || {}, hh = c.tel ? hint(c.tel, !!UI.telBad || dig(c.tel).length >= 10) : ['', ''];
+    return h.replace(/<input class="inp" data-in="ck\.tel"([^>]*)>/, function (m, rest) { return '<input class="inp' + (hh[0] === 'bad' ? ' telbad' : hh[0] === 'ok' ? ' telok' : '') + '" data-in="ck.tel"' + rest.replace('placeholder="(00) 00000-0000"', 'placeholder="(75) 99999-0000"') + ' type="tel" autocomplete="tel-national" maxlength="16"><span id="telhint" class="telhint ' + hh[0] + '" aria-live="polite">' + esc(hh[1]) + '</span>'; });
   };
 })();

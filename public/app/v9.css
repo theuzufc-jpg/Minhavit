@@ -359,3 +359,10 @@ textarea.inp{min-height:76px;resize:vertical;line-height:1.45;padding-top:10px}
 .lnk{background:none;border:0;padding:0;font:inherit;font-size:13.5px;font-weight:700;color:var(--mut);text-decoration:underline;cursor:pointer}
 .wabox.bad{border:2px solid #F0A2A2;background:#FFF4F4}
 .wabox.bad h3{color:#B42318}
+.telhint{display:block;min-height:18px;margin-top:6px;font-size:13.5px;font-weight:600;color:var(--mut,#6B7280)}
+.telhint.bad{color:#D92D20}.telhint.ok{color:#16A34A}
+.inp.telbad{border-color:#D92D20!important;background:#FFF1F0!important;color:#9B1C1C!important;box-shadow:0 0 0 3px rgba(217,45,32,.15)!important}
+.inp.telok{border-color:#16A34A!important}
+.telhint{background:none!important;padding:0!important;text-transform:none!important;letter-spacing:0!important}
+.telhint.bad{background:#FFF1F0!important;padding:7px 10px!important;border-radius:10px;color:#B42318!important}
+.telhint.ok{background:#ECFDF3!important;padding:5px 10px!important;border-radius:10px;color:#067647!important;display:inline-block}
