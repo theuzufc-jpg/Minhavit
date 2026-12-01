@@ -116,7 +116,7 @@ function newOrderFrom(s, cart, ck) {
 function pagNome(m) { return { pix: 'Pix (Mercado Pago)', cartao: 'Cartão (Mercado Pago)', pixmanual: 'Pix direto da loja', dinheiro: 'Dinheiro na entrega', cartaoentrega: 'Cartão na entrega' }[m] || m; }
 function entNome(e) { return e.tipo === 'local' ? 'Entrega local · ' + (e.bairro || '') : e.tipo === 'brasil' ? (e.transp || 'Transportadora') + ' · ' + (e.cidade || e.cep || '') : 'Retirada na loja'; }
 /* telefone BR: só números, sem o 55 do país (DDD + número) */
-function telBR(t) { var n = String(t || '').replace(/\D/g, ''); if (n.length > 11 && n.indexOf('55') === 0) n = n.slice(2); if (n.length > 11 && n.charAt(0) === '0') n = n.replace(/^0+/, ''); return n; }
+function telBR(t) { var n = String(t || '').replace(/\D/g, ''); if (n.length > 11 && n.indexOf('55') === 0) n = n.slice(2); if (n.length > 11 && n.charAt(0) === '0') n = n.replace(/^0+/, ''); if (n.length === 10 && /[6-9]/.test(n.charAt(2))) n = n.slice(0, 2) + '9' + n.slice(2); /* celular antigo sem o 9 */ return n; }
 /* número válido? celular com DDD (11 dígitos, começa com 9 depois do DDD) ou fixo (10 dígitos) */
 function telOk(t) { var n = telBR(t); if (!/^[1-9][1-9]/.test(n)) return false; if (n.length === 11) return n.charAt(2) === '9'; return n.length === 10 && /[2-5]/.test(n.charAt(2)); }
 function waNum(t) { var n = telBR(t); return n ? '55' + n : ''; }

@@ -44,11 +44,11 @@
   function fmtT(n) { n = telBR(n); return n.length === 11 ? '(' + n.slice(0, 2) + ') ' + n.slice(2, 7) + '-' + n.slice(7) : n.length === 10 ? '(' + n.slice(0, 2) + ') ' + n.slice(2, 6) + '-' + n.slice(6) : n; }
   function waBox(s, alerta) {
     var ok = telOk(s.whatsapp), v = UI.waTmp != null ? UI.waTmp : ok ? fmtT(s.whatsapp) : '';
-    return '<div class="card wabox' + (alerta ? ' bad' : '') + '"><h3>' + (alerta ? 'Corrija o WhatsApp da loja' : 'WhatsApp da loja') + '</h3><p class="mut" style="margin:4px 0 10px;font-size:14px">' + (alerta ? 'O número salvo (' + esc(String(s.whatsapp || 'vazio')) + ') está incompleto. Os pedidos não conseguem abrir a conversa com você. Digite com DDD:' : 'É para onde chegam os pedidos e as mensagens dos clientes.') + '</p><div class="row" style="flex-wrap:nowrap;gap:8px"><input class="inp" data-in="waTmp" inputmode="tel" autocomplete="tel" placeholder="(75) 9 9999-0000" value="' + esc(v) + '" style="flex:1"><button class="btn p" data-act="wafix">Salvar</button></div>' + (!alerta && ok ? '<small class="mut" style="display:block;margin-top:6px">' + ic('check', 13, 3) + ' Número certo: +55 ' + esc(fmtT(s.whatsapp)) + '</small>' : '') + '</div>';
+    return '<div class="card wabox' + (alerta ? ' bad' : '') + '"><h3>' + (alerta ? 'Corrija o WhatsApp da loja' : 'WhatsApp da loja') + '</h3><p class="mut" style="margin:4px 0 10px;font-size:14px">' + (alerta ? 'O número salvo (' + esc(String(s.whatsapp || 'vazio')) + ') está incompleto. Os pedidos não conseguem abrir a conversa com você. Digite com DDD:' : 'É para onde chegam os pedidos e as mensagens dos clientes.') + '</p><div class="row" style="flex-wrap:nowrap;gap:8px"><input class="inp" data-in="waTmp" inputmode="tel" autocomplete="tel" placeholder="(75) 9 9999-0000" value="' + esc(v) + '" style="flex:1"><button class="btn p" data-act="wafix">Salvar</button></div>' + (UI.waErr ? '<div class="rcwarn">' + esc(UI.waErr) + '</div>' : '') + (!alerta && ok ? '<small class="mut" style="display:block;margin-top:6px">' + ic('check', 13, 3) + ' Número certo: +55 ' + esc(fmtT(s.whatsapp)) + '</small>' : '') + '</div>';
   }
   ACT.wafix = function () {
     var s = store(), raw = UI.waTmp != null ? UI.waTmp : s.whatsapp, n = telBR(raw);
-    if (!telOk(n)) { toast('Número inválido. Use DDD + número, ex.: (75) 9 9999-0000'); return; }
+    if (!telOk(n)) { UI.waErr = 'Esse número não está completo. Digite o DDD + o número, ex.: (75) 9 9999-0000'; toast(UI.waErr); return; } UI.waErr = '';
     s.whatsapp = n; UI.waTmp = null; save(); toast('WhatsApp salvo: +55 ' + fmtT(n));
   };
   var _si2 = setIn;
