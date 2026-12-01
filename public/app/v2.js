@@ -330,7 +330,7 @@ previewStore = function (w) {
   var sg = segOf(w) || SEGS[SEGS.length - 1], src = store(sg.src), w2 = Object.assign({}, w, { seg: 'x' });
   var oldS = SEGS; SEGS = [{ id: 'x', n: sg.n, tipo: sg.tipo, icn: sg.icn }]; var o;
   try { o = _preview(Object.assign(w2, { sub: { bb: 'lanche', fp: 'pizza' }[sg.src] || '' })); } finally { SEGS = oldS; }
-  o.segmento = sg.n; o.logo.icone = ART[sg.icn] ? sg.icn : 'sacola'; o.template = w.tpl || sg.tpl;
+  o.segmento = sg.n; o.segId = sg.id; o.logo.icone = ART[sg.icn] ? sg.icn : 'sacola'; o.template = w.tpl || sg.tpl;
   o.cats = JSON.parse(JSON.stringify(src.cats)); o.prods = w.exemplo === false ? [] : JSON.parse(JSON.stringify(src.prods)).map(function (x) { x.id = 'n' + uid(); return x; });
   if (w.palObj) o.pal = { p: w.palObj.p, a: w.palObj.a, bg: w.palObj.bg, tx: w.palObj.tx };
   if (sg.tipo === 'comida' && src.banner && src.banner.img) o.banner = { tipo: 'foto', img: src.banner.img };

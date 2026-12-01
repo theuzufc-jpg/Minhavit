@@ -175,7 +175,7 @@
       if (s.banner && s.banner.img && s.banner.img.indexOf('img/') === 0 && !HAS[s.banner.img]) s.banner = { tipo: 'padrao' };
       recebOf(s); syncPag(s); recOf(s);
       saving = true; toast('Criando sua loja…');
-      if (!UI.wiz.exemplo) { s.prods = []; s.cats = []; }
+      if (!UI.wiz.exemplo) { s.prods = []; s.cats = typeof nchCats === 'function' ? nchCats(UI.wiz.seg, s.tipo) : []; if (UI.wiz.seg === 'pizza' && typeof pzDef === 'function') s.pz = pzDef(); }
       var logoData = s.logo && typeof s.logo.img === 'string' && s.logo.img.indexOf('data:') === 0 ? s.logo.img : null; if (logoData) delete s.logo.img;
       api('/api/app/store', { body: { config: s } }).then(function (r) {
         saving = false; try { sessionStorage.setItem('mv-bemvindo', '1'); } catch (e) {} ST.stores = [r.store]; UI.storeId = r.store.id; snap.store = JSON.stringify(r.store);

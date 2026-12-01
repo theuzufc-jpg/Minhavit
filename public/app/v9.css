@@ -370,3 +370,52 @@ textarea.inp{min-height:76px;resize:vertical;line-height:1.45;padding-top:10px}
 #trkslot,.trkgl{height:280px;width:100%}
 .trketa{position:absolute;left:10px;top:10px;right:10px;width:max-content;max-width:calc(100% - 20px);background:rgba(11,16,32,.88);color:#fff;font-size:13px;font-weight:600;padding:8px 12px;border-radius:999px;display:flex;align-items:center;gap:6px;z-index:2}
 .trketa b{font-weight:800}
+/* cadastro: tipo de loja */
+.ramos{display:flex;flex-direction:column;gap:10px}
+.ramo{display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;border:2px solid var(--line,#E3E7EF);background:#fff;text-align:left;font:inherit;color:var(--ink,#0B1020);cursor:pointer;transition:border-color .15s,background .15s}
+.ramo .re{width:58px;height:58px;border-radius:16px;background:#F2F5FF;display:flex;align-items:center;justify-content:center;font-size:32px;flex:none}
+.ramo .rt{flex:1;min-width:0}.ramo .rt b{display:block;font-size:17px;line-height:1.25}.ramo .rt small{display:block;color:var(--mut,#5B6478);font-size:13.5px;line-height:1.4;margin-top:3px}
+.ramo .rk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line,#E3E7EF);display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+.ramo.on{border-color:var(--b,#1D3FE0);background:#F5F7FF}.ramo.on .rk{background:var(--b,#1D3FE0);border-color:var(--b,#1D3FE0)}
+/* cadastro: nichos com emoji */
+.nchs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.nch{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:104px;padding:12px 4px;border-radius:18px;border:2px solid var(--line,#E3E7EF);background:#fff;font:inherit;color:var(--ink,#0B1020);cursor:pointer;text-align:center}
+.nch .ne{font-size:34px;line-height:1}
+.nch b{font-size:12.5px;line-height:1.2;font-weight:700;overflow-wrap:normal;word-break:normal}
+.nch i{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:var(--b,#1D3FE0);color:#fff;display:flex;align-items:center;justify-content:center}
+.nch.on{border-color:var(--b,#1D3FE0);background:#F5F7FF}
+/* editor: grupos prontos e pizza */
+.gprw{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:#F5F7FF}
+.gprw>span{font-size:13px;font-weight:700;color:var(--mut,#5B6478)}
+.gprs{display:flex;gap:6px;flex-wrap:wrap}
+.gprb{border:1px solid #C9D3FB;background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:13.5px;font-weight:700;color:var(--ink,#0B1020);cursor:pointer}
+.pzed{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;border:1px dashed #E5B567;background:#FFF9EE}
+.pzgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.pzcfg{display:flex;flex-direction:column;gap:8px;margin-top:10px}.pzcfg h4{margin:8px 0 0;font-size:14.5px}
+.pzhint{margin-top:6px;padding:10px 12px;border-radius:12px;background:#F2F5FF;font-size:13.5px;font-weight:600}
+/* loja: montador de pizza */
+.pzsheet{display:flex;flex-direction:column}
+.pzimg{aspect-ratio:16/9;overflow:hidden;background:#fff}.pzimg img,.pzimg svg{width:100%;height:100%;object-fit:cover;display:block}
+.pzbody{padding:16px 18px 8px;display:flex;flex-direction:column;gap:6px}
+.pzk{font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--p)}
+.pzbody h2{font-size:24px;margin:0}.pzbody>p{margin:0}
+.pzs{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.pzh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0 4px}.pzh b{font-size:16.5px}
+.pzo{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid var(--ln);background:transparent;font:inherit;color:var(--tx);text-align:left;cursor:pointer}
+.pzo>span{flex:1;min-width:0}.pzo b{display:block;font-size:15px}.pzo small{display:block;color:var(--mt);font-size:12.5px;margin-top:1px}
+.pzo em{font-style:normal;font-weight:800;color:var(--p);white-space:nowrap;font-size:14.5px}
+.pzo.on{border-color:var(--p);background:color-mix(in srgb,var(--p) 8%,transparent)}
+.pzf .pzfi{flex:none;width:52px;height:52px;border-radius:12px;overflow:hidden}.pzf .pzfi img,.pzf .pzfi svg{width:100%;height:100%;object-fit:cover}
+.pzn{display:flex;gap:6px;flex-wrap:wrap}
+.pzn button{flex:1;min-width:84px;min-height:46px;border-radius:12px;border:1.5px solid var(--ln);background:transparent;font:inherit;font-weight:800;color:var(--tx);cursor:pointer}
+.pzn button.on{border-color:var(--p);background:var(--p);color:var(--on,#fff)}
+.pzhalf{display:flex;align-items:center;gap:14px;margin-top:10px;padding:12px;border-radius:16px;background:color-mix(in srgb,var(--p) 6%,transparent)}
+.pzdisc{width:92px;height:92px;flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}
+.pzsl{display:flex;flex-direction:column;gap:4px;font-size:14px;min-width:0}.pzsl small{color:var(--mt);font-weight:700}
+.pzsl span{display:flex;align-items:center;gap:6px;font-weight:700}.pzsl i{width:11px;height:11px;border-radius:50%;flex:none}
+.pzsl .lnk{font-size:12.5px}
+.pzfoot{position:sticky;bottom:0;background:var(--bg,#fff);border-top:1px solid var(--ln);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.pzclosed{padding:9px 12px;border-radius:12px;background:#FFF1F0;color:#B42318;font-size:13px;font-weight:600}
+.pzfr{display:flex;gap:10px;align-items:center}.pzfr .go{flex:1;margin:0}
+.pzq{flex:none}
+.pixoffb{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#E9F8EF;color:#146C3A;font-size:14px;font-weight:700}

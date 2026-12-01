@@ -2,7 +2,7 @@
 (function () {
   var _old = renderCadastro;
   wizSteps = function (w) {
-    var st = ['seg', 'dono', 'nome', 'wa', 'cidade', 'entrega'];
+    var st = ['ramo', 'seg', 'dono', 'nome', 'wa', 'cidade', 'entrega'];
     if (w.ent.local) st.push('local'); if (w.ent.brasil) st.push('brasil');
     st.push('horario', 'fechar', 'pag', 'logo', 'visual', 'fim'); return st;
   };
@@ -22,6 +22,7 @@
   }
   function paint() { var el = document.getElementById('obslug'); if (!el) return; var w = UI.wiz, S = w.slugSt; el.className = 'obst' + (S && !S.busy ? (S.ok ? ' ok' : ' no') : ''); el.textContent = !S ? '' : S.busy ? 'Conferindo…' : S.msg; var b = document.querySelector('.obnext'); if (b) { var can = canGo(w, 'nome'); b.disabled = !can; b.style.opacity = can ? '' : '.45'; } }
   function canGo(w, k) {
+    if (k === 'ramo') return !!w.ramo;
     if (k === 'seg') return !!w.seg;
     if (k === 'nome') return !!String(w.nome || '').trim() && !(w.slugSt && !w.slugSt.busy && !w.slugSt.ok);
     if (k === 'wa') return waOk(w.wa);
@@ -34,7 +35,8 @@
     return true;
   }
   var HEAD = {
-    seg: ['O que sua loja vende?', 'Escolha o mais parecido. A gente já monta o modelo e as cores certas.'],
+    ramo: ['Como vai ser a sua loja?', 'Escolha o tipo. O painel, os modelos e as perguntas se ajustam para ele.'],
+    seg: ['Qual é o seu nicho?', 'Escolha o mais parecido. A loja já nasce com as categorias, os modelos e as cores certas.'],
     nome: ['Qual o nome da sua loja?', 'É o nome que o cliente vê. Dá para mudar depois.'],
     wa: ['Qual o WhatsApp da loja?', 'É para onde vão os pedidos e onde o cliente fala com você.'],
     cidade: ['Em qual cidade fica a loja?', 'Usamos para a entrega e para o cliente te achar.'],
@@ -84,7 +86,8 @@
     var html = _old(), a = html.indexOf('<div style="display:flex;flex-direction:column;gap:12px;margin-top:24px">'), z = html.indexOf('<div class="row" style="position:fixed;left:0;right:0;bottom:0');
     var oldBody = a >= 0 && z > a ? html.slice(a + '<div style="display:flex;flex-direction:column;gap:12px;margin-top:24px">'.length, html.lastIndexOf('</div>', z)) : '';
     var body = oldBody, H = HEAD[k];
-    if (k === 'seg') body = oldBody.replace(/<h1>[\s\S]*?<\/h1><p class="mut">[\s\S]*?<\/p>/, '');
+    if (k === 'ramo') body = typeof nchRamoBody === 'function' ? nchRamoBody(w) : '';
+    if (k === 'seg' && typeof nchSegBody === 'function') { body = nchSegBody(w); if (w.ramo === 'cardapio') H = ['Qual é o seu cardápio?', HEAD.seg[1]]; }
     if (k === 'nome') {
       if (!w.slugEdit) w.slug = slugify(w.nome || '');
       checkSlug(w);

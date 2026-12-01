@@ -72,6 +72,26 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
     const p = prods.find((x) => x.id === line.pid);
     if (!p || p.ativo === false) return fail("Um item da sacola não está mais disponível. Atualize a página.");
     const qtd = Math.max(1, Math.min(99, Math.floor(Number(line.qtd) || 1)));
+    const Z = s.pz; const pzSel = (line.sel as any)?.pz;
+    if (Z?.on && Array.isArray(p.pz) && pzSel) {
+      /* montador de pizza: tamanho, até N sabores (cobra o mais caro) e borda */
+      const tams: any[] = Z.tams || []; const t = Math.floor(Number(pzSel.t)); const tam = tams[t];
+      if (!tam) return fail(`Escolha o tamanho de ${p.n}.`);
+      const maxS = Math.max(1, Math.min(4, Math.floor(Number(Z.max) || 2)));
+      const ids: string[] = [p.id].concat(Array.isArray(pzSel.s) ? pzSel.s.map(String) : []).slice(0, maxS);
+      const sabs = ids.map((id) => prods.find((x) => x.id === id && x.ativo !== false && Array.isArray(x.pz)));
+      if (sabs.some((x) => !x)) return fail("Um sabor da pizza não está mais disponível. Atualize a página.");
+      const precos = sabs.map((x: any) => Math.round(Number(x.pz[t]) || 0));
+      if (precos.some((v) => v <= 0)) return fail(`Um dos sabores não tem o tamanho ${tam.n}.`);
+      const preco = Z.cobra === "media" ? Math.round(precos.reduce((a, v) => a + v, 0) / precos.length) : Math.max(...precos);
+      const ops: string[] = ["Tamanho " + tam.n + (tam.f ? ` (${tam.f} fatias)` : "")];
+      if (sabs.length > 1) ops.push(sabs.map((x: any) => (sabs.length === 2 ? "½ " : `1/${sabs.length} `) + x.n).join(" + "));
+      let extra = 0; const bi = pzSel.b == null || pzSel.b === "" ? -1 : Math.floor(Number(pzSel.b)); const bd = (Z.bordas || [])[bi];
+      if (bi >= 0 && !bd) return fail("Essa borda não está mais disponível.");
+      if (bd) { extra = Math.max(0, Math.round(Number(bd.p) || 0)); ops.push("Borda " + bd.n + (extra ? " (+" + brl(extra) + ")" : "")); }
+      itens.push({ pid: p.id, n: sabs.length > 1 ? "Pizza " + tam.n + " · " + sabs.length + " sabores" : p.n, img: p.img, qtd, preco, extra, ops, obs: String(line.obs ?? "").slice(0, 200), sel: { pz: { t, s: ids.slice(1), b: bd ? bi : null } }, v: null });
+      continue;
+    }
     const ops: string[] = []; let extra = 0;
     (p.grupos || []).forEach((g: any, gi: number) => {
       const sel = (line.sel || {})[gi] || {}; let tot = 0;
@@ -125,9 +145,13 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
     else if (cp.tipo === "valor") desc = Math.min(cp.v, sub);
     else if (modo !== "retirada") fr = 0;
   }
+  const pag = String(ck.pag || "");
+  /* desconto no Pix (configurado pela loja) */
+  const pixOff = Math.max(0, Math.min(30, Math.floor(Number(s.lp?.pixOff) || 0)));
+  const pixDesc = pixOff && (pag === "pix" || pag === "pixmanual" || pag === "pixzap") ? Math.round((sub - desc) * pixOff / 100) : 0;
+  desc += pixDesc;
   const total = Math.max(0, sub + fr - desc);
 
-  const pag = String(ck.pag || "");
   const R = s.receb || {}; const offline = modo !== "brasil";
   const allowed: Record<string, boolean> = {
     pix: opts.mpOk, cartao: opts.mpOk,
@@ -137,7 +161,7 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
   };
   if (s.fechar === "whats" && (pag === "pix" || pag === "cartao" || pag === "pixmanual")) return fail("Escolha uma forma de pagamento disponível.");
   if (!allowed[pag]) return fail("Escolha uma forma de pagamento disponível.");
-  return { itens, sub, fr, desc, cupom: cp && sub >= (cp.min || 0) ? cp.cod : null, total, entrega, pag, nome, tel, stock,
+  return { itens, sub, fr, desc, pixDesc, cupom: cp && sub >= (cp.min || 0) ? cp.cod : null, total, entrega, pag, nome, tel, stock,
     troco: pag === "dinheiro" && ck.troco ? Math.round(Number(String(ck.troco).replace(/[^\d,.]/g, "").replace(/\./g, "").replace(",", ".")) * 100) || 0 : 0,
     agendado: String(ck.agendar || "").slice(0, 40),
     enc: s.enc?.on && ck.encData ? { data: String(ck.encData).slice(0, 10), hora: String(ck.encHora || "").slice(0, 20) } : null };
