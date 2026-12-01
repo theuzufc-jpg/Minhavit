@@ -79,8 +79,8 @@ export default function Home() {
         <div className="lxIn lxHeroG">
           <div className="lxHeroT">
             <span className="lxPill"><span className="lxLive" /> Cardápio digital e loja virtual no link</span>
-            <h1>Venda pelo seu link. <em>Receba o Pix inteiro.</em></h1>
-            <p>Sua loja pronta em 2 minutos, com cara de aplicativo grande. O cliente monta o pedido, paga no Pix e você recebe tudo organizado no celular. Sem comissão por venda.</p>
+            <h1>Seu delivery com cara de app. <em>Sem pagar comissão.</em></h1>
+            <p>Cardápio digital ou loja virtual pronta em 2 minutos. O cliente escolhe, paga no Pix e o pedido chega organizado no seu celular. O dinheiro cai direto na sua conta.</p>
             <div className="lxCtas">
               <Link className="lxBtn" href="/entrar?criar=1">Testar 18 dias grátis <I n="arrow" s={18} /></Link>
               <a className="lxBtn2" href="#exemplos">Ver lojas prontas</a>
@@ -91,9 +91,9 @@ export default function Home() {
           </div>
           <div className="lxStage" aria-label="Loja de exemplo funcionando">
             <div className="lxGlow" />
-            <div className="lxPhone"><iframe src="/exemplo/acai-da-vila" title="Loja de exemplo Açaí da Vila" loading="lazy" /></div>
-            <div className="lxFloat f1"><span className="ic g"><I n="bell" s={18} /></span><div><b>Novo pedido #128</b><small>Açaí 500 ml · R$ 24,90</small></div></div>
-            <div className="lxFloat f2"><span className="ic t"><I n="pix" s={18} /></span><div><b>Pix recebido</b><small>R$ 24,90 na sua conta</small></div></div>
+            <div className="lxPhone"><iframe src="/exemplo/brasa-smash" title="Loja de exemplo Brasa Smash" loading="lazy" /></div>
+            <div className="lxFloat f1"><span className="ic g"><I n="bell" s={18} /></span><div><b>Novo pedido #128</b><small>Combo Smash · R$ 32,90</small></div></div>
+            <div className="lxFloat f2"><span className="ic t"><I n="pix" s={18} /></span><div><b>Pix recebido</b><small>R$ 32,90 na sua conta</small></div></div>
           </div>
         </div>
         <div className="lxNums lxIn">

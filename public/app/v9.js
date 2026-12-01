@@ -44,6 +44,6 @@ if (typeof tplCard === 'function') {
 if (window.MV_DEMO) {
   document.documentElement.classList.add('mvdemo');
   var _rl9 = renderLoja;
-  renderLoja = function (s, preview) { var h = _rl9(s, preview); return preview ? h : h.replace('<div class="top">', '<div class="mvdb">Loja de exemplo do MINHAVIT · <a href="/entrar?criar=1">Criar a minha grátis</a></div><div class="top">'); };
+  renderLoja = function (s, preview) { var h = _rl9(s, preview); return preview ? h : h.replace('<div class="top">', '<div class="mvdb">Loja de exemplo do MINHAVIT · <a href="/entrar?criar=1">Testar 18 dias grátis</a></div><div class="top">'); };
 }
 render();
