@@ -73,7 +73,6 @@
   ACT.copylink = function () { copyTxt(storeUrl(), 'Link da loja copiado'); };
   ACT.wa = function () { var s = store(), l = waLink(s.whatsapp, 'Olá! Vim pela loja ' + s.nome + ' no MINHAVIT.'); if (l) window.open(l, '_blank'); else toast('A loja ainda não cadastrou o WhatsApp'); return 'nav'; };
   VIEWS.entregador = function () { return '<div class="wiz"><div class="card" style="text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center"><h2>App do entregador</h2><p class="mut">Está chegando. Por enquanto, os pedidos de entrega aparecem no painel e você avisa o cliente pelo WhatsApp.</p><button class="btn p" data-act="tab" data-v="pedidos" onclick="location.hash=\'painel\'">Voltar ao painel</button></div></div>'; };
-  VIEWS.admin = function () { location.href = '/dono'; return ''; };
   VIEWS.inicio = function () {
     if (M === 'painel') { setTimeout(function () { location.hash = ST.stores.length ? 'painel' : 'cadastro'; }, 0); return ''; }
     if (M === 'loja') { setTimeout(function () { location.hash = 'loja'; }, 0); return ''; }
@@ -258,7 +257,6 @@
     var _menu = pMenu;
     pMenu = function (s) {
       var x = [['/caixa', 'cash', '#E3F6EC', '#0F7B4D', 'Caixa do dia', 'Abrir, fechar, sangria e suprimento'], ['/extrato', 'chart', '#EAEFFF', '#1D3FE0', 'Extrato e planilha', 'Recebimentos por forma de pagamento · baixar CSV']];
-      if (R.isAdmin) x.push(['/dono', 'star', '#FFF2D6', '#8A5200', 'Painel do dono', 'Lojas, assinaturas e taxas']);
       var extra = x.map(function (i) { return '<a href="' + i[0] + '"><span class="eic" style="background:' + i[2] + ';color:' + i[3] + '">' + ic(i[1], 22) + '</span><span><b>' + i[4] + '</b><small>' + i[5] + '</small></span>' + ic('back', 18) + '</a>'; }).join('') +
         '<button data-act="logout"><span class="eic" style="background:#FDECEA;color:#B42318">' + ic('x', 22) + '</span><span><b>Sair</b><small>' + esc(R.email || '') + '</small></span></button>';
       return _menu(s).replace(/<\/div>$/, extra + '</div>');

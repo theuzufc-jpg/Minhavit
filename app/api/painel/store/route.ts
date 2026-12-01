@@ -5,7 +5,6 @@ import { toMyStore } from "@/lib/myStore";
 import { pickStore } from "@/lib/curStore";
 import { THEMES } from "@/lib/themes";
 import { mpConfigured, platformConfigured } from "@/lib/mp";
-import { isAdmin } from "@/lib/isAdmin";
 
 const slugify = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "loja";
 
@@ -16,8 +15,7 @@ export async function GET() {
     const { row: s } = await pickStore(db, user.id);
     if (!s) return NextResponse.json({ store: null, email: user.email });
     const { count } = await db.from("products").select("id", { count: "exact", head: true }).eq("store_id", s.id);
-    const admin = await isAdmin(db, user);
-    return NextResponse.json({ store: toMyStore(s), productCount: count ?? 0, isAdmin: admin, email: user.email, mpAvailable: mpConfigured(), plansAvailable: platformConfigured() });
+    return NextResponse.json({ store: toMyStore(s), productCount: count ?? 0, isAdmin: false, email: user.email, mpAvailable: mpConfigured(), plansAvailable: platformConfigured() });
   } catch (e) { return errorResponse(e); }
 }
 
