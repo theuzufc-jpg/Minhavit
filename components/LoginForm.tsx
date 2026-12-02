@@ -17,7 +17,6 @@ export default function LoginForm({ initial = "entrar", erro }: { initial?: "ent
         const { error } = await browserDb().auth.signUp({ email: f.email.trim().toLowerCase(), password: f.password,
           options: { data: { name: f.name.trim().slice(0, 60) }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/painel` } });
         if (error) throw error;
-        await browserDb().auth.signOut();
         setMsg("Enviamos um link de confirmação para seu e-mail. Confirme antes de entrar.");
         return;
       }
@@ -37,6 +36,8 @@ export default function LoginForm({ initial = "entrar", erro }: { initial?: "ent
       if (st && st.external && !st.external.google) throw new Error("O login com Google ainda está sendo ativado. Use e-mail e senha por enquanto.");
       const { error } = await browserDb().auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth/callback?next=/painel`, queryParams: { prompt: "select_account" } } });
       if (error) throw new Error(error.message);
+      // O SDK inicia a navegação; se o navegador a impedir, não deixar o botão preso.
+      window.setTimeout(() => { setBusy(false); setMsg("Se o Google não abriu, tente novamente ou use e-mail e senha."); }, 12000);
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "Erro"); setBusy(false);
     }
