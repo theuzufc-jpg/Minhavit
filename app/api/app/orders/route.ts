@@ -77,7 +77,7 @@ export async function POST(req: Request) {
       ...(P.desc ? { desconto: P.desc } : {}), ...(P.cupom ? { cupom: P.cupom } : {}), entrega: P.entrega,
       pag: { metodo: P.pag, status: online || P.pag === "pixzap" ? "aguardando" : "na entrega", troco: P.troco },
       etapa: online ? 0 : 1, codigo: String(1000 + Math.floor(Math.random() * 9000)), criado: now, agendado: P.agendado,
-      hist: [{ t: now, s: "Pedido recebido" }, ...(online ? [] : [{ t: now, s: "Pagamento na entrega" }])],
+      hist: [{ t: now, s: "Pedido recebido" }, ...(online ? [] : [{ t: now, s: P.pag === "pixzap" ? "Pix pendente" : "Pagamento na entrega" }])],
       ...(mins ? { pixExp: now + mins * 60000 } : {}),
       dn, ...(cfg.numDia ? { numDia: true } : {}), ...(zap ? { zap: true } : {}), ...(P.enc ? { enc: P.enc } : {}),
       ...(b.ck?.presente ? { presente: String(b.ck.presente).slice(0, 80) } : {}),

@@ -209,7 +209,8 @@ function xZapMsg(s, o) {
   if (o.desconto) L.push('Desconto' + (o.cupom ? ' (' + o.cupom + ')' : '') + ': -' + brl(o.desconto));
   L.push('💰 *TOTAL: ' + brl(o.total) + '*');
   L.push('');
-  var forma = { pixzap: 'Pix', pixmanual: 'Pix', dinheiro: 'Dinheiro', cartaoentrega: 'Cartão na entrega', pix: 'Pix (já pago no site)', cartao: 'Cartão (já pago no site)' }[P.metodo] || P.metodo;
+  var forma = { pixzap: 'Pix pendente', pixmanual: 'Pix aguardando confirmação', dinheiro: 'Dinheiro na entrega', cartaoentrega: 'Cartão na entrega', pix: 'Pix', cartao: 'Cartão' }[P.metodo] || P.metodo;
+  if ((P.metodo === 'pix' || P.metodo === 'cartao' || P.metodo === 'pixmanual' || P.metodo === 'pixzap') && P.status === 'pago') forma += ' (confirmado)';
   L.push('💳 *Pagamento:* ' + forma);
   if (P.troco) L.push('💵 Troco para ' + brl(P.troco) + ' (devolver ' + brl(Math.max(0, P.troco - o.total)) + ')');
   if (P.metodo === 'pixzap' && R.chave && R.chave.v) {
