@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireStore, errorResponse, HttpError } from "@/lib/auth";
 import { platformConfigured } from "@/lib/mp";
 import { criarAssinatura, cancelarAssinatura, sincronizar } from "@/lib/assinatura";
+import { mutateConfig } from "@/lib/app/mutateConfig";
 
 // Assinar o Essencial com cobrança automática no cartão (Mercado Pago).
 export async function POST(req: Request) {
@@ -15,8 +16,7 @@ export async function POST(req: Request) {
     const email = String(b.email || user.email || "").trim();
     if (!/^\S+@\S+\.\S+$/.test(email)) throw new HttpError(400, "Informe o e-mail da sua conta do Mercado Pago.");
     const s = await criarAssinatura(store, email, !!b.anual);
-    const cfg = { ...store.config, sub: { id: s.id, status: "pending", per: s.per, email } };
-    await db.from("stores").update({ config: cfg }).eq("id", store.id);
+    await mutateConfig(db, store.id, (cfg) => ({ ...cfg, sub: { id: s.id, status: "pending", per: s.per, email } }));
     return NextResponse.json({ url: s.url });
   } catch (e) { return errorResponse(e); }
 }
@@ -37,8 +37,7 @@ export async function DELETE() {
     const { store, db } = await requireStore();
     const sub = store.config?.sub;
     if (sub?.id) { try { await cancelarAssinatura(sub.id); } catch { /* já cancelada */ } }
-    const cfg = { ...store.config }; delete cfg.sub;
-    await db.from("stores").update({ config: cfg }).eq("id", store.id);
+    await mutateConfig(db, store.id, (cfg) => { delete cfg.sub; return cfg; });
     return NextResponse.json({ ok: true });
   } catch (e) { return errorResponse(e); }
 }

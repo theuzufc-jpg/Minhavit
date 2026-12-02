@@ -4,13 +4,11 @@ import { NextResponse } from "next/server";
 import { requireStore, errorResponse, HttpError } from "@/lib/auth";
 import { drvList } from "@/lib/entregador";
 import { statusColumns } from "@/lib/app/orders";
+import { mutateConfig } from "@/lib/app/mutateConfig";
 
 const tok = () => randomBytes(18).toString("base64url");
 async function saveDrv(db: any, store: any, drv: any) {
-  const { data: fresh } = await db.from("stores").select("config").eq("id", store.id).single();
-  const cfg = { ...(fresh?.config || store.config || {}), drv };
-  const { error } = await db.from("stores").update({ config: cfg }).eq("id", store.id);
-  if (error) throw error;
+  await mutateConfig(db, store.id, (cfg) => ({ ...cfg, drv }));
   return drv;
 }
 function base(store: any) { const D = { ...(store.config?.drv || {}) }; D.list = drvList(store.config); delete D.token; delete D.criado; return D; }

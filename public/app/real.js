@@ -128,8 +128,10 @@
           saving = true; var sent = js;
           api('/api/app/store', { method: 'PUT', body: { config: s } }).then(function (r) {
             saving = false; var cur = ST.stores[0];
+            var unchanged = JSON.stringify(cur) === sent;
             ['slug', 'plano', 'assin', 'pag'].forEach(function (k) { cur[k] = r.store[k]; }); if (r.store.receb) { cur.receb = cur.receb || r.store.receb; cur.receb.mpOk = r.store.receb.mpOk; cur.receb.modo = r.store.receb.modo; }
-            snap.store = JSON.stringify(cur) === sent ? JSON.stringify(cur) : sent;
+            cur.revision = r.store.revision;
+            snap.store = unchanged ? JSON.stringify(cur) : sent;
             if (JSON.stringify(cur) !== snap.store) sync();
           }).catch(function (e) { saving = false; toast(e.message); reloadStore(); });
         }
@@ -338,14 +340,14 @@
       window.__qr = o && o.pixCopy; try { return _pay(s); } finally { window.__qr = null; }
     };
 
-    /* comprovante do Pix na chave: conferido de verdade */
+    /* Comprovante é apenas apoio à conferência; o lojista confirma no banco. */
     checkComp = function (o, img) {
       if (!o.token) return;
       o.comp = { img: img, checking: true }; render();
       api('/api/app/pedido/' + o.token, { body: { action: 'comp', image: img } }).then(function (r) {
         var d = put(r.order); UI.orderId = d.id;
-        if (d.comp && d.comp.ok) { toast('Comprovante conferido ✓'); if (UI.ckStep === 'pixchave') { UI.ckStep = 'pixok'; render(); setTimeout(function () { if (UI.ckStep === 'pixok') { UI.ckStep = null; UI.ck = {}; go('pedido'); } }, 2200); return; } }
-        else { d.comp = { ok: true, t: Date.now(), wait: true }; toast('Comprovante enviado. A loja vai conferir e confirmar.'); }
+        toast('Comprovante enviado. A loja vai confirmar o Pix no banco.');
+        if (UI.ckStep === 'pixchave') { UI.ckStep = null; UI.ck = {}; go('pedido'); }
         render();
       }).catch(function (e) { o.comp = null; toast(e.message); render(); });
     };
@@ -371,7 +373,7 @@
     try { var ag = JSON.parse(sessionStorage.getItem('mv-again') || 'null'); if (ag && M === 'loja') { sessionStorage.removeItem('mv-again'); ag.forEach(function (i) { UI.cart.push({ key: uid(), sid: s0.id, pid: i.pid, n: i.n, img: i.img, qtd: i.qtd, preco: i.preco, extra: i.extra || 0, ops: i.ops || [], obs: i.obs || '', sel: i.sel || {}, v: i.v }); }); } } catch (e) {}
     ACT.pxnew = function () {
       var o = cur(); if (!o || !o.token) return;
-      if (o.pag.metodo !== 'pixmanual') { toast('Faça o pedido de novo para gerar outro Pix.'); return ACT.pxswap({}); }
+      if (o.cancelado || o.naoPago || o.pag.metodo !== 'pixmanual') { toast('Faça um novo pedido para reservar o estoque novamente.'); return ACT.pxswap({}); }
       api('/api/app/pedido/' + o.token, { body: { action: 'renew' } }).then(function (r) { put(r.order); UI.ckStep = 'pixchave'; render(); }).catch(function (e) { toast(e.message); });
     };
     ACT.pxreopen = function () { var o = cur(); if (!o) return; UI.ckStep = o.pag.metodo === 'pixmanual' ? 'pixchave' : 'pix'; go('loja'); return 'nav'; };

@@ -28,27 +28,27 @@ export async function POST(req: Request) {
       const p = await mpFetch(`/v1/payments/${id}`, process.env.MP_PLATFORM_ACCESS_TOKEN!);
       const [kind, sid, plan, ppid, per] = String(p.external_reference ?? "").split(":");
       if (kind !== "plan") return NextResponse.json({ ok: true });
-      const { data: pp } = await db.from("plan_payments").select("status").eq("id", Number(ppid)).maybeSingle();
-      if (!pp || pp.status === "approved") return NextResponse.json({ ok: true });
-      await db.from("plan_payments").update({ status: p.status, mp_payment_id: String(p.id) }).eq("id", Number(ppid));
+      const { data: pp } = await db.from("plan_payments").select("status, store_id, plan, amount_cents, mp_payment_id").eq("id", Number(ppid)).maybeSingle();
+      if (!pp || pp.status === "approved" || !["mensal", "anual"].includes(per) || p.currency_id !== "BRL" || pp.store_id !== Number(sid) || pp.plan !== plan || pp.amount_cents !== Math.round(Number(p.transaction_amount) * 100) || (pp.mp_payment_id && pp.mp_payment_id !== String(p.id))) return NextResponse.json({ ok: true });
       if (p.status === "approved") {
-        const { data: s } = await db.from("stores").select("plan_paid_until").eq("id", Number(sid)).single();
-        const base = Math.max(Date.now(), s?.plan_paid_until ? new Date(s.plan_paid_until).getTime() : 0);
-        await db.from("stores").update({ plan, plan_status: "ativo", plan_paid_until: new Date(base + (per === "anual" ? 365 : 30) * 86400000).toISOString() }).eq("id", Number(sid));
-      }
+        const { error } = await db.rpc("mv_apply_plan_payment", { p_store_id: Number(sid), p_plan_payment_id: Number(ppid), p_plan: plan, p_payment_id: String(p.id), p_amount: pp.amount_cents, p_days: per === "anual" ? 365 : 30 });
+        if (error) throw error;
+      } else await db.from("plan_payments").update({ status: p.status, mp_payment_id: String(p.id) }).eq("id", Number(ppid)).neq("status", "approved");
       return NextResponse.json({ ok: true });
     }
     const { data: store } = await db.from("stores").select("*").eq("id", Number(u.searchParams.get("s"))).maybeSingle();
     if (!store) return NextResponse.json({ ok: true });
     const p = await mpFetch(`/v1/payments/${id}`, await sellerToken(db, store));
-    const { data: o } = await db.from("orders").select("id, pay_status, status, items, doc").eq("store_id", store.id).eq("id", Number(String(p.external_reference ?? "").split(":")[1])).maybeSingle();
-    if (!o) return NextResponse.json({ ok: true });
+    const [kind, orderId] = String(p.external_reference ?? "").split(":");
+    const { data: o } = await db.from("orders").select("id, pay_status, status, items, doc, total_cents, mp_payment_id").eq("store_id", store.id).eq("id", Number(orderId)).maybeSingle();
+    if (kind !== "order" || !o || p.currency_id !== "BRL" || (store.mp_user_id && String(p.collector_id) !== String(store.mp_user_id)) ||
+      o.total_cents !== Math.round(Number(p.transaction_amount) * 100) || (o.mp_payment_id && o.mp_payment_id !== String(p.id))) return NextResponse.json({ ok: true });
     if (p.status === "approved" && o.pay_status !== "pago") {
       if (o.doc) {
         const doc = markPaidDoc(o.doc, "Pagamento confirmado pelo Mercado Pago");
-        await db.from("orders").update({ doc, ...statusColumns(doc), paid_at: new Date().toISOString(), paid_late: o.pay_status === "expirado", mp_payment_id: String(p.id), updated_at: new Date().toISOString() }).eq("id", o.id);
+        await db.from("orders").update({ doc, ...statusColumns(doc), paid_at: new Date().toISOString(), paid_late: o.pay_status === "expirado", mp_payment_id: String(p.id), updated_at: new Date().toISOString() }).eq("id", o.id).neq("pay_status", "pago");
       } else
-      await db.from("orders").update({ pay_status: "pago", paid_at: new Date().toISOString(), paid_late: o.pay_status === "expirado", mp_payment_id: String(p.id), status: o.status === "cancelado" ? "novo" : o.status }).eq("id", o.id);
+      await db.from("orders").update({ pay_status: "pago", paid_at: new Date().toISOString(), paid_late: o.pay_status === "expirado", mp_payment_id: String(p.id), status: o.status }).eq("id", o.id).neq("pay_status", "pago");
     } else if (["rejected", "cancelled"].includes(p.status) && o.pay_status === "aguardando") {
       await db.from("orders").update({ mp_payment_id: String(p.id) }).eq("id", o.id);
     }

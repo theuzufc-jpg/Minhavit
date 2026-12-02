@@ -13,9 +13,13 @@ export default function LoginForm({ initial = "entrar", erro }: { initial?: "ent
     setMsg(null); setBusy(true);
     try {
       if (tab === "criar") {
-        const r = await fetch("/api/auth/signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) });
-        const j = await r.json();
-        if (!r.ok) throw new Error(j.error);
+        if (f.password.length < 8) throw new Error("A senha precisa de pelo menos 8 caracteres.");
+        const { error } = await browserDb().auth.signUp({ email: f.email.trim().toLowerCase(), password: f.password,
+          options: { data: { name: f.name.trim().slice(0, 60) }, emailRedirectTo: `${window.location.origin}/auth/callback?next=/painel` } });
+        if (error) throw error;
+        await browserDb().auth.signOut();
+        setMsg("Enviamos um link de confirmação para seu e-mail. Confirme antes de entrar.");
+        return;
       }
       const { error } = await browserDb().auth.signInWithPassword({ email: f.email.trim().toLowerCase(), password: f.password });
       if (error) throw new Error(/invalid/i.test(error.message) ? "E-mail ou senha errados." : error.message);
@@ -58,7 +62,7 @@ export default function LoginForm({ initial = "entrar", erro }: { initial?: "ent
       <div className="ou"><span>ou com e-mail</span></div>
       {tab === "criar" && <label className="lbl">Seu nome<input className="inp" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="name" /></label>}
       <label className="lbl">E-mail<input className="inp" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" placeholder="voce@email.com" /></label>
-      <label className="lbl">Senha<input className="inp" type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete={tab === "entrar" ? "current-password" : "new-password"} placeholder="mínimo 6 caracteres" /></label>
+      <label className="lbl">Senha<input className="inp" type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete={tab === "entrar" ? "current-password" : "new-password"} placeholder="mínimo 8 caracteres" /></label>
       {msg && <div className="note">{msg}</div>}
       <button className="btnP" disabled={busy}>{busy ? "Aguarde..." : tab === "entrar" ? "Entrar" : "Criar conta"}</button>
       {tab === "entrar" && <button type="button" className="link" onClick={reset}>Esqueci minha senha</button>}

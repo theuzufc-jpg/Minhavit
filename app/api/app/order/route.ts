@@ -21,11 +21,16 @@ export async function PATCH(req: Request) {
     delete next.drvSet;
     if (!next.cancelado && (cur.etapa ?? 0) > (next.etapa ?? 0)) next.etapa = cur.etapa;
     next.pag = { ...cur.pag, status: doc?.pag?.status ?? cur.pag?.status };
+    if (cur.cancelado && row.pay_status === "expirado" && next.pag.status === "pago") {
+      next.cancelado = true; next.naoPago = cur.naoPago; next.tarde = true; next.etapa = cur.etapa;
+    }
     delete next.token; delete next.dbId; delete next.pixCopy; delete next.checkoutUrl; next.id = cur.id;
     const cols = statusColumns(next);
     const patch: any = { doc: next, ...cols, updated_at: new Date().toISOString() };
     if (cols.pay_status === "pago" && row.pay_status !== "pago") patch.paid_at = new Date().toISOString();
-    await db.from("orders").update(patch).eq("id", row.id);
+    const { data: updated } = await db.from("orders").update(patch).eq("id", row.id)
+      .eq("updated_at", row.updated_at).select("id").maybeSingle();
+    if (!updated) throw new HttpError(409, "Este pedido mudou em outra tela. Atualize o painel.");
     if (cols.status === "cancelado" && row.status !== "cancelado" && row.pay_status !== "expirado") await restockCfg(db, store.id, row.cart);
     return NextResponse.json({ order: docOf({ ...row, ...patch }) });
   } catch (e) { return errorResponse(e); }

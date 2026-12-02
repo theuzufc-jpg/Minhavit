@@ -10,7 +10,7 @@ async function gatewayToken() {
   try { return await getVercelOidcToken(); } catch { return null; }
 }
 
-/** Lê o comprovante com IA e confere valor, data e recebedor. Se bater, marca o pedido como pago. */
+/** A leitura de um comprovante apenas ajuda o lojista a conferir: não confirma liquidação bancária. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function checkProof(db: any, orderId: number) {
   const { data: o } = await db.from("orders").select("*").eq("id", orderId).single();
@@ -55,10 +55,8 @@ export async function checkProof(db: any, orderId: number) {
     const { data: dup } = await db.from("orders").select("id").eq("store_id", o.store_id).neq("id", o.id).contains("proof_check", { read: { paidAtISO: read.paidAtISO, amountBRL: read.amountBRL } }).limit(1);
     if (dup?.length) reasons.push("Comprovante já usado em outro pedido");
   }
-  const verdict = reasons.length ? "suspeito" : "ok";
+  const verdict = reasons.length ? "suspeito" : "compativel";
   const pc = { verdict, reasons, read, model: MODEL, at: new Date().toISOString() };
-  const patch: Record<string, unknown> = { proof_check: pc };
-  if (verdict === "ok" && o.pay_status !== "pago") { patch.pay_status = "pago"; patch.paid_at = new Date().toISOString(); patch.paid_late = o.pay_status === "expirado"; }
-  await db.from("orders").update(patch).eq("id", o.id);
+  await db.from("orders").update({ proof_check: pc }).eq("id", o.id);
   return pc;
 }
