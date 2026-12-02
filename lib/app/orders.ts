@@ -40,12 +40,12 @@ export async function restockCfg(db: any, storeId: number, cart: any[]) {
 
 /** Pix vencido: marca expirado e devolve o estoque (chamado ao ler pedidos). */
 export async function expireOverdue(db: any, storeId: number) {
-  const { data: rows } = await db.from("orders").select("id, doc, cart").eq("store_id", storeId).eq("pay_status", "aguardando").lt("pix_expires_at", new Date().toISOString()).not("doc", "is", null);
+  const { data: rows } = await db.from("orders").select("id, doc, cart").eq("store_id", storeId).in("pay_status", ["aguardando", "comprovante_enviado"]).lt("pix_expires_at", new Date().toISOString()).not("doc", "is", null);
   for (const r of rows ?? []) {
     const doc = r.doc; if (doc.comp?.ok || doc.etapa > 0) continue;
     doc.cancelado = true; doc.naoPago = "expirado"; doc.pag.status = "expirado"; doc.hist = [...(doc.hist || []), { t: Date.now(), s: "Pix expirou sem pagamento" }];
     const { data: claimed } = await db.from("orders").update({ doc, ...statusColumns(doc), updated_at: new Date().toISOString() })
-      .eq("id", r.id).eq("pay_status", "aguardando").select("id").maybeSingle();
+      .eq("id", r.id).in("pay_status", ["aguardando", "comprovante_enviado"]).select("id").maybeSingle();
     if (claimed) await restockCfg(db, storeId, r.cart);
   }
 }

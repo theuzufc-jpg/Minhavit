@@ -373,7 +373,7 @@
     try { var ag = JSON.parse(sessionStorage.getItem('mv-again') || 'null'); if (ag && M === 'loja') { sessionStorage.removeItem('mv-again'); ag.forEach(function (i) { UI.cart.push({ key: uid(), sid: s0.id, pid: i.pid, n: i.n, img: i.img, qtd: i.qtd, preco: i.preco, extra: i.extra || 0, ops: i.ops || [], obs: i.obs || '', sel: i.sel || {}, v: i.v }); }); } } catch (e) {}
     ACT.pxnew = function () {
       var o = cur(); if (!o || !o.token) return;
-      if (o.pag.metodo !== 'pixmanual') { toast('Faça o pedido de novo para gerar outro Pix.'); return ACT.pxswap({}); }
+      if (o.cancelado || o.naoPago || o.pag.metodo !== 'pixmanual') { toast('Faça um novo pedido para reservar o estoque novamente.'); return ACT.pxswap({}); }
       api('/api/app/pedido/' + o.token, { body: { action: 'renew' } }).then(function (r) { put(r.order); UI.ckStep = 'pixchave'; render(); }).catch(function (e) { toast(e.message); });
     };
     ACT.pxreopen = function () { var o = cur(); if (!o) return; UI.ckStep = o.pag.metodo === 'pixmanual' ? 'pixchave' : 'pix'; go('loja'); return 'nav'; };

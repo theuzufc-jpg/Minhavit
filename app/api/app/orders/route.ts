@@ -142,7 +142,14 @@ export async function POST(req: Request) {
         return fail("O pagamento online não está disponível agora. Escolha outra forma de pagamento.");
       }
     }
-    await db.from("orders").update(patch).eq("id", order.id);
+    // O webhook pode confirmar o Pix antes de a criação terminar; não sobrescrever o pagamento.
+    const { data: completed, error: patchError } = await db.from("orders").update(patch).eq("id", order.id)
+      .eq("pay_status", "aguardando").select("*").maybeSingle();
+    if (patchError) throw patchError;
+    if (!completed) {
+      const { data: fresh } = await db.from("orders").select("*").eq("id", order.id).single();
+      if (fresh) return NextResponse.json({ order: docOf(fresh) });
+    }
     // aviso no celular do lojista
     if (row.config?.pushSubs?.length) {
       try {
@@ -152,7 +159,7 @@ export async function POST(req: Request) {
         }
       } catch (e) { console.error(e); }
     }
-    return NextResponse.json({ order: docOf({ ...order, ...patch }) });
+    return NextResponse.json({ order: docOf(completed ?? { ...order, ...patch }) });
   } catch (e) {
     if (reserved) { try { await restockCfg(reserved.db, reserved.storeId, reserved.cart); } catch (releaseError) { console.error("Falha ao devolver estoque", releaseError); } }
     console.error(e); return fail(e instanceof Error ? e.message : "Erro ao criar pedido", 500);

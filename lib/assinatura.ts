@@ -30,6 +30,7 @@ export async function sincronizar(db: any, storeId: number) {
   const { data: row } = await db.from("stores").select("id, config").eq("id", storeId).maybeSingle();
   const sub = row?.config?.sub; if (!sub?.id) return null;
   const pre = await mpFetch(`/preapproval/${sub.id}`, tok());
+  if (!String(pre.external_reference ?? "").startsWith(`sub:${storeId}:`)) throw new Error("Assinatura não pertence à loja.");
   const per = String(pre.external_reference ?? "").split(":")[2] === "anual" ? "anual" : "mensal";
   let cobrancas: any[] = [];
   try { const r = await mpFetch(`/authorized_payments/search?preapproval_id=${sub.id}`, tok()); cobrancas = r.results ?? []; } catch { /* sem cobranças ainda */ }

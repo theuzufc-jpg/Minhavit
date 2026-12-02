@@ -29,7 +29,7 @@ export async function POST(req: Request) {
       const [kind, sid, plan, ppid, per] = String(p.external_reference ?? "").split(":");
       if (kind !== "plan") return NextResponse.json({ ok: true });
       const { data: pp } = await db.from("plan_payments").select("status, store_id, plan, amount_cents, mp_payment_id").eq("id", Number(ppid)).maybeSingle();
-      if (!pp || pp.status === "approved" || p.currency_id !== "BRL" || pp.store_id !== Number(sid) || pp.plan !== plan || pp.amount_cents !== Math.round(Number(p.transaction_amount) * 100) || (pp.mp_payment_id && pp.mp_payment_id !== String(p.id))) return NextResponse.json({ ok: true });
+      if (!pp || pp.status === "approved" || !["mensal", "anual"].includes(per) || p.currency_id !== "BRL" || pp.store_id !== Number(sid) || pp.plan !== plan || pp.amount_cents !== Math.round(Number(p.transaction_amount) * 100) || (pp.mp_payment_id && pp.mp_payment_id !== String(p.id))) return NextResponse.json({ ok: true });
       if (p.status === "approved") {
         const { error } = await db.rpc("mv_apply_plan_payment", { p_store_id: Number(sid), p_plan_payment_id: Number(ppid), p_plan: plan, p_payment_id: String(p.id), p_amount: pp.amount_cents, p_days: per === "anual" ? 365 : 30 });
         if (error) throw error;
