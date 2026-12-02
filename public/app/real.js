@@ -116,24 +116,27 @@
     try { var u0 = JSON.parse(sessionStorage.getItem('mv-ui') || 'null'); if (u0 && u0.tab) UI.tab = u0.tab; } catch (e) {}
     var snap = { store: R.store ? JSON.stringify(R.store) : null, orders: {} };
     ST.orders.forEach(function (o) { snap.orders[o.id] = JSON.stringify(o); });
-    var saveT = null, saving = false;
+    var saveT = null, saving = false, pendingSave = null;
 
     window.mvReload = function () { return reloadStore(); };
     function reloadStore() { return api('/api/app/me').then(function (r) { if (r.store) { ST.stores = [r.store]; snap.store = JSON.stringify(r.store); R.mpAvailable = r.mpAvailable; R.plansAvailable = r.plansAvailable; } render(); }); }
     function sync() {
       var s = ST.stores[0];
-      if (s && !saving) {
+      if (saving) return pendingSave ? pendingSave.then(function (ok) { return ok && sync(); }) : Promise.resolve(false);
+      if (s) {
         var js = JSON.stringify(s);
         if (js !== snap.store) {
           saving = true; var sent = js;
-          api('/api/app/store', { method: 'PUT', body: { config: s } }).then(function (r) {
+          pendingSave = api('/api/app/store', { method: 'PUT', body: { config: s } }).then(function (r) {
             saving = false; var cur = ST.stores[0];
             var unchanged = JSON.stringify(cur) === sent;
             ['slug', 'plano', 'assin', 'pag'].forEach(function (k) { cur[k] = r.store[k]; }); if (r.store.receb) { cur.receb = cur.receb || r.store.receb; cur.receb.mpOk = r.store.receb.mpOk; cur.receb.modo = r.store.receb.modo; }
             cur.revision = r.store.revision;
             snap.store = unchanged ? JSON.stringify(cur) : sent;
-            if (JSON.stringify(cur) !== snap.store) sync();
-          }).catch(function (e) { saving = false; toast(e.message); reloadStore(); });
+            if (JSON.stringify(cur) !== snap.store) return sync();
+            return true;
+          }).catch(function (e) { saving = false; toast(e.message); reloadStore(); return false; });
+          return pendingSave;
         }
       }
       ST.orders.forEach(function (o) {
@@ -141,8 +144,17 @@
         snap.orders[o.id] = j;
         api('/api/app/order', { method: 'PATCH', body: { id: o.id, doc: o } }).catch(function (e) { toast(e.message); });
       });
+      return Promise.resolve(true);
     }
     save = function () { clearTimeout(saveT); saveT = setTimeout(sync, 600); try { sessionStorage.setItem('mv-ui', JSON.stringify({ tab: UI.tab })); } catch (e) {} };
+    ACT.rcsave = function () {
+      var s = store(), k = recebOf(s).chave;
+      if (!String(k.v || '').trim() || !String(k.nome || '').trim()) { toast('Preencha a chave Pix e o nome do recebedor.'); return; }
+      clearTimeout(saveT);
+      toast('Salvando dados do Pix…');
+      sync().then(function (ok) { if (ok) toast('Dados do Pix salvos na loja.'); });
+      return 'nav';
+    };
     window.addEventListener('beforeunload', function () { if (saveT) { clearTimeout(saveT); sync(); } });
 
     /* pedidos novos chegando (consulta a cada 8 s) */
@@ -221,7 +233,7 @@
     ACT.autocreate = function () { toast('A conta automática chega em breve.'); };
     ACT.mecon = function () { toast('A geração de etiquetas pelo Melhor Envio chega em breve. Por enquanto o frete é calculado pela região do CEP.'); };
     var mp = new URLSearchParams(location.search).get('mp');
-    if (mp) { setTimeout(function () { toast(mp === 'ok' ? 'Mercado Pago conectado! Pix e cartão confirmam sozinhos.' : 'Não deu para conectar o Mercado Pago. Tente de novo.'); }, 300); history.replaceState(null, '', '/painel#painel'); if (mp === 'ok') { UI.tab = 'config'; } }
+    if (mp) { var mpMsg = { ok: 'Mercado Pago conectado! Pix e cartão confirmam sozinhos.', negado: 'A autorização foi cancelada no Mercado Pago. Tente novamente.', expirou: 'A autorização expirou. Toque em Conectar Mercado Pago novamente.', sessao: 'Sua sessão mudou durante a conexão. Entre novamente na mesma conta e tente de novo.', credenciais: 'O Mercado Pago recusou a conexão. Confira a URL de retorno e as credenciais do aplicativo.', erro: 'Não foi possível concluir a conexão. Tente novamente.' }; setTimeout(function () { toast(mpMsg[mp] || mpMsg.erro); }, 300); history.replaceState(null, '', '/painel#painel'); UI.tab = 'config'; }
 
     /* mensalidade por Pix (vai para a conta da plataforma) */
     var planPoll = null;
