@@ -93,7 +93,8 @@ function prodImg(src, alt, cls) {
 /* etapas do pedido */
 function etapas(o, s) {
   var c = s.tipo === 'comida', t = o.entrega.tipo;
-  return ['Pedido recebido', 'Pagamento confirmado', c ? 'Em preparo' : 'Separando', t === 'retirada' ? 'Pronto para retirar' : t === 'local' ? 'Saiu para entrega' : 'Enviado', t === 'retirada' ? 'Retirado' : 'Entregue'];
+  var pay = o.pag && o.pag.status === 'pago' ? 'Pagamento confirmado' : o.pag && o.pag.metodo === 'pixzap' ? 'Pix pendente' : 'Pagamento na entrega';
+  return ['Pedido recebido', pay, c ? 'Em preparo' : 'Separando', t === 'retirada' ? 'Pronto para retirar' : t === 'local' ? 'Saiu para entrega' : 'Enviado', t === 'retirada' ? 'Retirado' : 'Entregue'];
 }
 function colNames(s) { return s.tipo === 'comida' ? ['Aguardando pagamento', 'Novos', 'Em preparo', 'Saiu / pronto', 'Concluídos'] : ['Aguardando pagamento', 'Para separar', 'Separando', 'Enviado / pronto', 'Entregues']; }
 function nextLabel(o, s) {

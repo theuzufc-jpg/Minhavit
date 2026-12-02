@@ -11,8 +11,8 @@ function recebOf(s) {
   if (!s.receb) s.receb = s.pag && s.pag.mp ? { modo: 'mp', mpOk: true, mpEmail: 'financeiro@' + s.slug + '.com.br', auto: {}, chave: { tipo: 'Celular', v: '', nome: '' } } : { modo: 'chave', mpOk: false, auto: {}, chave: { tipo: 'Celular', v: '', nome: '' } };
   return s.receb;
 }
-function autoOk(s) { var R = recebOf(s); return (R.modo === 'mp' && R.mpOk) || (R.modo === 'auto' && R.auto.ok); }
-function syncPag(s) { var R = recebOf(s), ok = autoOk(s); s.pag.mp = ok; s.pag.pixManual = !ok; }
+function autoOk(s) { var R = recebOf(s); return R.modo === 'mp' && !!R.mpOk; }
+function syncPag(s) { var R = recebOf(s), ok = autoOk(s); s.pag.mp = ok; s.pag.pixManual = R.modo === 'chave' && !!String(R.chave && R.chave.v || '').trim(); }
 ST.stores.forEach(function (s) { recebOf(s); syncPag(s); });
 pagNome = function (m) { return { pix: 'Pix (confirmação automática)', cartao: 'Cartão de crédito online', pixmanual: 'Pix na chave da loja', dinheiro: 'Dinheiro na entrega', cartaoentrega: 'Cartão na entrega' }[m] || m; };
 function pixCode(s, o) { var R = recebOf(s); return '00020126' + (R.modo === 'chave' ? '360014br.gov.bcb.pix01' + String(R.chave.v).replace(/\D/g, '').slice(0, 14) : '580014br.gov.bcb.pix0136' + o.id + '-mvit') + '5204000053039865406' + (o.total / 100).toFixed(2) + '5802BR59' + String(R.chave.nome || s.nome).slice(0, 20).toUpperCase() + '6009' + s.cidade.split('/')[0].toUpperCase().slice(0, 15) + '6304A1F3'; }
@@ -188,7 +188,7 @@ Object.assign(ACT, {
   plsim: function (d) { var s = store(), A = assinOf(s); if (d.v === 'atrasado') { if (s.plano === 'Grátis') s.plano = A.anterior || 'Essencial'; A.status = 'atrasado'; A.venc = Date.now() - 864e5; } else if (d.v === 'suspenso') { A.anterior = s.plano === 'Grátis' ? (A.anterior || 'Essencial') : s.plano; s.plano = 'Grátis'; A.status = 'suspenso'; A.venc = Date.now() - 4 * 864e5; } else { if (A.anterior) s.plano = A.anterior; A.status = 'ok'; A.anterior = null; A.venc = Date.now() + 12 * 864e5; } save(); }
 });
 var _setIn6 = setIn;
-setIn = function (k, v, c) { var a = k.split('.'); if (a[0] === 'rc') { var R = recebOf(store()); if (['doc', 'nasc', 'saque'].indexOf(a[1]) >= 0) R.auto[a[1]] = v; else R.chave[a[1]] = v; save(); return; } return _setIn6(k, v, c); };
+setIn = function (k, v, c) { var a = k.split('.'); if (a[0] === 'rc') { var s = store(), R = recebOf(s); if (['doc', 'nasc', 'saque'].indexOf(a[1]) >= 0) R.auto[a[1]] = v; else R.chave[a[1]] = v; syncPag(s); save(); return; } return _setIn6(k, v, c); };
 var _pagsw6 = ACT.pagsw;
 ACT.pagsw = function (d) { _pagsw6(d); syncPag(store()); };
 render();

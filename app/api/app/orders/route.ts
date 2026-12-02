@@ -63,7 +63,7 @@ export async function POST(req: Request) {
       if (cfg.enc.umPorHora && P.enc.hora && doDia.some((o: any) => o.doc?.enc?.hora === P.enc.hora)) return fail("Esse horário já foi reservado. Escolha outro.");
     }
     const online = ["pix", "cartao", "pixmanual"].includes(P.pag);
-    const zap = cfg.fechar === "whats" || P.pag === "pixzap";
+    const zap = cfg.fechar === "whats" || cfg.fechar === "ambos" || P.pag === "pixzap";
     // número do pedido do dia (#0001), contado no horário da Bahia
     const ini = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Bahia" })); ini.setHours(0, 0, 0, 0);
     const iniUtc = new Date(ini.getTime() + 3 * 3600e3).toISOString();
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
     const doc: any = {
       storeId: cfg.id, cliente: { n: P.nome, tel: P.tel }, itens: P.itens, subtotal: P.sub, frete: P.fr, total: P.total,
       ...(P.desc ? { desconto: P.desc } : {}), ...(P.cupom ? { cupom: P.cupom } : {}), entrega: P.entrega,
-      pag: { metodo: P.pag, status: online ? "aguardando" : "na entrega", troco: P.troco },
+      pag: { metodo: P.pag, status: online || P.pag === "pixzap" ? "aguardando" : "na entrega", troco: P.troco },
       etapa: online ? 0 : 1, codigo: String(1000 + Math.floor(Math.random() * 9000)), criado: now, agendado: P.agendado,
       hist: [{ t: now, s: "Pedido recebido" }, ...(online ? [] : [{ t: now, s: "Pagamento na entrega" }])],
       ...(mins ? { pixExp: now + mins * 60000 } : {}),
