@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireStore, errorResponse, HttpError } from "@/lib/auth";
 import { meFetch, mergeMe, mePainel, meToken } from "@/lib/melhorenvio";
+import { mutateConfig } from "@/lib/app/mutateConfig";
 
 // Conectar a conta do Melhor Envio da loja (token pessoal) e salvar remetente e caixa padrão.
 export async function POST(req: Request) {
@@ -14,9 +15,11 @@ export async function POST(req: Request) {
       catch { throw new HttpError(400, "Esse token não funcionou. Gere um novo no Melhor Envio (Gerenciar › Tokens) com todas as permissões e cole aqui."); }
     }
     if (String(me.cep || "").length !== 8) throw new HttpError(400, "Informe o CEP de onde os pacotes saem.");
-    const cfg = { ...store.config, me };
-    cfg.entrega = { ...(cfg.entrega || {}), brasil: { ...(cfg.entrega?.brasil || {}), on: true } };
-    await db.from("stores").update({ config: cfg, allow_shipping: true }).eq("id", store.id);
+    await mutateConfig(db, store.id, (cfg) => {
+      cfg.me = me;
+      cfg.entrega = { ...(cfg.entrega || {}), brasil: { ...(cfg.entrega?.brasil || {}), on: true } };
+      return cfg;
+    }, { allow_shipping: true });
     return NextResponse.json({ me: mePainel(me) });
   } catch (e) { return errorResponse(e); }
 }
@@ -35,8 +38,7 @@ export async function GET() {
 export async function DELETE() {
   try {
     const { store, db } = await requireStore();
-    const cfg = { ...store.config }; delete cfg.me;
-    await db.from("stores").update({ config: cfg }).eq("id", store.id);
+    await mutateConfig(db, store.id, (cfg) => { delete cfg.me; return cfg; });
     return NextResponse.json({ ok: true });
   } catch (e) { return errorResponse(e); }
 }

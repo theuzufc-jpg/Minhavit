@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createHmac } from "crypto";
 import { requireStore, errorResponse, HttpError } from "@/lib/auth";
 import { mpConfigured, oauthUrl } from "@/lib/mp";
+import { mutateConfig } from "@/lib/app/mutateConfig";
 
 export async function GET() {
   try {
@@ -18,9 +19,10 @@ export async function GET() {
 export async function DELETE() {
   try {
     const { store, db } = await requireStore();
-    const cfg = store.config ?? {};
-    if (cfg.receb) { cfg.receb.mpOk = false; if (cfg.receb.modo === "mp") cfg.receb.modo = "chave"; }
-    await db.from("stores").update({ mp_access_token_enc: null, mp_refresh_token_enc: null, mp_user_id: null, mp_token_expires_at: null, receive_mode: store.pix_key ? "pix_key" : "none", config: cfg }).eq("id", store.id);
+    await mutateConfig(db, store.id, (cfg) => {
+      if (cfg.receb) { cfg.receb.mpOk = false; if (cfg.receb.modo === "mp") cfg.receb.modo = "chave"; }
+      return cfg;
+    }, { mp_access_token_enc: null, mp_refresh_token_enc: null, mp_user_id: null, mp_token_expires_at: null, receive_mode: store.pix_key ? "pix_key" : "none" });
     return NextResponse.json({ ok: true });
   } catch (e) { return errorResponse(e); }
 }

@@ -128,8 +128,10 @@
           saving = true; var sent = js;
           api('/api/app/store', { method: 'PUT', body: { config: s } }).then(function (r) {
             saving = false; var cur = ST.stores[0];
+            var unchanged = JSON.stringify(cur) === sent;
             ['slug', 'plano', 'assin', 'pag'].forEach(function (k) { cur[k] = r.store[k]; }); if (r.store.receb) { cur.receb = cur.receb || r.store.receb; cur.receb.mpOk = r.store.receb.mpOk; cur.receb.modo = r.store.receb.modo; }
-            snap.store = JSON.stringify(cur) === sent ? JSON.stringify(cur) : sent;
+            cur.revision = r.store.revision;
+            snap.store = unchanged ? JSON.stringify(cur) : sent;
             if (JSON.stringify(cur) !== snap.store) sync();
           }).catch(function (e) { saving = false; toast(e.message); reloadStore(); });
         }

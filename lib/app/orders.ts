@@ -31,16 +31,11 @@ export function docOf(row: any, withToken = true) {
 
 /** Devolve ao estoque as variações de um pedido cancelado ou vencido. */
 export async function restockCfg(db: any, storeId: number, cart: any[]) {
-  if (!cart?.length) return;
-  const { data: s } = await db.from("stores").select("config").eq("id", storeId).single();
-  const cfg = s?.config; if (!cfg) return;
-  let changed = false;
-  for (const l of cart) {
-    if (l.v === null || l.v === undefined) continue;
-    const p = (cfg.prods || []).find((x: any) => x.id === l.pid); const v = p?.vars?.[Number(l.v)];
-    if (v) { v.est = (v.est || 0) + Math.max(0, Number(l.qtd) || 0); changed = true; }
-  }
-  if (changed) await db.from("stores").update({ config: cfg }).eq("id", storeId);
+  const lines = (cart || []).filter((l) => l.v !== null && l.v !== undefined)
+    .map((l) => ({ pid: String(l.pid), v: Number(l.v), qtd: Number(l.qtd) }));
+  if (!lines.length) return;
+  const { error } = await db.rpc("mv_adjust_stock", { p_store_id: storeId, p_lines: lines, p_release: true });
+  if (error) throw error;
 }
 
 /** Pix vencido: marca expirado e devolve o estoque (chamado ao ler pedidos). */
@@ -49,8 +44,9 @@ export async function expireOverdue(db: any, storeId: number) {
   for (const r of rows ?? []) {
     const doc = r.doc; if (doc.comp?.ok || doc.etapa > 0) continue;
     doc.cancelado = true; doc.naoPago = "expirado"; doc.pag.status = "expirado"; doc.hist = [...(doc.hist || []), { t: Date.now(), s: "Pix expirou sem pagamento" }];
-    await db.from("orders").update({ doc, ...statusColumns(doc), updated_at: new Date().toISOString() }).eq("id", r.id);
-    await restockCfg(db, storeId, r.cart);
+    const { data: claimed } = await db.from("orders").update({ doc, ...statusColumns(doc), updated_at: new Date().toISOString() })
+      .eq("id", r.id).eq("pay_status", "aguardando").select("id").maybeSingle();
+    if (claimed) await restockCfg(db, storeId, r.cart);
   }
 }
 

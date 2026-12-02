@@ -5,6 +5,7 @@ import { adminDb } from "@/lib/admin";
 import { docOf, restockCfg, statusColumns } from "@/lib/app/orders";
 import { publicConfig, withServerFields } from "@/lib/app/store";
 import { checkProof } from "@/lib/proofCheck";
+import { mutateConfig } from "@/lib/app/mutateConfig";
 
 export const maxDuration = 60;
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
@@ -17,8 +18,9 @@ async function load(token: string) {
   // Pix vencido
   if (o.doc.etapa === 0 && !o.doc.cancelado && o.doc.pixExp && Date.now() > o.doc.pixExp && !o.doc.comp?.ok && o.pay_status !== "pago") {
     o.doc.cancelado = true; o.doc.naoPago = "expirado"; o.doc.pag.status = "expirado"; o.doc.hist.push({ t: Date.now(), s: "Pix expirou sem pagamento" });
-    await db.from("orders").update({ doc: o.doc, ...statusColumns(o.doc), updated_at: new Date().toISOString() }).eq("id", o.id);
-    await restockCfg(db, o.store_id, o.cart);
+    const { data: expired } = await db.from("orders").update({ doc: o.doc, ...statusColumns(o.doc), updated_at: new Date().toISOString() })
+      .eq("id", o.id).eq("pay_status", "aguardando").select("id").maybeSingle();
+    if (expired) await restockCfg(db, o.store_id, o.cart);
   }
   return { db, o, s };
 }
@@ -60,7 +62,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       if (doc.etapa === 0 && doc.pag.status !== "pago" && !doc.cancelado) {
         doc.cancelado = true; doc.naoPago = b.action === "swap" ? "trocou" : "desistiu"; doc.pag.status = "cancelado";
         doc.hist.push({ t: Date.now(), s: "Cliente desistiu do pagamento" });
-        await save(); await restockCfg(db, o.store_id, o.cart);
+        const { data: canceled } = await db.from("orders").update({ doc, ...statusColumns(doc), updated_at: new Date().toISOString() })
+          .eq("id", o.id).eq("pay_status", "aguardando").select("id").maybeSingle();
+        if (canceled) await restockCfg(db, o.store_id, o.cart);
       }
       return NextResponse.json({ order: docOf({ ...o, doc }) });
     }
@@ -83,9 +87,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
         const up = await db.storage.from("public").upload(path, Buffer.from(m[2], "base64"), { contentType: `image/${m[1]}` });
         if (!up.error) img = db.storage.from("public").getPublicUrl(path).data.publicUrl;
       }
-      const cfg = s.config; cfg.rec = cfg.rec || {}; cfg.rec.aval = cfg.rec.aval || { on: true, list: [] };
-      cfg.rec.aval.list.unshift({ n: doc.cliente.n.split(" ")[0] + (doc.cliente.n.split(" ")[1] ? " " + doc.cliente.n.split(" ")[1][0] + "." : ""), nota, txt: String(b.txt ?? "").slice(0, 500), img, t: Date.now(), vis: true, resp: "", oid: doc.id });
-      await db.from("stores").update({ config: cfg }).eq("id", s.id);
+      await mutateConfig(db, s.id, (cfg) => {
+        cfg.rec = cfg.rec || {}; cfg.rec.aval = cfg.rec.aval || { on: true, list: [] };
+        cfg.rec.aval.list.unshift({ n: doc.cliente.n.split(" ")[0] + (doc.cliente.n.split(" ")[1] ? " " + doc.cliente.n.split(" ")[1][0] + "." : ""), nota, txt: String(b.txt ?? "").slice(0, 500), img, t: Date.now(), vis: true, resp: "", oid: doc.id });
+        return cfg;
+      });
       doc.avaliado = true; await save();
       return NextResponse.json({ order: docOf({ ...o, doc }) });
     }

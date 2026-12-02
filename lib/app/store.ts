@@ -55,6 +55,7 @@ export function tipoNorm(c: any) {
 /** Aplica o que só o servidor decide (plano, Mercado Pago, id) por cima do que o lojista salvou. */
 export function withServerFields(cfg: any, row: any) {
   const c = tipoNorm({ ...cfg, id: cfgId(row.id), slug: row.slug });
+  c.revision = row.updated_at;
   const P = planState({ ...row, config: cfg });
   c.plano = P.st === "pago" || P.st === "atrasado" ? "Essencial" : "Teste grátis";
   const sub = cfg.sub || {}, subOn = sub.status === "authorized";
@@ -76,6 +77,7 @@ export function withServerFields(cfg: any, row: any) {
 /** O que vai para a vitrine pública (sem dados internos). */
 export function publicConfig(cfg: any) {
   const c = tipoNorm(JSON.parse(JSON.stringify(cfg)));
+  delete c.revision;
   if (c.rec?.cupons?.list) c.rec.cupons.list = c.rec.cupons.list.filter((x: any) => x.on && x.pub).map((x: any) => ({ ...x, usos: 0 }));
   if (c.rec?.fid) c.rec.fid.resg = {};
   if (c.plano !== "Essencial") { /* no teste grátis, recursos do Essencial não aparecem para o cliente */

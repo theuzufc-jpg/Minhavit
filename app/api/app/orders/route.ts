@@ -11,6 +11,7 @@ import { pixBrCode } from "@/lib/pixBrCode";
 import { pushAll } from "@/lib/push";
 import { kmRota } from "@/lib/rota";
 import { mpConfigured, mpFetch, sellerToken, feeFor, appUrl } from "@/lib/mp";
+import { mutateConfig } from "@/lib/app/mutateConfig";
 
 // Painel: pedidos atualizados (consulta a cada poucos segundos)
 export async function GET(req: Request) {
@@ -27,8 +28,17 @@ export async function GET(req: Request) {
 
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
+async function countCoupon(db: any, storeId: number, code: string) {
+  try { await mutateConfig(db, storeId, (cfg) => {
+    const coupon = cfg?.rec?.cupons?.list?.find((x: any) => x.cod === code);
+    if (coupon) coupon.usos = (coupon.usos || 0) + 1;
+    return cfg;
+  }); } catch (e) { console.error("Não foi possível atualizar o cupom", e); }
+}
+
 // Vitrine: cliente finaliza o pedido
 export async function POST(req: Request) {
+  let reserved: { db: any; storeId: number; cart: any[] } | null = null;
   try {
     const b = await req.json();
     const db = adminDb();
@@ -44,19 +54,6 @@ export async function POST(req: Request) {
     let P: any;
     try { P = priceOrder(cfg, b.cart, ck, { mpOk }); } catch (e) { return fail((e as Error).message); }
     if (P.error) return fail(P.error);
-
-    // estoque das variações
-    if (P.stock.length) {
-      const fresh = row.config;
-      for (const st of P.stock) { const v = fresh.prods.find((x: any) => x.id === st.pid)?.vars?.[st.v]; if (v) v.est = Math.max(0, (v.est || 0) - st.qtd); }
-      await db.from("stores").update({ config: fresh }).eq("id", row.id);
-    }
-    // uso do cupom
-    if (P.cupom) {
-      const fresh = (await db.from("stores").select("config").eq("id", row.id).single()).data?.config;
-      const c = fresh?.rec?.cupons?.list?.find((x: any) => x.cod === P.cupom);
-      if (c) { c.usos = (c.usos || 0) + 1; await db.from("stores").update({ config: fresh }).eq("id", row.id); }
-    }
 
     // encomendas: limite por dia e um pedido por horário
     if (P.enc && cfg.enc?.on) {
@@ -87,6 +84,11 @@ export async function POST(req: Request) {
     };
     const fee = P.pag === "pix" || P.pag === "cartao" ? feeFor(row, P.total) : 0;
     const ful = P.entrega.mesa ? "mesa" : P.entrega.tipo === "local" ? "entrega" : P.entrega.tipo === "brasil" ? "envio" : "retirada";
+    if (P.stock.length) {
+      const { error } = await db.rpc("mv_adjust_stock", { p_store_id: row.id, p_lines: P.stock, p_release: false, p_expected_revision: row.updated_at });
+      if (error) return fail(error.message.includes("Estoque") ? "Estoque insuficiente. Atualize a loja." : "A loja mudou. Atualize a página e tente novamente.", 409);
+      reserved = { db, storeId: row.id, cart: P.stock };
+    }
     let order: any = null;
     for (let attempt = 0; attempt < 5 && !order; attempt++) {
       const { count } = await db.from("orders").select("id", { count: "exact", head: true }).eq("store_id", row.id);
@@ -99,11 +101,13 @@ export async function POST(req: Request) {
         subtotal_cents: P.sub, delivery_fee_cents: P.fr, discount_cents: P.desc, total_cents: P.total, coupon_code: P.cupom,
         change_for_cents: P.troco || null, pay_method: PAY_ENUM[P.pag], ...statusColumns(doc),
         pix_expires_at: mins ? new Date(now + mins * 60000).toISOString() : null, platform_fee_cents: fee,
-        source: P.entrega.mesa ? "mesa" : String(b.source ?? "loja").slice(0, 20), doc, cart: b.cart,
+        source: P.entrega.mesa ? "mesa" : String(b.source ?? "loja").slice(0, 20), doc, cart: P.stock,
       }).select("*").single();
       if (data) order = data; else if (error && error.code !== "23505") throw error;
     }
-    if (!order) return fail("Não foi possível registrar o pedido. Tente de novo.");
+    if (!order) throw new Error("Não foi possível registrar o pedido. Tente de novo.");
+    reserved = null;
+    if (P.cupom) await countCoupon(db, row.id, P.cupom);
     doc.id = "o" + order.id;
     const patch: any = { doc };
 
@@ -134,7 +138,7 @@ export async function POST(req: Request) {
         console.error(e);
         doc.cancelado = true; doc.naoPago = "erro"; doc.pag.status = "cancelado";
         await db.from("orders").update({ doc, ...statusColumns(doc) }).eq("id", order.id);
-        await restockCfg(db, row.id, b.cart);
+        await restockCfg(db, row.id, P.stock);
         return fail("O pagamento online não está disponível agora. Escolha outra forma de pagamento.");
       }
     }
@@ -144,11 +148,13 @@ export async function POST(req: Request) {
       try {
         const keep = await pushAll(row.config.pushSubs);
         if (keep.length !== row.config.pushSubs.length) {
-          const fresh = (await db.from("stores").select("config").eq("id", row.id).single()).data?.config;
-          if (fresh) { fresh.pushSubs = keep; await db.from("stores").update({ config: fresh }).eq("id", row.id); }
+          await mutateConfig(db, row.id, (cfg) => { cfg.pushSubs = keep; return cfg; });
         }
       } catch (e) { console.error(e); }
     }
     return NextResponse.json({ order: docOf({ ...order, ...patch }) });
-  } catch (e) { console.error(e); return fail(e instanceof Error ? e.message : "Erro ao criar pedido", 500); }
+  } catch (e) {
+    if (reserved) { try { await restockCfg(reserved.db, reserved.storeId, reserved.cart); } catch (releaseError) { console.error("Falha ao devolver estoque", releaseError); } }
+    console.error(e); return fail(e instanceof Error ? e.message : "Erro ao criar pedido", 500);
+  }
 }

@@ -12,7 +12,7 @@ const RESERVED = new Set(["painel", "entrar", "loja", "pedido", "api", "app", "a
 function clean(cfg: any) {
   if (!cfg || typeof cfg !== "object") throw new HttpError(400, "Dados inválidos.");
   const c = tipoNorm(stripDataUrls(cfg));
-  delete c.id; delete c.assin;
+  delete c.id; delete c.assin; delete c.revision;
   if (JSON.stringify(c).length > 900_000) throw new HttpError(400, "A loja ficou grande demais. Use menos fotos.");
   return c;
 }
@@ -52,6 +52,7 @@ export async function PUT(req: Request) {
   try {
     const { store: row, db } = await requireStore();
     const { config } = await req.json();
+    if (!config?.revision || config.revision !== row.updated_at) throw new HttpError(409, "A loja mudou em outra tela ou recebeu pedidos. Atualize o painel e confira antes de salvar.");
     const c = clean(config);
     const patch: any = {};
     if (c.slug && slugify(c.slug) !== row.slug) { patch.slug = await freeSlug(db, c.slug, row.id); }
@@ -67,8 +68,9 @@ export async function PUT(req: Request) {
       const n = (c.prods || []).length, before = (row.config?.prods || []).length;
       if (n > 15 && n > before) throw new HttpError(400, "No teste grátis dá para cadastrar até 15 produtos. Assine o Essencial em Menu › Meu plano para liberar produtos ilimitados.");
     }
-    const { data, error } = await db.from("stores").update({ config: c, ...columnsFromConfig(c), ...patch }).eq("id", row.id).select("*").single();
+    const { data, error } = await db.from("stores").update({ config: c, ...columnsFromConfig(c), ...patch }).eq("id", row.id).eq("updated_at", config.revision).select("*").maybeSingle();
     if (error) throw error;
+    if (!data) throw new HttpError(409, "A loja mudou enquanto você salvava. Atualize o painel e tente novamente.");
     return NextResponse.json({ store: withServerFields(c, data) });
   } catch (e) { return errorResponse(e); }
 }
