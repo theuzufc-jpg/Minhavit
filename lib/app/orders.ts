@@ -25,7 +25,7 @@ export function docOf(row: any, withToken = true) {
   if (withToken) d.token = row.public_token;
   if (row.pix_copy_paste) d.pixCopy = row.pix_copy_paste;
   if (row.mp_checkout_url) d.checkoutUrl = row.mp_checkout_url;
-  if (row.proof_check?.verdict) d.comp = { ...(d.comp || {}), checking: false, ok: row.proof_check.verdict === "ok", verdict: row.proof_check.verdict, reasons: row.proof_check.reasons || [], t: d.comp?.t || Date.now() };
+  if (row.proof_check?.verdict) d.comp = { ...(d.comp || {}), checking: false, ok: false, verdict: row.proof_check.verdict, reasons: row.proof_check.reasons || [], t: d.comp?.t || Date.now() };
   return d;
 }
 
@@ -59,8 +59,8 @@ export function markPaidDoc(doc: any, why: string) {
   if (doc.pag?.status === "pago") return doc;
   const late = !!doc.cancelado;
   doc.pag = { ...(doc.pag || {}), status: "pago" };
-  if (late) { doc.cancelado = false; doc.naoPago = null; doc.tarde = true; }
-  doc.hist = [...(doc.hist || []), { t: Date.now(), s: late ? "Pix recebido depois do prazo · pedido reativado" : why }];
-  if ((doc.etapa ?? 0) === 0) { doc.etapa = 1; doc.hist.push({ t: Date.now(), s: "Pagamento confirmado" }); }
+  if (late) doc.tarde = true;
+  doc.hist = [...(doc.hist || []), { t: Date.now(), s: late ? "Pagamento após o prazo · loja precisa conferir estoque e atender ou reembolsar" : why }];
+  if (!late && (doc.etapa ?? 0) === 0) { doc.etapa = 1; doc.hist.push({ t: Date.now(), s: "Pagamento confirmado" }); }
   return doc;
 }

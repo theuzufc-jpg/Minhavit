@@ -1,18 +1,29 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import "server-only";
-import { timingSafeEqual } from "crypto";
+import { createHmac, timingSafeEqual } from "crypto";
 import { planState } from "@/lib/app/plano";
 
 // Central do dono do MINHAVIT: página separada do app, aberta só com a chave secreta (ADMIN_KEY na Vercel).
 export const CK = "mvcentral";
+const SESSION_MS = 12 * 60 * 60 * 1000;
 export function keyOk(t: string | null | undefined) {
   const k = process.env.ADMIN_KEY || "";
   return !!k && !!t && t.length === k.length && timingSafeEqual(Buffer.from(t), Buffer.from(k));
 }
+export function centralSession() {
+  const exp = Date.now() + SESSION_MS;
+  const sig = createHmac("sha256", process.env.ADMIN_KEY!).update(String(exp)).digest("base64url");
+  return `${exp}.${sig}`;
+}
 export function reqOk(req: Request) {
   const c = req.headers.get("cookie") || "";
   const m = c.split(/;\s*/).find((x) => x.startsWith(CK + "="));
-  return keyOk(m ? decodeURIComponent(m.slice(CK.length + 1)) : "");
+  const token = m ? decodeURIComponent(m.slice(CK.length + 1)) : "";
+  const [raw, sig] = token.split(".");
+  const exp = Number(raw);
+  if (!process.env.ADMIN_KEY || !Number.isSafeInteger(exp) || exp < Date.now() || exp > Date.now() + SESSION_MS || !sig) return false;
+  const expected = createHmac("sha256", process.env.ADMIN_KEY).update(raw).digest("base64url");
+  return sig.length === expected.length && timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
 }
 
 async function allUsers(db: any) {

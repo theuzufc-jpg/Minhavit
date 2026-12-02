@@ -338,14 +338,14 @@
       window.__qr = o && o.pixCopy; try { return _pay(s); } finally { window.__qr = null; }
     };
 
-    /* comprovante do Pix na chave: conferido de verdade */
+    /* Comprovante é apenas apoio à conferência; o lojista confirma no banco. */
     checkComp = function (o, img) {
       if (!o.token) return;
       o.comp = { img: img, checking: true }; render();
       api('/api/app/pedido/' + o.token, { body: { action: 'comp', image: img } }).then(function (r) {
         var d = put(r.order); UI.orderId = d.id;
-        if (d.comp && d.comp.ok) { toast('Comprovante conferido ✓'); if (UI.ckStep === 'pixchave') { UI.ckStep = 'pixok'; render(); setTimeout(function () { if (UI.ckStep === 'pixok') { UI.ckStep = null; UI.ck = {}; go('pedido'); } }, 2200); return; } }
-        else { d.comp = { ok: true, t: Date.now(), wait: true }; toast('Comprovante enviado. A loja vai conferir e confirmar.'); }
+        toast('Comprovante enviado. A loja vai confirmar o Pix no banco.');
+        if (UI.ckStep === 'pixchave') { UI.ckStep = null; UI.ck = {}; go('pedido'); }
         render();
       }).catch(function (e) { o.comp = null; toast(e.message); render(); });
     };

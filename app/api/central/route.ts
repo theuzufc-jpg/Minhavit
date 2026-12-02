@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   try { return NextResponse.json(await dadosCentral(adminDb()), { headers: { "cache-control": "no-store" } }); } catch (e) { return err(e); }
 }
 export async function POST(req: Request) {
-  if (!reqOk(req)) return no();
+  if (!reqOk(req) || req.headers.get("origin") !== new URL(req.url).origin) return no();
   try {
     const b = await req.json().catch(() => ({}));
     if (b.acao === "dias") { await darDias(adminDb(), Number(b.storeId), Number(b.dias)); return NextResponse.json({ ok: true }); }
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   } catch (e) { return err(e); }
 }
 export async function DELETE(req: Request) {
-  if (!reqOk(req)) return no();
+  if (!reqOk(req) || req.headers.get("origin") !== new URL(req.url).origin) return no();
   try {
     const b = await req.json().catch(() => ({}));
     if (!b.userId) return err(new Error("Conta não informada."));

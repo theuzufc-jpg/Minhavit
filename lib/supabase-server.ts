@@ -17,5 +17,7 @@ export async function sessionDb() {
 export async function currentUser() {
   const db = await sessionDb();
   const { data } = await db.auth.getUser();
-  return data.user ?? null;
+  const user = data.user;
+  if (user?.app_metadata?.provider === "email" && !user.email_confirmed_at) return null;
+  return user ?? null;
 }

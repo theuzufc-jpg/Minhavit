@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { adminDb } from "@/lib/admin";
-import { docOf, markPaidDoc, restockCfg, statusColumns } from "@/lib/app/orders";
+import { docOf, restockCfg, statusColumns } from "@/lib/app/orders";
 import { publicConfig, withServerFields } from "@/lib/app/store";
 import { checkProof } from "@/lib/proofCheck";
 
@@ -51,9 +51,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       const pc: any = await checkProof(db, o.id);
       const { data: fresh } = await db.from("orders").select("*").eq("id", o.id).single();
       const d2 = fresh.doc;
-      d2.comp = { checking: false, ok: pc.verdict === "ok", verdict: pc.verdict, reasons: pc.reasons || [], t: Date.now() };
-      d2.hist.push({ t: Date.now(), s: pc.verdict === "ok" ? "Comprovante enviado e conferido" : "Comprovante enviado · a loja vai conferir" });
-      if (pc.verdict === "ok") markPaidDoc(d2, "Pix confirmado pelo comprovante");
+      d2.comp = { checking: false, ok: false, verdict: pc.verdict, reasons: pc.reasons || [], t: Date.now() };
+      d2.hist.push({ t: Date.now(), s: "Comprovante enviado · aguardando confirmação da loja no banco" });
       await db.from("orders").update({ doc: d2, ...statusColumns(d2), updated_at: new Date().toISOString() }).eq("id", o.id);
       return NextResponse.json({ order: docOf({ ...fresh, doc: d2 }) });
     }
