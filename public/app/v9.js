@@ -41,7 +41,7 @@ if (typeof tplCard === 'function') {
   tplCard = function (t, on, act) { var d = TPL[t]; if (!d || FDB.indexOf(d.base) < 0) return _tpl9(t, on, act); var b0 = d.base; d.base = { balcao: 'lista', gourmet: 'noturno', pop: 'stories', combo: 'cardapio' }[b0]; var h = _tpl9(t, on, act); d.base = b0; return h; };
 }
 /* ---------- loja de exemplo: navega por tudo, mas não fecha pedido ---------- */
-if (window.MV_DEMO) {
+if (window.MV_IS_DEMO) {
   document.documentElement.classList.add('mvdemo');
   var _rl9 = renderLoja;
   renderLoja = function (s, preview) { var h = _rl9(s, preview); return preview ? h : h.replace('<div class="top">', '<div class="mvdb">Loja de exemplo do MINHAVIT · <a href="/entrar?criar=1">Testar 18 dias grátis</a></div><div class="top">'); };

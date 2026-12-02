@@ -3,8 +3,9 @@ import "server-only";
 
 export const ETAPAS = (o: any, food: boolean) => {
   const t = o.entrega?.tipo;
-  if (o.entrega?.mesa) return ["Pedido recebido", "Pagamento confirmado", "Em preparo", "Pronto · levando à mesa", "Servido na mesa"];
-  return ["Pedido recebido", "Pagamento confirmado", food ? "Em preparo" : "Separando", t === "retirada" ? "Pronto para retirar" : t === "local" ? "Saiu para entrega" : "Enviado", t === "retirada" ? "Retirado" : "Entregue"];
+  const pay = o.pag?.status === "pago" ? "Pagamento confirmado" : o.pag?.metodo === "pixzap" ? "Pix pendente" : "Pagamento na entrega";
+  if (o.entrega?.mesa) return ["Pedido recebido", pay, "Em preparo", "Pronto · levando à mesa", "Servido na mesa"];
+  return ["Pedido recebido", pay, food ? "Em preparo" : "Separando", t === "retirada" ? "Pronto para retirar" : t === "local" ? "Saiu para entrega" : "Enviado", t === "retirada" ? "Retirado" : "Entregue"];
 };
 
 export const PAY_ENUM: Record<string, string> = { pix: "mp_pix", cartao: "mp_cartao", pixmanual: "pix_chave", pixzap: "pix_chave", dinheiro: "dinheiro", cartaoentrega: "cartao_entrega" };
