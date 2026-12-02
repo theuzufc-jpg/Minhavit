@@ -10,6 +10,8 @@ export const PLAN_PRICES_YEAR: Record<string, number> = { essencial: 39000, prof
 export const mpConfigured = () => !!(process.env.MP_CLIENT_ID && process.env.MP_CLIENT_SECRET);
 export const platformConfigured = () => !!process.env.MP_PLATFORM_ACCESS_TOKEN;
 export const appUrl = () => (process.env.APP_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")).replace(/\/$/, "");
+// A URL cadastrada no aplicativo Mercado Pago precisa ser estática e idêntica nos dois passos do OAuth.
+export const mpRedirectUri = () => process.env.MP_OAUTH_REDIRECT_URI || `${appUrl()}/api/mp/callback`;
 
 const key = () => createHash("sha256").update(process.env.MP_TOKEN_KEY ?? `minhavit:${process.env.MP_CLIENT_SECRET ?? ""}`).digest();
 export function enc(text: string) {
@@ -37,7 +39,7 @@ export async function mpFetch(path: string, token: string, init?: { method?: str
 export function oauthUrl(state: string) {
   const u = new URL("https://auth.mercadopago.com/authorization");
   u.searchParams.set("client_id", process.env.MP_CLIENT_ID!); u.searchParams.set("response_type", "code");
-  u.searchParams.set("platform_id", "mp"); u.searchParams.set("state", state); u.searchParams.set("redirect_uri", `${appUrl()}/api/mp/callback`);
+  u.searchParams.set("platform_id", "mp"); u.searchParams.set("state", state); u.searchParams.set("redirect_uri", mpRedirectUri());
   return u.toString();
 }
 

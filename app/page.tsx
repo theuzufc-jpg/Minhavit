@@ -1,5 +1,8 @@
 import type React from "react";
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { currentUser } from "@/lib/supabase-server";
 import CAPAS from "@/lib/exemplosCapa.json";
 import THEMES from "@/lib/themes.json";
 import Calculadora from "./Calculadora";
@@ -59,7 +62,11 @@ const FAQ = [
 type Capa = { slug: string; nome: string; segmento: string; bio: string; img: string; template: string };
 type Theme = { nome: string; pal: { p: string; a: string; bg: string; tx: string } };
 
-export default function Home() {
+export default async function Home() {
+  // Alguns navegadores móveis reabrem a raiz ao alternar o modo computador.
+  // Quem já está logado volta direto ao painel, mantendo a tela de apresentação para visitantes.
+  const sessionCookies = await cookies();
+  if (sessionCookies.getAll().some((c) => c.name.startsWith("sb-")) && await currentUser()) redirect("/painel");
   const capas = CAPAS as Capa[];
   const th = THEMES as unknown as Record<string, Theme>;
   const lum = (h: string) => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
