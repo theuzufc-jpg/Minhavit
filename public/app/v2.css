@@ -78,12 +78,12 @@
 .sf .rvx .ds{font-size:14px;color:var(--mt)}
 @media(max-width:620px){.sf .rvbig{grid-template-columns:1fr}.sf .rv{height:380px}}
 
-/* ficha do produto: galeria estilo Mercado Livre, foto inteira */
+/* ficha do produto: foto preenche a galeria em qualquer proporção */
 .ps .gal{position:relative;background:#fff}
 .ps .gtrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}
 .ps .gtrack::-webkit-scrollbar{display:none}
 .ps .gslide{flex:0 0 100%;height:min(58vh,440px);scroll-snap-align:center;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff}
-.ps .gslide img{width:100%;height:100%;object-fit:contain}
+.ps .gslide img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
 .ps .gslide svg{width:70%;height:70%}
 .ps img.gz{object-fit:cover}.ps img.gz.z1{transform:scale(1.65);transform-origin:50% 55%}.ps img.gz.z2{transform:scale(2.1);transform-origin:28% 32%}
 .ps .gcount{position:absolute;left:14px;top:14px;background:rgba(17,17,17,.72);color:#fff;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px}
