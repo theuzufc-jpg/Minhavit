@@ -7,8 +7,8 @@ export async function POST(req: Request) {
   try {
     const { store, db } = await requireStore();
     const { contentType } = await req.json();
-    const ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as Record<string, string>)[String(contentType)];
-    if (!ext) throw new HttpError(400, "Use foto JPG, PNG ou WEBP.");
+    const ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "video/mp4": "mp4", "video/webm": "webm" } as Record<string, string>)[String(contentType)];
+    if (!ext) throw new HttpError(400, "Use foto JPG, PNG ou WEBP, ou vídeo MP4/WEBM.");
     const path = `lojas/${store.id}/${Date.now()}-${randomBytes(4).toString("hex")}.${ext}`;
     const { data, error } = await db.storage.from("public").createSignedUploadUrl(path);
     if (error) throw error;
