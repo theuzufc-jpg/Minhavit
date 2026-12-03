@@ -29,17 +29,17 @@ const I = ({ n, s = 22 }: { n: string; s?: number }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]} /></svg>
 );
 
-const NICHOS = ["Açaí", "Hamburgueria", "Pizzaria", "Confeitaria", "Sorveteria", "Cafeteria", "Adega", "Marmitaria", "Sushi", "Pastelaria", "Padaria", "Salgaderia", "Bolos", "Doces", "Churrascaria", "Sucos"];
+const NICHOS = ["Moda", "Maquiagem", "Semijoias", "Perfumes", "Açaí", "Hamburgueria", "Pizzaria", "Confeitaria", "Cafeteria", "Marmitaria", "Artesanato", "Presentes"];
 const STEPS = [
-  ["Crie em 2 minutos", "Diga o nome, o que você vende e a cidade. A loja já nasce com modelo, cores e categorias sugeridas."],
-  ["Coloque seus produtos", "Foto do celular ou da biblioteca com centenas de fotos reais prontas, de pratos e bebidas."],
+  ["Escolha Loja ou Delivery", "Diga o nome, o que você vende e a cidade. Sua página começa com cores e categorias sugeridas."],
+  ["Coloque seus produtos", "Cadastre fotos, preços e opções. No Delivery, adicione complementos; na Loja, organize tamanhos e cores."],
   ["Divulgue o link", "Instagram, WhatsApp e Google. Os pedidos chegam no painel com aviso sonoro."],
 ];
 const FEATS: [string, string, string, string?][] = [
   ["bowl", "Monte seu pedido com fotos", "Açaí, lanche, pizza ou combo. O cliente vê a foto de cada opção, busca na lista e o botão avisa o que falta escolher.", "big"],
   ["pix", "Pix direto na sua conta", "QR Code com o valor certinho. O dinheiro cai na hora, sem intermediário.", "dark"],
   ["pin", "Delivery e retirada", "Taxa por bairro, pedido mínimo e frete grátis acima de um valor."],
-  ["bag", "Pratos em 3D", "Envie um modelo GLB: o cliente gira em 3D e pode ver na mesa em celulares compatíveis."],
+  ["bag", "Produtos em 3D", "No cardápio, envie um GLB do prato: o cliente gira e pode vê-lo na mesa em celulares compatíveis."],
   ["tag", "Promoções e cupons", "Aba de promoções com desconto em %, cupons e fidelidade."],
   ["chart", "Caixa e relatórios", "Abra e feche o caixa, controle o estoque e veja quanto vendeu."],
   ["qr", "Pedido na mesa", "Um QR em cada mesa. O pedido chega com o número dela."],
@@ -53,7 +53,7 @@ const FAQ = [
   ["Como funciona o teste grátis?", "Você usa a MINHAVIT por 18 dias sem pagar nada e sem cartão. Depois, assina o Essencial por R$ 39/mês no Pix para a loja continuar no ar. Se não assinar, a loja sai do ar, mas nada é apagado."],
   ["Preciso de CNPJ?", "Não. Dá para vender com CPF e receber no Pix da sua chave."],
   ["Vocês cobram por pedido?", "No Pix na sua chave, dinheiro e cartão na entrega: não. Com o Mercado Pago automático, só a taxa dele e R$ 0,49 por pedido online acima de R$ 20."],
-  ["A MINHAVIT serve para quais negócios?", "Para comida e bebida: restaurantes, pizzarias, cafeterias, açaíterias, docerias, adegas e outros cardápios."],
+  ["A MINHAVIT serve para quais negócios?", "A Loja atende moda, acessórios, beleza e outros produtos. O Delivery atende comida e bebida com cardápio, cozinha e entregador."],
   ["Posso trocar o modelo depois?", "Sim, quando quiser. Seus produtos e pedidos continuam iguais."],
   ["Como funciona o app do entregador?", "Em qualquer plano, até no teste grátis, você cria um link secreto e manda para o motoboy. Ele abre no celular, sem instalar nada, vê as entregas, abre o mapa e marca como entregue. No Essencial você escolhe entre vários modelos de tela."],
   ["O cliente precisa baixar aplicativo?", "Não. Ele abre o link no celular, escolhe e paga. Funciona em qualquer celular."],
@@ -67,8 +67,8 @@ export default async function Home() {
   // Quem já está logado volta direto ao painel, mantendo a tela de apresentação para visitantes.
   const sessionCookies = await cookies();
   if (sessionCookies.getAll().some((c) => c.name.startsWith("sb-")) && await currentUser()) redirect("/painel");
-  const capas = (CAPAS as Capa[]).filter((c) => (THEMES as Record<string, { tipo: string }>)[c.template]?.tipo === "comida");
-  const foodTemplateCount = Object.values(THEMES as Record<string, { tipo: string }>).filter((x) => x.tipo === "comida").length;
+  const capas = CAPAS as Capa[];
+  const templateCount = Object.keys(THEMES).length;
   const th = THEMES as unknown as Record<string, Theme>;
   const lum = (h: string) => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
   return (
@@ -86,12 +86,12 @@ export default async function Home() {
       <section className="lxHero">
         <div className="lxIn lxHeroG">
           <div className="lxHeroT">
-            <span className="lxPill"><span className="lxLive" /> Seu cardápio digital no link</span>
-            <h1>Mais pedidos, menos trabalho. <em>Seu cliente pede e paga sozinho.</em></h1>
-            <p>Seu cardápio digital pronto para montar em minutos. O cliente escolhe, paga no Pix e o pedido chega organizado no seu celular. O dinheiro cai direto na sua conta.</p>
+            <span className="lxPill"><span className="lxLive" /> MinhaVit Loja + MinhaVit Delivery</span>
+            <h1>Sua vitrine na internet. <em>Seu cliente escolhe e pede pelo link.</em></h1>
+            <p>Venda roupas, acessórios ou comida em uma página com a sua marca. O cliente vê os produtos, monta a sacola e finaliza sem precisar pedir preço pelo WhatsApp.</p>
             <div className="lxCtas">
               <Link className="lxBtn" href="/entrar?criar=1">Testar 18 dias grátis <I n="arrow" s={18} /></Link>
-              <a className="lxBtn2" href="#exemplos">Ver cardápios prontos</a>
+              <a className="lxBtn2" href="#exemplos">Ver lojas prontas</a>
             </div>
             <ul className="lxTrust">
               <li><I n="check" s={16} /> Sem cartão</li><li><I n="check" s={16} /> Sem contrato</li><li><I n="check" s={16} /> Sem taxa no Pix</li>
@@ -105,7 +105,7 @@ export default async function Home() {
           </div>
         </div>
         <div className="lxNums lxIn">
-          <div><b>{foodTemplateCount}</b><span>modelos de cardápio</span></div>
+          <div><b>{templateCount}</b><span>modelos de loja e cardápio</span></div>
           <div><b>340+</b><span>fotos reais prontas</span></div>
           <div><b>R$ 0</b><span>de comissão no Pix</span></div>
           <div><b>2 min</b><span>para começar a configurar</span></div>
@@ -117,7 +117,7 @@ export default async function Home() {
       <section id="exemplos" className="lxSec">
         <div className="lxIn">
           <span className="lxKick">Cardápios de exemplo</span>
-          <h2>Entre num cardápio pronto e teste como cliente</h2>
+          <h2>Entre numa loja pronta e teste como cliente</h2>
           <p className="lxSub">Cada uma usa um modelo diferente. Abra, monte um pedido e veja como o seu pode ficar.</p>
         </div>
         <div className="lxRail">
@@ -199,7 +199,7 @@ export default async function Home() {
 
       <section className="lxIn">
         <div className="lxCta">
-          <h2>Seu cardápio no ar ainda hoje</h2>
+          <h2>Sua loja no ar ainda hoje</h2>
           <p>18 dias grátis. Sem cartão, sem contrato.</p>
           <Link className="lxBtn wh" href="/entrar?criar=1">Testar 18 dias grátis <I n="arrow" s={18} /></Link>
         </div>
