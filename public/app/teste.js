@@ -19,11 +19,11 @@ var ESS = {
   comanda: ['Comanda impressa', 'Imprime o pedido na impressora térmica, até sozinho ao aceitar.'],
   relat: ['Relatórios', 'Faturamento, ticket médio, mais vendidos e melhores horários.'],
   caixa: ['Caixa do dia e extrato', 'Abrir e fechar caixa, sangria, suprimento e planilha.'],
-  drv: ['App do entregador com a sua cara', '11 modelos de tela para o app do entregador.'],
+  drv: ['App do entregador com a sua cara', 'Acompanhe suas entregas no celular.'],
   prods: ['Produtos ilimitados', 'No teste são até 15 produtos.']
 };
-var ESS_LIST = ['Produtos ilimitados', 'Pedido na mesa com QR Code', 'Mensagens prontas no WhatsApp', 'Cupons e cartão fidelidade', 'Desconto no Pix e promoção com contador', 'Comanda impressa (impressora térmica)', 'Relatórios, caixa e extrato', 'App do entregador com 11 modelos'];
-var TESTE_LIST = ['Cardápio ou vitrine completa', 'Pedidos ilimitados', 'Pix direto na sua conta', 'Pedido pelo WhatsApp', 'Todos os modelos de loja', 'Entregas, retirada e app do entregador (modelo padrão)', 'Até 15 produtos'];
+var ESS_LIST = ['Produtos ilimitados', 'Pedido na mesa com QR Code', 'Mensagens prontas no WhatsApp', 'Cupons e cartão fidelidade', 'Desconto no Pix e promoção com contador', 'Comanda impressa (impressora térmica)', 'Relatórios, caixa e extrato', 'App do entregador'];
+var TESTE_LIST = ['Cardápio de comida e bebida', 'Pedidos ilimitados', 'Pix direto na sua conta', 'Pedido pelo WhatsApp', 'Cores do seu cardápio', 'Entregas, retirada e app do entregador', 'Até 15 produtos'];
 
 (function () {
   if (window.MV_MODE !== 'painel' && !window.MV_DEMO) return;

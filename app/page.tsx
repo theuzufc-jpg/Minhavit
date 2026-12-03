@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/supabase-server";
 import CAPAS from "@/lib/exemplosCapa.json";
-import THEMES from "@/lib/themes.json";
+
 import Calculadora from "./Calculadora";
 
 const P: Record<string, string> = {
@@ -29,48 +29,47 @@ const I = ({ n, s = 22 }: { n: string; s?: number }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[n]} /></svg>
 );
 
-const NICHOS = ["Moda", "Maquiagem", "Semijoias", "Perfumes", "Açaí", "Hamburgueria", "Pizzaria", "Confeitaria", "Cafeteria", "Marmitaria", "Artesanato", "Presentes"];
+const NICHOS = ["Hamburgueria", "Pizzaria", "Açaí", "Confeitaria", "Cafeteria", "Marmitaria", "Sushi", "Salgados", "Pastelaria", "Padaria"];
 const STEPS = [
-  ["Escolha Loja ou Delivery", "Diga o nome, o que você vende e a cidade. Sua página começa com cores e categorias sugeridas."],
-  ["Coloque seus produtos", "Cadastre fotos, preços e opções. No Delivery, adicione complementos; na Loja, organize tamanhos e cores."],
+  ["Conte sobre seu cardápio", "Diga o nome, o tipo de comida e a cidade. O cardápio começa com categorias sugeridas."],
+  ["Cadastre seus pratos", "Adicione fotos, preços, tamanhos e complementos. Cada item fica fácil de pedir."],
   ["Divulgue o link", "Instagram, WhatsApp e Google. Os pedidos chegam no painel com aviso sonoro."],
 ];
 const FEATS: [string, string, string, string?][] = [
   ["bowl", "Monte seu pedido com fotos", "Açaí, lanche, pizza ou combo. O cliente vê a foto de cada opção, busca na lista e o botão avisa o que falta escolher.", "big"],
   ["pix", "Pix direto na sua conta", "QR Code com o valor certinho. O dinheiro cai na hora, sem intermediário.", "dark"],
   ["pin", "Delivery e retirada", "Taxa por bairro, pedido mínimo e frete grátis acima de um valor."],
-  ["bag", "Sua vitrine, sua marca", "Fotos grandes, categorias e modelos de cardápio para montar uma loja com a identidade do seu negócio."],
+  ["bag", "Seu cardápio, sua marca", "Fotos grandes, categorias e cores da sua marca para criar um cardápio com a cara do seu negócio."],
   ["tag", "Promoções e cupons", "Aba de promoções com desconto em %, cupons e fidelidade."],
   ["chart", "Caixa e relatórios", "Abra e feche o caixa, controle o estoque e veja quanto vendeu."],
   ["qr", "Pedido na mesa", "Um QR em cada mesa. O pedido chega com o número dela."],
   ["moto", "App do entregador", "O motoboy vê as entregas, abre o mapa, liga pro cliente e marca como entregue."],
   ];
 const PLANS = [
-  { n: "Teste grátis", p: "R$ 0", s: "por 18 dias", d: ["Cardápio digital completo", "Pedidos e Pix direto na sua conta", "Modelos de cardápio", "Até 15 produtos", "Sem cartão de crédito"] },
-  { n: "Essencial", p: "R$ 39", s: "/mês", d: ["Produtos ilimitados", "Pedido na mesa com QR Code", "Mensagens prontas no WhatsApp", "Cupons, fidelidade e desconto no Pix", "Comanda impressa, relatórios e caixa", "App do entregador com 11 modelos"], top: true },
+  { n: "Teste grátis", p: "R$ 0", s: "por 18 dias", d: ["Cardápio digital completo", "Pedidos e Pix direto na sua conta", "Cores personalizadas", "Até 15 produtos", "Sem cartão de crédito"] },
+  { n: "Essencial", p: "R$ 39", s: "/mês", d: ["Produtos ilimitados", "Pedido na mesa com QR Code", "Mensagens prontas no WhatsApp", "Cupons, fidelidade e desconto no Pix", "Comanda impressa, relatórios e caixa", "App do entregador"], top: true },
 ];
 const FAQ = [
   ["Como funciona o teste grátis?", "Você usa a MINHAVIT por 18 dias sem pagar nada e sem cartão. Depois, assina o Essencial por R$ 39/mês no Pix para a loja continuar no ar. Se não assinar, a loja sai do ar, mas nada é apagado."],
   ["Preciso de CNPJ?", "Não. Dá para vender com CPF e receber no Pix da sua chave."],
   ["Vocês cobram por pedido?", "No Pix na sua chave, dinheiro e cartão na entrega: não. Com o Mercado Pago automático, só a taxa dele e R$ 0,49 por pedido online acima de R$ 20."],
-  ["A MINHAVIT serve para quais negócios?", "A Loja atende moda, acessórios, beleza e outros produtos. O Delivery atende comida e bebida com cardápio, cozinha e entregador."],
-  ["Posso trocar o modelo depois?", "Sim, quando quiser. Seus produtos e pedidos continuam iguais."],
-  ["Como funciona o app do entregador?", "Em qualquer plano, até no teste grátis, você cria um link secreto e manda para o motoboy. Ele abre no celular, sem instalar nada, vê as entregas, abre o mapa e marca como entregue. No Essencial você escolhe entre vários modelos de tela."],
+  ["A MINHAVIT serve para quais negócios?", "A MinhaVit atende restaurantes, lanchonetes, pizzarias, açaíterias, cafeterias e outros negócios de comida e bebida."],
+  ["Posso mudar as cores depois?", "Sim. Você pode trocar as cores, a logo e a capa quando quiser."],
+  ["Como funciona o app do entregador?", "Em qualquer plano, até no teste grátis, você cria um link secreto e manda para o motoboy. Ele abre no celular, sem instalar nada, vê as entregas, abre o mapa e marca como entregue. No Essencial você gerencia as entregas pelo celular."],
   ["O cliente precisa baixar aplicativo?", "Não. Ele abre o link no celular, escolhe e paga. Funciona em qualquer celular."],
 ];
 
 type Capa = { slug: string; nome: string; segmento: string; bio: string; img: string; template: string };
-type Theme = { nome: string; pal: { p: string; a: string; bg: string; tx: string } };
 
 export default async function Home() {
   // Alguns navegadores móveis reabrem a raiz ao alternar o modo computador.
   // Quem já está logado volta direto ao painel, mantendo a tela de apresentação para visitantes.
   const sessionCookies = await cookies();
   if (sessionCookies.getAll().some((c) => c.name.startsWith("sb-")) && await currentUser()) redirect("/painel");
-  const capas = CAPAS as Capa[];
-  const templateCount = Object.keys(THEMES).length;
-  const th = THEMES as unknown as Record<string, Theme>;
-  const lum = (h: string) => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+  const capas = (CAPAS as Capa[]).filter((c) => !["Moda", "Semijoias"].includes(c.segmento));
+
+
+
   return (
     <main className="lx">
       <header className="lxTop">
@@ -86,9 +85,9 @@ export default async function Home() {
       <section className="lxHero">
         <div className="lxIn lxHeroG">
           <div className="lxHeroT">
-            <span className="lxPill"><span className="lxLive" /> MinhaVit Loja + MinhaVit Delivery</span>
-            <h1>Sua vitrine na internet. <em>Seu cliente escolhe e pede pelo link.</em></h1>
-            <p>Venda roupas, acessórios ou comida em uma página com a sua marca. O cliente vê os produtos, monta a sacola e finaliza sem precisar pedir preço pelo WhatsApp.</p>
+            <span className="lxPill"><span className="lxLive" /> MinhaVit Cardápio</span>
+            <h1>Seu cardápio na internet. <em>Seu cliente escolhe e pede pelo link.</em></h1>
+            <p>Venda comida e bebida em um cardápio com a sua marca. O cliente escolhe os pratos, monta o pedido e finaliza pelo link.</p>
             <div className="lxCtas">
               <Link className="lxBtn" href="/entrar?criar=1">Testar 18 dias grátis <I n="arrow" s={18} /></Link>
               <a className="lxBtn2" href="#exemplos">Ver lojas prontas</a>
@@ -105,7 +104,7 @@ export default async function Home() {
           </div>
         </div>
         <div className="lxNums lxIn">
-          <div><b>{templateCount}</b><span>modelos de loja e cardápio</span></div>
+          <div><b>1 link</b><span>para seu cardápio completo</span></div>
           <div><b>340+</b><span>fotos reais prontas</span></div>
           <div><b>R$ 0</b><span>de comissão no Pix</span></div>
           <div><b>2 min</b><span>para começar a configurar</span></div>
@@ -118,18 +117,18 @@ export default async function Home() {
         <div className="lxEditorialMedia">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/img/minhavit-apresentacao.webp" alt="Empreendedora usando o cardápio digital em um tablet, ao lado dos pratos" loading="lazy" />
-          <span className="lxEditorialCaption"><i /> Uma vitrine que acompanha seu negócio</span>
+          <span className="lxEditorialCaption"><i /> Um cardápio que acompanha seu negócio</span>
         </div>
         <div className="lxEditorialText">
           <span className="lxKick">Feita para o corre do dia a dia</span>
           <h2>Do primeiro clique ao pedido pronto.</h2>
           <p>Seu cliente escolhe pelo link. Você organiza o cardápio, acompanha os pedidos e cuida da entrega em um lugar só.</p>
           <div className="lxEditorialList">
-            <div><span>01</span><div><b>Venda do seu jeito</b><small>Loja para produtos ou Delivery para comida, com opções e complementos.</small></div></div>
+            <div><span>01</span><div><b>Venda do seu jeito</b><small>Comida e bebida no seu cardápio, com opções e complementos.</small></div></div>
             <div><span>02</span><div><b>Pedidos sem confusão</b><small>Receba no painel e acompanhe o preparo, a retirada e a entrega.</small></div></div>
             <div><span>03</span><div><b>Uma marca que é sua</b><small>Escolha o visual, publique o link e divulgue onde seus clientes já estão.</small></div></div>
           </div>
-          <Link className="lxEditorialLink" href="/entrar?criar=1">Criar minha vitrine <I n="arrow" s={18} /></Link>
+          <Link className="lxEditorialLink" href="/entrar?criar=1">Criar meu cardápio <I n="arrow" s={18} /></Link>
         </div>
       </section>
 
@@ -152,15 +151,14 @@ export default async function Home() {
       <section id="exemplos" className="lxSec">
         <div className="lxIn">
           <span className="lxKick">Cardápios de exemplo</span>
-          <h2>Entre numa loja pronta e teste como cliente</h2>
-          <p className="lxSub">Cada uma usa um modelo diferente. Abra, monte um pedido e veja como o seu pode ficar.</p>
+          <h2>Entre num cardápio pronto e teste como cliente</h2>
+          <p className="lxSub">Abra um cardápio de comida, monte um pedido e veja como o seu pode ficar.</p>
         </div>
         <div className="lxRail">
           {capas.map((c) => {
-            const t = th[c.template];
-            const pal = t?.pal || { p: "#1d3fe0", a: "#ffb800", bg: "#fff", tx: "#111" };
+            const pal = { p: "#1d3fe0", a: "#ffb800" };
             return (
-              <a key={c.slug} className="lxCard" href={`/exemplo/${c.slug}`} target="_blank" rel="noreferrer" style={{ ["--cp" as string]: pal.p, ["--ca" as string]: pal.a, ["--ct" as string]: lum(pal.p) > 0.62 ? "#111" : "#fff" } as React.CSSProperties}>
+              <a key={c.slug} className="lxCard" href={`/exemplo/${c.slug}`} target="_blank" rel="noreferrer" style={{ ["--cp" as string]: pal.p, ["--ca" as string]: pal.a, ["--ct" as string]: "#fff" } as React.CSSProperties}>
                 <span className="lxCardI">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={c.img} alt="" loading="lazy" />
@@ -169,8 +167,8 @@ export default async function Home() {
                 <span className="lxCardB">
                   <b>{c.nome}</b>
                   <span>{c.bio}</span>
-                  <span className="lxModel"><i style={{ background: pal.p }} /><i style={{ background: pal.a }} /><i style={{ background: pal.bg }} />Modelo {t?.nome || ""}</span>
-                  <em>Abrir loja <I n="arrow" s={16} /></em>
+
+                  <em>Abrir cardápio</em>
                 </span>
               </a>
             );
@@ -234,7 +232,7 @@ export default async function Home() {
 
       <section className="lxIn">
         <div className="lxCta">
-          <h2>Sua loja no ar ainda hoje</h2>
+          <h2>Seu cardápio no ar ainda hoje</h2>
           <p>18 dias grátis. Sem cartão, sem contrato.</p>
           <Link className="lxBtn wh" href="/entrar?criar=1">Testar 18 dias grátis <I n="arrow" s={18} /></Link>
         </div>

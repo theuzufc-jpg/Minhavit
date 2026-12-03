@@ -2,8 +2,8 @@
 (function () {
   var _old = renderCadastro;
   wizSteps = function (w) {
-    var st = ['ramo', 'seg', 'dono', 'nome', 'wa', 'cidade', 'entrega'];
-    if (w.ent.local) st.push('local'); if (w.ent.brasil) st.push('brasil');
+    var st = ['seg', 'dono', 'nome', 'wa', 'cidade', 'entrega'];
+    if (w.ent.local) st.push('local');
     st.push('horario', 'fechar', 'pag', 'logo', 'visual', 'fim'); return st;
   };
   function waOk(v) { var d = String(v || '').replace(/\D/g, ''); return d.length >= 10 && d.length <= 13; }
@@ -22,7 +22,6 @@
   }
   function paint() { var el = document.getElementById('obslug'); if (!el) return; var w = UI.wiz, S = w.slugSt; el.className = 'obst' + (S && !S.busy ? (S.ok ? ' ok' : ' no') : ''); el.textContent = !S ? '' : S.busy ? 'Conferindo…' : S.msg; var b = document.querySelector('.obnext'); if (b) { var can = canGo(w, 'nome'); b.disabled = !can; b.style.opacity = can ? '' : '.45'; } }
   function canGo(w, k) {
-    if (k === 'ramo') return !!w.ramo;
     if (k === 'seg') return !!w.seg;
     if (k === 'nome') return !!String(w.nome || '').trim() && !(w.slugSt && !w.slugSt.busy && !w.slugSt.ok);
     if (k === 'wa') return waOk(w.wa);
@@ -35,8 +34,7 @@
     return true;
   }
   var HEAD = {
-    ramo: ['Como vai ser a sua loja?', 'Escolha o tipo. O painel, os modelos e as perguntas se ajustam para ele.'],
-    seg: ['Qual é o seu nicho?', 'Escolha o mais parecido. A loja já nasce com as categorias, os modelos e as cores certas.'],
+    seg: ['Que tipo de comida você vende?', 'Escolha o mais parecido. Deixamos categorias e opções do cardápio prontas para você ajustar.'],
     nome: ['Qual o nome da sua loja?', 'É o nome que o cliente vê. Dá para mudar depois.'],
     wa: ['Qual o WhatsApp da loja?', 'É para onde vão os pedidos e onde o cliente fala com você.'],
     cidade: ['Em qual cidade fica a loja?', 'Usamos para a entrega e para o cliente te achar.'],
@@ -81,12 +79,12 @@
   document.addEventListener('change', function (e) { var t = e.target; if (!t.getAttribute || !t.getAttribute('data-wlogo') || !t.files || !t.files[0] || !UI.wiz) return; shrinkLogo(t.files[0], function (u) { UI.wiz.logoImg = u; render(); toast('Logo pronta'); }); });
   renderCadastro = function () {
     var w = UI.wiz || (UI.wiz = { i: 0, nome: '', wa: '', cidade: '', cq: '', sq: '', seg: '', ent: {}, taxa: 'bairro', gratis: '', me: '', hor: '', agenda: true, pag: { mp: false, pixManual: true }, tpl: '', pal: 0, exemplo: false, tall: false, fechar: 'whats', slug: '' });
+    w.ramo = 'cardapio'; w.ent.brasil = false;
     if (w.exemplo == null || w._ob == null) { w.exemplo = false; w._ob = 1; if (w.pag && w.pag.mp && !w._pagSet) { w.pag = { pixManual: true }; } if (!w.fechar) w.fechar = 'whats'; }
     var st = wizSteps(w); if (w.i >= st.length) w.i = st.length - 1; var k = st[w.i];
     var html = _old(), a = html.indexOf('<div style="display:flex;flex-direction:column;gap:12px;margin-top:24px">'), z = html.indexOf('<div class="row" style="position:fixed;left:0;right:0;bottom:0');
     var oldBody = a >= 0 && z > a ? html.slice(a + '<div style="display:flex;flex-direction:column;gap:12px;margin-top:24px">'.length, html.lastIndexOf('</div>', z)) : '';
     var body = oldBody, H = HEAD[k];
-    if (k === 'ramo') body = typeof nchRamoBody === 'function' ? nchRamoBody(w) : '';
     if (k === 'seg' && typeof nchSegBody === 'function') { body = nchSegBody(w); if (w.ramo === 'cardapio') H = ['Qual é o seu cardápio?', HEAD.seg[1]]; }
     if (k === 'nome') {
       if (!w.slugEdit) w.slug = slugify(w.nome || '');
@@ -100,6 +98,12 @@
     if (k === 'cidade') body = '<div class="lbl obl">' + (w.cidade && !w.cq ? '<div class="cpicked">' + ic('pin', 20) + '<b>' + esc(w.cidade) + '</b><button class="btn sm" data-act="wcityedit">Trocar</button></div>' : '<div class="cpick"><span class="cpi">' + ic('search', 18) + '</span><input class="inp" data-in="wiz.cq" value="' + esc(w.cq) + '" placeholder="Digite e escolha: Feira de Santana, Cipó…" autocomplete="off" aria-label="Buscar cidade">' + cityList(w.cq) + '</div>') + '</div>';
     if (k === 'dono') body = '<label class="lbl obl">Seu nome<input class="inp obi" data-in="wiz.dono" value="' + esc(w.dono || '') + '" placeholder="Ex.: Janaina Souza" autocomplete="name" autocapitalize="words"></label>';
     if (k === 'logo') body = logoBody(w);
+    if (k === 'visual') {
+      if (!w.tpl) w.tpl = 'cardapio';
+      H = ['As cores do seu cardápio', 'Escolha as cores da sua marca. Você pode trocar a logo e a capa depois.'];
+      body = '<div class="pals">' + PALS.map(function (p, i) { return palBtn(p, !w.palObj && w.pal === i, 'wpal', i); }).join('') + '</div><div style="display:flex;justify-content:center;margin-top:18px"><div class="phone" style="height:560px"><div>' + renderLoja(previewStore(w), true) + '</div></div></div>';
+    }
+    if (k === 'fim') body = '<div class="card" style="display:grid;gap:12px"><b>' + esc(w.nome || 'Seu cardápio') + '</b><span>Cardápio de ' + esc((segW(w) || {}).n || 'comida e bebida') + '</span><span>Pedidos pelo link · ' + esc(w.cidade || 'sua cidade') + '</span><span>Você poderá cadastrar seus pratos e ajustar as cores no painel.</span></div>';
     if (k === 'horario' && isFood(w)) { var hg = hgOf(w); H = [hg.t, 'Os clientes veem se a loja está aberta. Dá para mudar quando quiser.']; body = horBody(w); }
     if (k === 'horario' && !isFood(w)) { H = ['Em quanto tempo você despacha?', 'A loja recebe pedidos 24 horas. Aqui é o prazo para separar e enviar.']; body = body.replace(/<h1>[\s\S]*?<\/h1>/, ''); }
     if (k === 'nome' && w.dono) H = ['Prazer, ' + esc(String(w.dono).trim().split(' ')[0]) + '! Qual o nome da loja?', HEAD.nome[1]];

@@ -24,7 +24,7 @@
 .mk-links a > span:nth-child(2) { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .mk-links small { font-size: 12px; color: var(--mt); margin-top: 3px; }
 .mk-ig, .mk-google { display: grid; place-items: center; flex: none; width: 39px; height: 39px; border-radius: 12px; font-size: 26px; font-weight: 900; }
-.mk-ig { color: white; background: linear-gradient(135deg,#823FC5,#F53E72,#F7AB42); }
+.mk-ig { color: white; background: radial-gradient(circle at 28% 108%, #ffdc80 0%, #f77737 28%, #e1306c 56%, #833ab4 82%, #405de6 100%); }
 .mk-google { color: #4285F4; background: #fff; }
 .mk-panel { display: grid; gap: 15px; margin-top: 22px; }
 .mk-panel-title { padding: 22px; border-radius: 22px; background: linear-gradient(125deg,#122658,#4240A5); color: #fff; }

@@ -3,9 +3,7 @@
 
 /* ---------- tipo de loja ---------- */
 var RAMOS = [
-  { id: 'cardapio', e: '🍔', t: 'Cardápio de comida e bebida', d: 'Delivery, retirada e pedido na mesa. Hamburgueria, pizzaria, açaí, japonês, marmita, salgados…', tipo: 'comida' },
-  { id: 'vitrine', e: '🛍️', t: 'Vitrine de produtos', d: 'Roupas, joias, maquiagem, perfumes, presentes e decoração. Com tamanhos, cores e estoque.', tipo: 'produtos' },
-  { id: 'outros', e: '📦', t: 'Outros produtos', d: 'Pet shop, eletrônicos, celular, suplementos, água e gás, peças e variedades.', tipo: 'produtos' }
+  { id: 'cardapio', e: '🍔', t: 'Cardápio de comida e bebida', d: 'Pedidos pelo link, retirada e mesa. Hambúrguer, pizza, açaí, marmita e muito mais.', tipo: 'comida' }
 ];
 function ramoDe(sg) { if (!sg) return ''; if (sg.tipo === 'comida') return 'cardapio'; return sg.grp === 'Outros' ? 'outros' : 'vitrine'; }
 
@@ -81,13 +79,9 @@ function segIdOf(s) { return s.segId || ((typeof SEGS !== 'undefined' && SEGS.fi
 function gprList(s) { var l = GPRN[segIdOf(s)] || (s.tipo === 'comida' ? ['talher', 'bebida', 'zero'] : []); return l.map(function (k) { return [k, GPR[k]]; }); }
 
 /* ---------- cadastro: tipo de loja e nichos com emoji ---------- */
-function nchRamoBody(w) {
-  return '<div class="ramos">' + RAMOS.map(function (r) { var on = w.ramo === r.id; return '<button class="ramo' + (on ? ' on' : '') + '" data-act="wramo" data-v="' + r.id + '" aria-pressed="' + on + '"><span class="re">' + r.e + '</span><span class="rt"><b>' + esc(r.t) + '</b><small>' + esc(r.d) + '</small></span><span class="rk">' + (on ? ic('check', 16, 3) : '') + '</span></button>'; }).join('') + '</div>' +
-    '<p class="mut" style="font-size:13.5px;margin:4px 2px 0">Isso muda o painel: cardápio tem adicionais, horário e entregador; vitrine tem tamanhos, cores, estoque e envio para o Brasil.</p>';
-}
 function nchCard(s, on) { return '<button class="nch' + (on ? ' on' : '') + '" data-act="wseg" data-v="' + s.id + '" aria-pressed="' + on + '"><span class="ne">' + (EMO[s.id] || '✨') + '</span><b>' + esc(nchNome(s)) + '</b>' + (on ? '<i>' + ic('check', 13, 3) + '</i>' : '') + '</button>'; }
 function nchSegBody(w) {
-  var r = w.ramo || 'cardapio', L = SEGS.filter(function (s) { return ramoDe(s) === r || s.id === 'outros' && r !== 'cardapio'; });
+  var r = 'cardapio', L = SEGS.filter(function (s) { return s.tipo === 'comida'; });
   var q = normTxt(w.sq), hits = q ? L.filter(function (s) { return normTxt(nchNome(s) + ' ' + s.n + ' ' + s.grp).indexOf(q) >= 0; }) : null;
   var srch = '<label class="srchw">' + ic('search', 20) + '<input class="inp" data-in="wiz.sq" value="' + esc(w.sq || '') + '" placeholder="' + (r === 'cardapio' ? 'Buscar: pizza, açaí, sushi, marmita…' : 'Buscar: roupa, joias, perfume, pet…') + '" aria-label="Buscar nicho"></label>';
   if (hits) return srch + (hits.length ? '<div class="nchs">' + hits.map(function (s) { return nchCard(s, w.seg === s.id); }).join('') + '</div>' : '<p class="mut">Nada com esse nome. Escolha a opção mais parecida abaixo.</p><div class="nchs">' + L.filter(function (s) { return s.pop; }).map(function (s) { return nchCard(s, w.seg === s.id); }).join('') + '</div>');
