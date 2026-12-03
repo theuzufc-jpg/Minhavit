@@ -42,7 +42,11 @@ export async function POST(req: Request) {
   try {
     const b = await req.json();
     const db = adminDb();
-    const { data: row } = await db.from("stores").select("*").eq("slug", String(b.slug ?? "")).maybeSingle();
+    const { data: found } = await db.from("stores").select("id").eq("slug", String(b.slug ?? "")).maybeSingle();
+    if (!found) return fail("Loja não encontrada", 404);
+    // Libera reservas de Pix vencidas antes de conferir o estoque desta compra.
+    await expireOverdue(db, found.id);
+    const { data: row } = await db.from("stores").select("*").eq("id", found.id).single();
     if (!row?.config) return fail("Loja não encontrada", 404);
     if (!lojaAtiva(row)) return fail("Esta loja não está recebendo pedidos no momento.", 403);
     const cfg = withServerFields(row.config, row);
