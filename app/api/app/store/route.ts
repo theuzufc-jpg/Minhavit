@@ -13,6 +13,8 @@ function clean(cfg: any) {
   if (!cfg || typeof cfg !== "object") throw new HttpError(400, "Dados inválidos.");
   const c = tipoNorm(stripDataUrls(cfg));
   delete c.id; delete c.assin; delete c.revision;
+  // Apenas a rota autenticada que consulta o Google grava a nota e o link verificados.
+  if (c.marketing) delete c.marketing.google;
   if (JSON.stringify(c).length > 900_000) throw new HttpError(400, "A loja ficou grande demais. Use menos fotos.");
   return c;
 }
@@ -63,6 +65,9 @@ export async function PUT(req: Request) {
     c.criadoEm = row.config?.criadoEm ?? c.criadoEm; // quem decide o início do teste é o servidor
     c.me = row.config?.me ?? undefined; // Melhor Envio: só pela rota própria
     c.sub = row.config?.sub ?? undefined; // assinatura no cartão: só o servidor
+    if (c.marketing && c.marketing.mapsUrl === row.config?.marketing?.mapsUrl && row.config?.marketing?.google) {
+      c.marketing.google = row.config.marketing.google;
+    }
     // limite de produtos no teste grátis
     if (!essencial(row)) {
       const n = (c.prods || []).length, before = (row.config?.prods || []).length;

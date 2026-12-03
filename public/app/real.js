@@ -146,6 +146,7 @@
       });
       return Promise.resolve(true);
     }
+    window.mvSync = function () { clearTimeout(saveT); return sync(); };
     save = function () { clearTimeout(saveT); saveT = setTimeout(sync, 600); try { sessionStorage.setItem('mv-ui', JSON.stringify({ tab: UI.tab })); } catch (e) {} };
     ACT.rcsave = function () {
       var s = store(), k = recebOf(s).chave;
@@ -194,6 +195,7 @@
       api('/api/app/store', { body: { config: s } }).then(function (r) {
         saving = false; try { sessionStorage.setItem('mv-bemvindo', '1'); } catch (e) {} ST.stores = [r.store]; UI.storeId = r.store.id; snap.store = JSON.stringify(r.store);
         UI.wiz = null; UI.tab = 'inicio'; UI.bemvindo = true; location.hash = 'painel'; render();
+        if (r.store.marketing && r.store.marketing.mapsUrl && ACT.mklookup) ACT.mklookup();
         if (logoData) fetch(logoData).then(function (x) { return x.blob(); }).then(function (blob) {
           var ct = blob.type === 'image/png' ? 'image/png' : 'image/jpeg';
           return api('/api/painel/upload', { body: { contentType: ct } }).then(function (u) {
