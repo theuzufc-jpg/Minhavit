@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { adminDb } from "@/lib/admin";
-import { closeOrder, docOf, statusColumns } from "@/lib/app/orders";
+import { closeOrder, publicDocOf, statusColumns } from "@/lib/app/orders";
 import { publicConfig, withServerFields } from "@/lib/app/store";
 import { checkProof } from "@/lib/proofCheck";
 import { mutateConfig } from "@/lib/app/mutateConfig";
@@ -32,7 +32,7 @@ async function load(token: string) {
 export async function GET(_req: Request, { params }: { params: Promise<{ token: string }> }) {
   const r = await load((await params).token);
   if (!r) return fail("Pedido não encontrado", 404);
-  return NextResponse.json({ order: docOf(r.o), store: publicConfig(withServerFields(r.s.config, r.s)) });
+  return NextResponse.json({ order: publicDocOf(r.o), store: publicConfig(withServerFields(r.s.config, r.s)) });
 }
 
 // Ações do cliente: comprovante, desistir, gerar novo Pix, avaliar
@@ -68,9 +68,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
         .eq("id", o.id).eq("pay_status", "comprovante_enviado").select("id").maybeSingle();
       if (!recorded) {
         const { data: latest } = await db.from("orders").select("*").eq("id", o.id).single();
-        return NextResponse.json({ order: docOf(latest) });
+        return NextResponse.json({ order: publicDocOf(latest) });
       }
-      return NextResponse.json({ order: docOf({ ...fresh, doc: d2 }) });
+      return NextResponse.json({ order: publicDocOf({ ...fresh, doc: d2 }) });
     }
     if (b.action === "quit" || b.action === "swap") {
       if (doc.etapa === 0 && doc.pag.status !== "pago" && !doc.cancelado) {
@@ -78,16 +78,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
         doc.hist.push({ t: Date.now(), s: "Cliente desistiu do pagamento" });
         await closeOrder(db, o.store_id, o, doc);
       }
-      return NextResponse.json({ order: docOf({ ...o, doc }) });
+      return NextResponse.json({ order: publicDocOf({ ...o, doc }) });
     }
     if (b.action === "renew") {
-      if (doc.pag.status === "pago") return NextResponse.json({ order: docOf({ ...o, doc }) });
+      if (doc.pag.status === "pago") return NextResponse.json({ order: publicDocOf({ ...o, doc }) });
       if (doc.pag.metodo !== "pixmanual") return fail("Para gerar um novo Pix, faça o pedido de novo.");
       if (doc.cancelado) return fail("Este pedido foi encerrado e o estoque foi liberado. Faça um novo pedido.", 409);
       doc.cancelado = false; doc.naoPago = null; doc.pag.status = "aguardando"; doc.pixExp = Date.now() + 30 * 60000;
       doc.hist.push({ t: Date.now(), s: "Novo Pix gerado" });
       await save({ pix_expires_at: new Date(doc.pixExp).toISOString() });
-      return NextResponse.json({ order: docOf({ ...o, doc }) });
+      return NextResponse.json({ order: publicDocOf({ ...o, doc }) });
     }
     if (b.action === "review") {
       const nota = Math.max(1, Math.min(5, Math.floor(Number(b.nota) || 0)));
@@ -106,7 +106,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
         return cfg;
       });
       doc.avaliado = true; await save();
-      return NextResponse.json({ order: docOf({ ...o, doc }) });
+      return NextResponse.json({ order: publicDocOf({ ...o, doc }) });
     }
     return fail("Ação inválida");
   } catch (e) { console.error(e); return fail(e instanceof Error ? e.message : "Erro", 500); }

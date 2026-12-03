@@ -12,7 +12,7 @@ export async function PATCH(req: Request) {
     const { data: row } = await db.from("orders").select("*").eq("id", dbId).eq("store_id", store.id).maybeSingle();
     if (!row || !row.doc) throw new HttpError(404, "Pedido não encontrado.");
     const cur = row.doc;
-    const keep = ["itens", "subtotal", "frete", "total", "desconto", "cupom", "cliente", "codigo", "criado", "storeId", "num", "comp"];
+    const keep = ["itens", "subtotal", "frete", "total", "desconto", "cupom", "cliente", "codigo", "criado", "storeId", "num", "comp", "custoItens", "custoCompleto", "observacao", "nascimento"];
     const next: any = { ...cur, ...doc };
     for (const k of keep) next[k] = cur[k];
     // o que o app do entregador decide não volta atrás por uma tela antiga do painel

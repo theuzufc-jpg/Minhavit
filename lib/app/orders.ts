@@ -29,6 +29,9 @@ export function docOf(row: any, withToken = true) {
   if (row.proof_check?.verdict) d.comp = { ...(d.comp || {}), checking: false, ok: false, verdict: row.proof_check.verdict, reasons: row.proof_check.reasons || [], t: d.comp?.t || Date.now() };
   return d;
 }
+export function publicDocOf(row: any) {
+  const d=docOf(row);delete d.custoItens;delete d.custoCompleto;return d;
+}
 
 /** Devolve ao estoque as variações de um pedido cancelado ou vencido. */
 export async function restockCfg(db: any, storeId: number, cart: any[]) {

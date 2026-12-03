@@ -315,7 +315,7 @@
     placeOrder = function () {
       if (busy) return;
       var s = store();
-      pending = { cart: UI.cart.filter(function (i) { return i.sid === s.id; }).map(function (i) { return { pid: i.pid, qtd: i.qtd, sel: i.sel || {}, v: i.v, obs: i.obs || '' }; }), cartUI: JSON.parse(JSON.stringify(UI.cart)), ck: JSON.parse(JSON.stringify(UI.ck || {})) };
+      pending = { cart: UI.cart.filter(function (i) { return i.sid === s.id; }).map(function (i) { return { pid: i.pid, qtd: i.qtd, sel: i.sel || {}, v: i.v, obs: i.obs || '', gramas: i.gramas }; }), cartUI: JSON.parse(JSON.stringify(UI.cart)), ck: JSON.parse(JSON.stringify(UI.ck || {})) };
       _place();
     };
     save = function () {

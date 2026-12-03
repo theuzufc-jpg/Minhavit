@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { adminDb } from "@/lib/admin";
 import { requireStore, errorResponse } from "@/lib/auth";
-import { docOf, expireOverdue, PAY_ENUM, restockCfg, statusColumns } from "@/lib/app/orders";
+import { docOf, publicDocOf, expireOverdue, PAY_ENUM, restockCfg, statusColumns } from "@/lib/app/orders";
 import { priceOrder } from "@/lib/app/pricing";
 import { withServerFields } from "@/lib/app/store";
 import { pixBrCode } from "@/lib/pixBrCode";
@@ -78,6 +78,15 @@ export async function POST(req: Request) {
     const token = randomBytes(18).toString("base64url");
     const doc: any = {
       storeId: cfg.id, cliente: { n: P.nome, tel: P.tel }, itens: P.itens, subtotal: P.sub, frete: P.fr, total: P.total,
+      ...(P.obs?{observacao:P.obs}:{}),...(P.nascimento?{nascimento:P.nascimento}:{}),
+      custoItens:Math.round(P.itens.reduce((sum:number,it:any)=>{
+        const product=(cfg.prods||[]).find((p:any)=>p.id===it.pid);
+        return sum+Math.max(0,Math.round(Number(product?.custoCentavos)||0))*(it.gramas?it.gramas/1000:it.qtd);
+      },0)),
+      custoCompleto:P.itens.every((it:any)=>{
+        const product=(cfg.prods||[]).find((p:any)=>p.id===it.pid);
+        return Number(product?.custoCentavos)>0;
+      }),
       ...(P.desc ? { desconto: P.desc } : {}), ...(P.cupom ? { cupom: P.cupom } : {}), entrega: P.entrega,
       pag: { metodo: P.pag, status: online || P.pag === "pixzap" ? "aguardando" : "na entrega", troco: P.troco },
       etapa: online ? 0 : 1, codigo: String(1000 + Math.floor(Math.random() * 9000)), criado: now, agendado: P.agendado,
@@ -100,7 +109,8 @@ export async function POST(req: Request) {
       doc.num = Number(code);
       const { data, error } = await db.from("orders").insert({
         store_id: row.id, code, public_token: token, customer_name: P.nome, customer_phone: P.tel.replace(/\D/g, "").slice(0, 13),
-        fulfillment: ful, address: P.entrega.end ? [P.entrega.end, P.entrega.bairro, P.entrega.ref && "Ref.: " + P.entrega.ref, P.entrega.mapa].filter(Boolean).join(" · ").slice(0, 600) : null, table_label: P.entrega.mesa ? String(P.entrega.mesa) : null,
+        fulfillment: ful, address: P.entrega.end ? [P.entrega.end, P.entrega.bairro, P.entrega.ref && "Ref.: " + P.entrega.ref, P.entrega.mapa].filter(Boolean).join(" · ").slice(0, 600) : P.entrega.enderecoUnidade||null, table_label: P.entrega.mesa ? String(P.entrega.mesa) : null,
+        notes:P.obs||null,
         items: P.itens.map((i: any) => ({ productId: 0, name: i.n + (i.ops.length ? ` (${i.ops.join(", ")})` : ""), priceCents: i.preco + i.extra, quantity: i.qtd })),
         subtotal_cents: P.sub, delivery_fee_cents: P.fr, discount_cents: P.desc, total_cents: P.total, coupon_code: P.cupom,
         change_for_cents: P.troco || null, pay_method: PAY_ENUM[P.pag], ...statusColumns(doc),
@@ -152,7 +162,7 @@ export async function POST(req: Request) {
     if (patchError) throw patchError;
     if (!completed) {
       const { data: fresh } = await db.from("orders").select("*").eq("id", order.id).single();
-      if (fresh) return NextResponse.json({ order: docOf(fresh) });
+      if (fresh) return NextResponse.json({ order: publicDocOf(fresh) });
     }
     // aviso no celular do lojista
     if (row.config?.pushSubs?.length) {
@@ -163,7 +173,7 @@ export async function POST(req: Request) {
         }
       } catch (e) { console.error(e); }
     }
-    return NextResponse.json({ order: docOf(completed ?? { ...order, ...patch }) });
+    return NextResponse.json({ order: publicDocOf(completed ?? { ...order, ...patch }) });
   } catch (e) {
     if (reserved) { try { await restockCfg(reserved.db, reserved.storeId, reserved.cart); } catch (releaseError) { console.error("Falha ao devolver estoque", releaseError); } }
     console.error(e); return fail(e instanceof Error ? e.message : "Erro ao criar pedido", 500);

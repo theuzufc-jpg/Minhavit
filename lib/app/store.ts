@@ -78,9 +78,10 @@ export function withServerFields(cfg: any, row: any) {
 export function publicConfig(cfg: any) {
   const c = tipoNorm(JSON.parse(JSON.stringify(cfg)));
   delete c.revision;
+  delete c.operacao;
   delete c.food3dUsage;
   delete c.food3dWait;
-  if (Array.isArray(c.prods)) for (const p of c.prods) delete p.modelJob;
+  if (Array.isArray(c.prods)) for (const p of c.prods) { delete p.modelJob; delete p.custoCentavos; }
   if (c.marketing) { delete c.marketing.reviewRequest; delete c.marketing.google; }
   if (c.rec?.cupons?.list) c.rec.cupons.list = c.rec.cupons.list.filter((x: any) => x.on && x.pub).map((x: any) => ({ ...x, usos: 0 }));
   if (c.rec?.fid) c.rec.fid.resg = {};

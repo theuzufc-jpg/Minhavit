@@ -4,11 +4,12 @@ import { precoMontado } from "@/lib/app/montar";
 // Recalcula no servidor tudo o que o cliente montou na vitrine (preço, adicionais, frete, cupom).
 // Espelha a lógica do app (loja.js / v3.js / v6.js) para o total nunca depender do navegador.
 
-export type CartLine = { pid: string; qtd: number; sel?: Record<string, Record<string, number>>; v?: number | null; obs?: string };
+export type CartLine = { pid: string; qtd: number; sel?: Record<string, Record<string, number>>; v?: number | null; obs?: string; gramas?: number };
 export type Ck = {
   nome?: string; tel?: string; modo?: string; bairro?: number | string; end?: string; ref?: string; cep?: string; quote?: number;
   pag?: string; troco?: string; agendar?: string; cupom?: string; mesa?: number;
   bairroTxt?: string; lat?: number; lng?: number; kmRua?: number | null; encData?: string; encHora?: string; presente?: string;
+  unidade?: string; observacao?: string; nascimento?: string;
 };
 
 /** Distância em km entre dois pontos (linha reta, com um acréscimo para o caminho pelas ruas). */
@@ -39,6 +40,18 @@ export function taxaLocal(s: any, ck: Ck): { taxa: number; bairro: string; tempo
 
 const brl = (c: number) => "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 const toMin = (h: string) => { const [a, b] = String(h || "0:0").split(":"); return +a * 60 + +b; };
+/** Recalcula promoções no servidor no fuso da loja, inclusive após a meia-noite. */
+export function priceForProduct(p: any, date = new Date()) {
+  const base=Math.max(0,Math.round(Number(p.preco)||0)),promo=Math.round(Number(p.promo)||0),sc=p.promoAgenda;
+  if(!(promo>0&&promo<base))return base;
+  if(!sc?.on)return promo;
+  const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"America/Bahia",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date);
+  const find=(k:string)=>parts.find(x=>x.type===k)?.value||"";
+  const days:Record<string,number>={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6},day=days[find("weekday")],hm=find("hour")+":"+find("minute");
+  if(!Array.isArray(sc.dias)||!/^\d\d:\d\d$/.test(sc.inicio)||!/^\d\d:\d\d$/.test(sc.fim))return base;
+  if(sc.inicio<=sc.fim)return sc.dias.includes(day)&&hm>=sc.inicio&&hm<sc.fim?promo:base;
+  return sc.dias.includes(day)&&hm>=sc.inicio||sc.dias.includes((day+6)%7)&&hm<sc.fim?promo:base;
+}
 
 export function nowBahia() {
   const d = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Bahia" }));
@@ -99,7 +112,7 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
       /* montador (hambúrguer, açaí, marmita, poke, salada): item + opções de cada etapa */
       const R = precoMontado(s, p, mtSel);
       if ("error" in R) return fail(R.error);
-      itens.push({ pid: p.id, n: p.n, img: p.img, qtd, preco: p.promo || p.preco || 0, extra: R.extra, ops: R.ops, obs: String(line.obs ?? "").slice(0, 200), sel: { mt: R.sel }, v: null });
+      itens.push({ pid: p.id, n: p.n, img: p.img, qtd, preco: priceForProduct(p), extra: R.extra, ops: R.ops, obs: String(line.obs ?? "").slice(0, 200), sel: { mt: R.sel }, v: null });
       continue;
     }
     const ops: string[] = []; let extra = 0;
@@ -119,8 +132,16 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
       ops.unshift((p.vars[0].n.match(/^\d/) ? "Aro " : "Tamanho ") + v.n);
       stock.push({ pid: p.id, v: vi, qtd });
     }
-    const preco = p.promo || p.preco;
-    itens.push({ pid: p.id, n: p.n, img: p.img, qtd, preco, extra, ops, obs: String(line.obs ?? "").slice(0, 200), sel: line.sel || {}, v: line.v ?? null });
+    let preco=priceForProduct(p),gramas:number|undefined;
+    if(p.porPeso){
+      gramas=Number(line.gramas);
+      const step=Number(p.passoGramas)||100;
+      if(!Number.isInteger(gramas)||gramas<step||gramas>10000||gramas%step!==0||qtd!==1||(p.vars||[]).length)
+        return fail(`Escolha o peso de ${p.n} em passos de ${step} g (até 10 kg).`);
+      preco=Math.round(preco*gramas/1000);
+      ops.unshift(`${gramas} g · preço por kg`);
+    }
+    itens.push({ pid: p.id, n: p.n, img: p.img, qtd, preco, extra, ops, obs: String(line.obs ?? "").slice(0, 200), sel: line.sel || {}, v: line.v ?? null,...(gramas?{gramas}:{}) });
   }
   const sub = itens.reduce((a, i) => a + (i.preco + i.extra) * i.qtd, 0);
   const e = s.entrega || {}; const food = s.tipo === "comida";
@@ -157,7 +178,10 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
     }
   } else if (modo === "retirada") {
     if (!mesaOn && !e.retirada?.on) return fail("Esta loja não tem retirada.");
-    entrega = mesaOn ? { tipo: "retirada", mesa: Math.floor(Number(ck.mesa)) } : { tipo: "retirada" };
+    const units=Array.isArray(s.unidades)?s.unidades.filter((u:any)=>u.ativa!==false):[];
+    const unit=units.find((u:any)=>u.id===ck.unidade);
+    if(!mesaOn&&units.length&&!unit)return fail("Escolha o local de retirada.");
+    entrega=mesaOn?{tipo:"retirada",mesa:Math.floor(Number(ck.mesa))}:unit?{tipo:"retirada",unidade:unit.id,nomeUnidade:unit.nome,enderecoUnidade:unit.endereco}:{tipo:"retirada"};
   } else return fail("Escolha como quer receber.");
   if (food && !isOpenCfg(s) && !ck.agendar) return fail("A loja está fechada. Escolha um horário para agendar.");
 
@@ -184,7 +208,8 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
   };
   if (s.fechar === "whats" && (pag === "pix" || pag === "cartao" || pag === "pixmanual")) return fail("Escolha uma forma de pagamento disponível.");
   if (!allowed[pag]) return fail("Escolha uma forma de pagamento disponível.");
-  return { itens, sub, fr, desc, pixDesc, cupom: cp && sub >= (cp.min || 0) ? cp.cod : null, total, entrega, pag, nome, tel, stock,
+  const obs=String(ck.observacao||"").trim().slice(0,300), nascimento=/^\d{4}-\d{2}-\d{2}$/.test(String(ck.nascimento||""))?String(ck.nascimento):"";
+  return { itens, sub, fr, desc, pixDesc, cupom: cp && sub >= (cp.min || 0) ? cp.cod : null, total, entrega, pag, nome, tel, stock,obs,nascimento,
     troco: pag === "dinheiro" && ck.troco ? Math.round(Number(String(ck.troco).replace(/[^\d,.]/g, "").replace(/\./g, "").replace(",", ".")) * 100) || 0 : 0,
     agendado: String(ck.agendar || "").slice(0, 40),
     enc: s.enc?.on && ck.encData ? { data: String(ck.encData).slice(0, 10), hora: String(ck.encHora || "").slice(0, 20) } : null };

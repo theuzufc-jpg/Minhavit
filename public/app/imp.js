@@ -53,6 +53,7 @@
     if (s.whatsapp) out.push(['C', sa(s.whatsapp)]);
     out.push(['', dash]);
     out.push(['C 2', e.mesa ? 'MESA ' + e.mesa : e.tipo === 'local' ? 'ENTREGA' : e.tipo === 'brasil' ? 'ENVIO' : 'RETIRADA']);
+    if (e.nomeUnidade) wrap('Retirar em: ' + e.nomeUnidade);
     out.push(['C B', 'PEDIDO #' + o.num]);
     out.push(['C', d.toLocaleDateString('pt-BR') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')]);
     if (o.agendado) out.push(['C B', 'AGENDADO: ' + sa(o.agendado)]);
@@ -73,6 +74,8 @@
     out.push(['', dash]);
     wrap((o.cliente && o.cliente.n) + ' - ' + (o.cliente && o.cliente.tel));
     if (e.tipo === 'local') { wrap(e.end + (e.bairro ? ' - ' + e.bairro : '')); if (e.ref) wrap('Ref.: ' + e.ref); }
+    if (e.enderecoUnidade) wrap('Local: ' + e.enderecoUnidade);
+    if (o.observacao) wrap('OBS. PEDIDO: ' + o.observacao);
     if (e.tipo !== 'brasil' && o.codigo) out.push(['', 'Codigo de entrega: ' + o.codigo]);
     out.push(['', dash]);
     out.push(['C', 'minhavit.com.br/' + sa(s.slug)]);

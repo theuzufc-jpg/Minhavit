@@ -14,8 +14,24 @@ function clean(cfg: any) {
   if (!cfg || typeof cfg !== "object") throw new HttpError(400, "Dados inválidos.");
   const c = tipoNorm(stripDataUrls(cfg));
   delete c.id; delete c.assin; delete c.revision; delete c.food3dUsage; delete c.food3dWait;
+  delete c.operacao;
+  if(c.unidades!==undefined){
+    if(!Array.isArray(c.unidades)||c.unidades.length>10)throw new HttpError(400,"Cadastre até 10 pontos de retirada.");
+    const ids=new Set<string>();
+    c.unidades=c.unidades.map((u:any)=>{const id=String(u.id||"").slice(0,30),nome=String(u.nome||"").trim().slice(0,60),endereco=String(u.endereco||"").trim().slice(0,180);
+      if(!/^[a-z0-9-]{2,30}$/i.test(id)||ids.has(id)||nome.length<2||endereco.length<8)throw new HttpError(400,"Confira os pontos de retirada.");
+      ids.add(id);return{id,nome,endereco,ativa:u.ativa!==false};});
+  }
   if (Array.isArray(c.prods)) for (const p of c.prods) {
     delete p.modelJob;
+    p.custoCentavos=Math.max(0,Math.min(100000000,Math.round(Number(p.custoCentavos)||0)));
+    p.porPeso=!!p.porPeso&&c.tipo==="comida"&&!(p.vars||[]).length&&!p.mt&&!(p.pz||[]).length;
+    p.passoGramas=[50,100,250,500].includes(Number(p.passoGramas))?Number(p.passoGramas):100;
+    if(p.promoAgenda){const a=p.promoAgenda;p.promoAgenda={
+      on:!!a.on,dias:[...new Set<number>((Array.isArray(a.dias)?a.dias:[]).map(Number).filter((x:number)=>Number.isInteger(x)&&x>=0&&x<=6))],
+      inicio:/^([01]\d|2[0-3]):[0-5]\d$/.test(a.inicio)?a.inicio:"10:00",
+      fim:/^([01]\d|2[0-3]):[0-5]\d$/.test(a.fim)?a.fim:"18:00"
+    };}
     for (const field of ["modelWidthCm", "modelHeightCm"]) {
       const value = Number(p[field]);
       if (!Number.isFinite(value) || value <= 0 || value > 300) delete p[field];
