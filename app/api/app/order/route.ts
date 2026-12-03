@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { requireStore, errorResponse, HttpError } from "@/lib/auth";
-import { docOf, restockCfg, statusColumns } from "@/lib/app/orders";
+import { closeOrder, docOf, statusColumns } from "@/lib/app/orders";
 
 // O lojista muda etapa, cancela, confirma Pix, adiciona rastreio etc.
 export async function PATCH(req: Request) {
@@ -28,10 +28,14 @@ export async function PATCH(req: Request) {
     const cols = statusColumns(next);
     const patch: any = { doc: next, ...cols, updated_at: new Date().toISOString() };
     if (cols.pay_status === "pago" && row.pay_status !== "pago") patch.paid_at = new Date().toISOString();
+    if (cols.status === "cancelado" && row.status !== "cancelado") {
+      const closed = await closeOrder(db, store.id, row, next);
+      if (!closed) throw new HttpError(409, "Pedido já encerrado. Atualize o painel.");
+      return NextResponse.json({ order: docOf({ ...row, ...patch }) });
+    }
     const { data: updated } = await db.from("orders").update(patch).eq("id", row.id)
       .eq("updated_at", row.updated_at).select("id").maybeSingle();
     if (!updated) throw new HttpError(409, "Este pedido mudou em outra tela. Atualize o painel.");
-    if (cols.status === "cancelado" && row.status !== "cancelado" && row.pay_status !== "expirado") await restockCfg(db, store.id, row.cart);
     return NextResponse.json({ order: docOf({ ...row, ...patch }) });
   } catch (e) { return errorResponse(e); }
 }

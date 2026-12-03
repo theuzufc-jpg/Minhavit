@@ -223,6 +223,16 @@ function xZapMsg(s, o) {
   return L.join('\n');
 }
 function xZapUrl(s, o) { var n = waNum(s.whatsapp); if (!n || !telOk(s.whatsapp)) return ''; return 'https://wa.me/' + n + '?text=' + encodeURIComponent(xZapMsg(s, o)); }
+/* A conversa continua acessível caso o cliente feche o aviso ou o navegador não abra o WhatsApp. */
+var _zapPedido = renderPedido;
+renderPedido = function () {
+  var h = _zapPedido(), o = ST.orders.find(function (x) { return x.id === UI.orderId; });
+  if (!o || !o.zap || !o.token || o.cancelado) return h;
+  var u = xZapUrl(store(o.storeId), o);
+  if (!u) return h;
+  var link = '<a class="btn" href="' + esc(u) + '" target="_blank" rel="noopener" style="background:#25D366;border-color:#25D366;color:#08361C;font-weight:800">' + waIcon(19) + ' Abrir WhatsApp com o pedido pronto</a><small style="color:var(--mt);text-align:center">Confira a conversa e toque em enviar no WhatsApp.</small>';
+  return h.replace('<a class="btn" href="#" data-act="wa"', link + '<a class="btn" href="#" data-act="wa"');
+};
 (function () {
   var _r = render;
   render = function () {
