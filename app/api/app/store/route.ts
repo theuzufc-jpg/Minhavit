@@ -13,7 +13,7 @@ const RESERVED = new Set(["painel", "entrar", "loja", "pedido", "api", "app", "a
 function clean(cfg: any) {
   if (!cfg || typeof cfg !== "object") throw new HttpError(400, "Dados inválidos.");
   const c = tipoNorm(stripDataUrls(cfg));
-  delete c.id; delete c.assin; delete c.revision; delete c.food3dUsage;
+  delete c.id; delete c.assin; delete c.revision; delete c.food3dUsage; delete c.food3dWait;
   if (Array.isArray(c.prods)) for (const p of c.prods) {
     delete p.modelJob;
     for (const field of ["modelWidthCm", "modelHeightCm"]) {
@@ -66,7 +66,11 @@ export async function PUT(req: Request) {
     const { config } = await req.json();
     if (!config?.revision || config.revision !== row.updated_at) throw new HttpError(409, "A loja mudou em outra tela ou recebeu pedidos. Atualize o painel e confira antes de salvar.");
     const c = clean(config);
-    for (const p of c.prods || []) if (p.model3d && !publicModelUrl(p.model3d, row.id)) throw new HttpError(400, "Modelo 3D inválido. Envie um GLB no painel.");
+    for (const p of c.prods || []) if (p.model3d) {
+      if (!publicModelUrl(p.model3d, row.id)) throw new HttpError(400, "Modelo 3D inválido.");
+      const previous = row.config?.prods?.find((x: any) => x.id === p.id);
+      if (previous?.model3d !== p.model3d) throw new HttpError(403, "Novos modelos 3D ainda não estão disponíveis. Entre na lista de interesse.");
+    }
     const patch: any = {};
     if (c.slug && slugify(c.slug) !== row.slug) { patch.slug = await freeSlug(db, c.slug, row.id); }
     c.slug = patch.slug ?? row.slug;
@@ -77,6 +81,7 @@ export async function PUT(req: Request) {
     c.me = row.config?.me ?? undefined; // Melhor Envio: só pela rota própria
     c.sub = row.config?.sub ?? undefined; // assinatura no cartão: só o servidor
     c.food3dUsage = row.config?.food3dUsage ?? undefined;
+    c.food3dWait = row.config?.food3dWait ?? undefined;
     if (Array.isArray(c.prods)) for (const p of c.prods) {
       const previous = row.config?.prods?.find((x: any) => x.id === p.id);
       if (previous?.modelJob) p.modelJob = previous.modelJob;
