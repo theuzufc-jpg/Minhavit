@@ -39,7 +39,7 @@ const FEATS: [string, string, string, string?][] = [
   ["bowl", "Monte seu pedido com fotos", "Açaí, lanche, pizza ou combo. O cliente vê a foto de cada opção, busca na lista e o botão avisa o que falta escolher.", "big"],
   ["pix", "Pix direto na sua conta", "QR Code com o valor certinho. O dinheiro cai na hora, sem intermediário.", "dark"],
   ["pin", "Delivery e retirada", "Taxa por bairro, pedido mínimo e frete grátis acima de um valor."],
-  ["bag", "Produtos em 3D", "No cardápio, envie um GLB do prato: o cliente gira e pode vê-lo na mesa em celulares compatíveis."],
+  ["bag", "Sua vitrine, sua marca", "Fotos grandes, categorias e modelos de cardápio para montar uma loja com a identidade do seu negócio."],
   ["tag", "Promoções e cupons", "Aba de promoções com desconto em %, cupons e fidelidade."],
   ["chart", "Caixa e relatórios", "Abra e feche o caixa, controle o estoque e veja quanto vendeu."],
   ["qr", "Pedido na mesa", "Um QR em cada mesa. O pedido chega com o número dela."],
@@ -77,7 +77,7 @@ export default async function Home() {
         <div className="lxIn">
           <Link href="/" className="lxBrand"><Logo s={30} c="#3b63ff" />MINHAVIT</Link>
           <nav>
-            <a href="#exemplos">Exemplos</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a>
+            <a href="#novidades">Novidades</a><a href="#exemplos">Exemplos</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a>
             <Link href="/entrar" className="lxGhost">Entrar</Link>
           </nav>
         </div>
@@ -113,6 +113,41 @@ export default async function Home() {
       </section>
 
       <div className="lxMarq" aria-hidden="true"><div>{[...NICHOS, ...NICHOS].map((n, i) => <span key={i}>{n}</span>)}</div></div>
+
+      <section id="novidades" className="lxEditorial lxIn">
+        <div className="lxEditorialMedia">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/img/minhavit-apresentacao.webp" alt="Empreendedora usando o cardápio digital em um tablet, ao lado dos pratos" loading="lazy" />
+          <span className="lxEditorialCaption"><i /> Uma vitrine que acompanha seu negócio</span>
+        </div>
+        <div className="lxEditorialText">
+          <span className="lxKick">Feita para o corre do dia a dia</span>
+          <h2>Do primeiro clique ao pedido pronto.</h2>
+          <p>Seu cliente escolhe pelo link. Você organiza o cardápio, acompanha os pedidos e cuida da entrega em um lugar só.</p>
+          <div className="lxEditorialList">
+            <div><span>01</span><div><b>Venda do seu jeito</b><small>Loja para produtos ou Delivery para comida, com opções e complementos.</small></div></div>
+            <div><span>02</span><div><b>Pedidos sem confusão</b><small>Receba no painel e acompanhe o preparo, a retirada e a entrega.</small></div></div>
+            <div><span>03</span><div><b>Uma marca que é sua</b><small>Escolha o visual, publique o link e divulgue onde seus clientes já estão.</small></div></div>
+          </div>
+          <Link className="lxEditorialLink" href="/entrar?criar=1">Criar minha vitrine <I n="arrow" s={18} /></Link>
+        </div>
+      </section>
+
+      <section className="lxThreeD lxIn" aria-label="MinhaVit 3D em desenvolvimento">
+        <div className="lxThreeDContent">
+          <span className="lxThreeDKick"><span /> O PRÓXIMO CAPÍTULO · MINHAVIT 3D</span>
+          <h2>Seus pratos vão sair do cardápio.</h2>
+          <p>Estamos preparando a criação de modelos 3D dentro da MinhaVit para o cliente explorar a comida na tela e, em aparelhos compatíveis, visualizar no ambiente.</p>
+          <div className="lxThreeDStatus">Em desenvolvimento <span>·</span> Lista de interesse no painel Delivery</div>
+          <Link href="/entrar?criar=1" className="lxThreeDLink">Conhecer o MinhaVit Delivery <I n="arrow" s={18} /></Link>
+          <small>A geração de 3D ainda não está disponível. Inscrição sem cobrança e sem promessa de data ou vaga.</small>
+        </div>
+        <div className="lxThreeDVisual">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/img/minhavit-3d-pizza.webp" alt="Visualização conceitual de uma pizza na tela de um celular" loading="lazy" />
+          <span>Uma prévia da experiência que estamos criando</span>
+        </div>
+      </section>
 
       <section id="exemplos" className="lxSec">
         <div className="lxIn">
