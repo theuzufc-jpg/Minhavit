@@ -5,6 +5,7 @@ import { lojaCookie } from "@/lib/curStore";
 import { adminDb } from "@/lib/admin";
 import { requireUser, requireStore, errorResponse, HttpError } from "@/lib/auth";
 import { columnsFromConfig, stripDataUrls, tipoNorm, withServerFields } from "@/lib/app/store";
+import { publicModelUrl } from "@/lib/app/model3d";
 
 const slugify = (s: string) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "minha-loja";
 const RESERVED = new Set(["painel", "entrar", "loja", "pedido", "api", "app", "admin", "dono", "nova-senha", "img", "exemplo", "entregador", "caixa", "extrato"]);
@@ -14,7 +15,7 @@ function clean(cfg: any) {
   const c = tipoNorm(stripDataUrls(cfg));
   delete c.id; delete c.assin; delete c.revision;
   // Apenas a rota autenticada que consulta o Google grava a nota e o link verificados.
-  if (c.marketing) delete c.marketing.google;
+  if (c.marketing) { delete c.marketing.google; delete c.marketing.reviewRequest; }
   if (JSON.stringify(c).length > 900_000) throw new HttpError(400, "A loja ficou grande demais. Use menos fotos.");
   return c;
 }
@@ -38,6 +39,7 @@ export async function POST(req: Request) {
     const { data: has } = await db.from("stores").select("id").eq("owner_id", user.id);
     if (has?.length) throw new HttpError(400, "Você já tem uma loja.");
     const c = clean(config);
+    if (c.tipo !== "comida") throw new HttpError(400, "A MINHAVIT agora cria apenas cardápios de comida e bebida.");
     if (String(c.nome || "").trim().length < 2) throw new HttpError(400, "Digite o nome da loja.");
     const slug = await freeSlug(db, c.slug || c.nome);
     c.slug = slug; c.plano = "Teste grátis"; c.criadoEm = Date.now(); c.receb = { ...(c.receb || {}), mpOk: false };
@@ -56,6 +58,7 @@ export async function PUT(req: Request) {
     const { config } = await req.json();
     if (!config?.revision || config.revision !== row.updated_at) throw new HttpError(409, "A loja mudou em outra tela ou recebeu pedidos. Atualize o painel e confira antes de salvar.");
     const c = clean(config);
+    for (const p of c.prods || []) if (p.model3d && !publicModelUrl(p.model3d, row.id)) throw new HttpError(400, "Modelo 3D inválido. Envie um GLB no painel.");
     const patch: any = {};
     if (c.slug && slugify(c.slug) !== row.slug) { patch.slug = await freeSlug(db, c.slug, row.id); }
     c.slug = patch.slug ?? row.slug;
@@ -68,6 +71,7 @@ export async function PUT(req: Request) {
     if (c.marketing && c.marketing.mapsUrl === row.config?.marketing?.mapsUrl && row.config?.marketing?.google) {
       c.marketing.google = row.config.marketing.google;
     }
+    if (c.marketing && row.config?.marketing?.reviewRequest) c.marketing.reviewRequest = row.config.marketing.reviewRequest;
     // limite de produtos no teste grátis
     if (!essencial(row)) {
       const n = (c.prods || []).length, before = (row.config?.prods || []).length;

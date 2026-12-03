@@ -78,6 +78,7 @@ export function withServerFields(cfg: any, row: any) {
 export function publicConfig(cfg: any) {
   const c = tipoNorm(JSON.parse(JSON.stringify(cfg)));
   delete c.revision;
+  if (c.marketing) { delete c.marketing.reviewRequest; delete c.marketing.google; }
   if (c.rec?.cupons?.list) c.rec.cupons.list = c.rec.cupons.list.filter((x: any) => x.on && x.pub).map((x: any) => ({ ...x, usos: 0 }));
   if (c.rec?.fid) c.rec.fid.resg = {};
   if (c.plano !== "Essencial") { /* no teste grátis, recursos do Essencial não aparecem para o cliente */

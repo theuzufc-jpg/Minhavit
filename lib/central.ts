@@ -77,6 +77,7 @@ export async function dadosCentral(db: any) {
       produtos: Array.isArray(c.prods) ? c.prods.length : 0, recebe: c.receb?.mpOk ? "Mercado Pago" : c.receb?.chave?.v ? "Pix na chave" : "Não configurado",
       plano: P.st, venc: P.venc || null, testeFim: P.testeFim, cartao: c.sub?.status === "authorized",
       criada: s.created_at, ultimoPedido: last[s.id] ?? null, pedidosTotal: total[s.id] ?? 0, mes: perMes[s.id] ?? { n: 0, v: 0, fee: 0 },
+      reviewRequest: c.marketing?.reviewRequest ?? null,
     };
     (byOwner[s.owner_id] ??= []).push(l);
     return l;

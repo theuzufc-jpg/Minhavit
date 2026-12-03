@@ -6,6 +6,7 @@ type Loja = {
   id: number; owner: string; slug: string; nome: string; dono: string; cidade: string; segmento: string; tipo: string; whatsapp: string; logo: string;
   produtos: number; recebe: string; plano: "pago" | "atrasado" | "teste" | "expirado"; venc: number | null; testeFim: number; cartao: boolean;
   criada: string; ultimoPedido: string | null; pedidosTotal: number; mes: { n: number; v: number; fee: number };
+  reviewRequest: { mapsUrl: string; status: "pendente" | "enviado"; requestedAt: string; sentAt?: string } | null;
 };
 type Conta = { id: string; email: string; nome: string; foto: string; tel: string; via: string; criada: string; ultimoAcesso: string | null; lojas: number[] };
 type H = { mes: string; ass: number; taxa: number; vendas: number; pedidos: number; lojas: number; ganho: number };
@@ -85,8 +86,9 @@ const CSS = `
 
 export default function Central() {
   const [d, setD] = useState<D | null>(null); const [err, setErr] = useState("");
-  const [aba, setAba] = useState<"ganhos" | "lojas" | "contas">("ganhos");
+  const [aba, setAba] = useState<"ganhos" | "lojas" | "contas" | "avaliacoes">("ganhos");
   const [f, setF] = useState("todas"); const [q, setQ] = useState(""); const [busy, setBusy] = useState(""); const [open, setOpen] = useState<number | null>(null);
+  const [reviewLinks, setReviewLinks] = useState<Record<number, string>>({});
   const load = () => call<D>("GET").then(setD).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, []);
   const contaDe = useMemo(() => { const m: Record<string, Conta> = {}; for (const c of d?.contas ?? []) m[c.id] = c; return m; }, [d]);
@@ -140,8 +142,17 @@ export default function Central() {
       <span className={dif >= 0 ? "ct-up" : "ct-down"}>{dif >= 0 ? "▲" : "▼"} {formatBRL(Math.abs(dif))} em relação ao mês passado</span>
     </div>
     <div className="ct-tabs">
-      {(["ganhos", "lojas", "contas"] as const).map((k) => <button key={k} className={aba === k ? "on" : ""} onClick={() => { setAba(k); setF("todas"); setOpen(null); }}>{k === "ganhos" ? "Ganhos" : k === "lojas" ? `Lojas ${t.lojas}` : `Contas ${t.contas}`}</button>)}
+      {(["ganhos", "lojas", "contas", "avaliacoes"] as const).map((k) => <button key={k} className={aba === k ? "on" : ""} onClick={() => { setAba(k); setF("todas"); setOpen(null); }}>{k === "ganhos" ? "Ganhos" : k === "lojas" ? `Lojas ${t.lojas}` : k === "contas" ? `Contas ${t.contas}` : `Avaliações ${d.lojas.filter((l) => l.reviewRequest?.status === "pendente").length}`}</button>)}
     </div>
+
+    {aba === "avaliacoes" && <div className="ct-c"><h3>Pedidos de link de avaliação</h3><p className="ct-mut">Confira a página no Maps, crie o link direto e envie pelo WhatsApp. Depois o lojista cola o link nos Ajustes.</p>
+      {d.lojas.filter((l) => l.reviewRequest).sort((a, b) => (b.reviewRequest?.requestedAt || "").localeCompare(a.reviewRequest?.requestedAt || "")).map((l) => {
+        const r = l.reviewRequest!, phone = intl(l.whatsapp), link = reviewLinks[l.id] || "";
+        const direct = /^https:\/\/search\.google\.com\/local\/writereview\?placeid=ChIJ[A-Za-z0-9_-]{12,}$/.test(link);
+        const message = `Oi, ${(l.dono || l.nome).split(" ")[0]}! Aqui é da MINHAVIT 😊 Seu link direto para receber avaliações no Google está pronto.\n\nCole este link em Painel → Ajustes → Avaliações no Google:\n${link}\n\nDepois de salvar, o botão “Avalie no Google” aparece no seu cardápio. Se precisar de ajuda, me chama!`;
+        return <div className="ct-c" key={l.id}><strong>{l.nome}</strong><span className="ct-mut">{r.status === "pendente" ? "● Pendente" : "✓ Enviado"} · {dt(r.requestedAt)} · {telFmt(l.whatsapp)}</span><a href={r.mapsUrl} target="_blank" rel="noopener noreferrer" className="ct-btn">Abrir página no Maps ↗</a><label className="ct-mut">Link direto criado<input className="ct-in" value={link} onChange={(e) => setReviewLinks((prev) => ({ ...prev, [l.id]: e.target.value.trim() }))} placeholder="https://search.google.com/local/writereview?placeid=..." /></label><div className="ct-row"><a className="ct-btn wa" href={phone && direct ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}` : undefined} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (!phone || !direct) { e.preventDefault(); alert(!phone ? "Esta loja não cadastrou WhatsApp." : "Cole primeiro um link direto válido."); } }}>Abrir mensagem no WhatsApp</a><button className="ct-btn" disabled={busy === "r" + l.id || r.status === "enviado" || !direct} onClick={async () => { setBusy("r" + l.id); try { await call("POST", { acao: "avaliacao_enviada", storeId: l.id }); await load(); } catch (e) { alert((e as Error).message); } setBusy(""); }}>Marcar como enviado</button></div><small className="ct-mut">Marque apenas após enviar a mensagem.</small></div>;
+      })}{!d.lojas.some((l) => l.reviewRequest) && <p className="ct-mut">Nenhuma solicitação por enquanto.</p>}
+    </div>}
 
     {aba === "ganhos" && <>
       <div className="ct-grid">
