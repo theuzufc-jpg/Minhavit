@@ -14,7 +14,14 @@ function clean(cfg: any) {
   if (!cfg || typeof cfg !== "object") throw new HttpError(400, "Dados inválidos.");
   const c = tipoNorm(stripDataUrls(cfg));
   delete c.id; delete c.assin; delete c.revision; delete c.food3dUsage;
-  if (Array.isArray(c.prods)) for (const p of c.prods) delete p.modelJob;
+  if (Array.isArray(c.prods)) for (const p of c.prods) {
+    delete p.modelJob;
+    for (const field of ["modelWidthCm", "modelHeightCm"]) {
+      const value = Number(p[field]);
+      if (!Number.isFinite(value) || value <= 0 || value > 300) delete p[field];
+      else p[field] = Math.round(value * 10) / 10;
+    }
+  }
   // Apenas a rota autenticada que consulta o Google grava a nota e o link verificados.
   if (c.marketing) { delete c.marketing.google; delete c.marketing.reviewRequest; }
   if (JSON.stringify(c).length > 900_000) throw new HttpError(400, "A loja ficou grande demais. Use menos fotos.");
@@ -40,7 +47,7 @@ export async function POST(req: Request) {
     const { data: has } = await db.from("stores").select("id").eq("owner_id", user.id);
     if (has?.length) throw new HttpError(400, "Você já tem uma loja.");
     const c = clean(config);
-    if (c.tipo !== "comida") throw new HttpError(400, "A MINHAVIT agora cria apenas cardápios de comida e bebida.");
+    if (c.tipo !== "comida" && c.tipo !== "produtos") throw new HttpError(400, "Escolha entre Loja e Delivery para continuar.");
     if (String(c.nome || "").trim().length < 2) throw new HttpError(400, "Digite o nome da loja.");
     const slug = await freeSlug(db, c.slug || c.nome);
     c.slug = slug; c.plano = "Teste grátis"; c.criadoEm = Date.now(); c.receb = { ...(c.receb || {}), mpOk: false };
