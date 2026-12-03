@@ -13,7 +13,8 @@ const RESERVED = new Set(["painel", "entrar", "loja", "pedido", "api", "app", "a
 function clean(cfg: any) {
   if (!cfg || typeof cfg !== "object") throw new HttpError(400, "Dados inválidos.");
   const c = tipoNorm(stripDataUrls(cfg));
-  delete c.id; delete c.assin; delete c.revision;
+  delete c.id; delete c.assin; delete c.revision; delete c.food3dUsage;
+  if (Array.isArray(c.prods)) for (const p of c.prods) delete p.modelJob;
   // Apenas a rota autenticada que consulta o Google grava a nota e o link verificados.
   if (c.marketing) { delete c.marketing.google; delete c.marketing.reviewRequest; }
   if (JSON.stringify(c).length > 900_000) throw new HttpError(400, "A loja ficou grande demais. Use menos fotos.");
@@ -68,6 +69,11 @@ export async function PUT(req: Request) {
     c.criadoEm = row.config?.criadoEm ?? c.criadoEm; // quem decide o início do teste é o servidor
     c.me = row.config?.me ?? undefined; // Melhor Envio: só pela rota própria
     c.sub = row.config?.sub ?? undefined; // assinatura no cartão: só o servidor
+    c.food3dUsage = row.config?.food3dUsage ?? undefined;
+    if (Array.isArray(c.prods)) for (const p of c.prods) {
+      const previous = row.config?.prods?.find((x: any) => x.id === p.id);
+      if (previous?.modelJob) p.modelJob = previous.modelJob;
+    }
     if (c.marketing && c.marketing.mapsUrl === row.config?.marketing?.mapsUrl && row.config?.marketing?.google) {
       c.marketing.google = row.config.marketing.google;
     }
