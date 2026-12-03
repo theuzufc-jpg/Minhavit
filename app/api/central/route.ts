@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/admin";
 import { reqOk, dadosCentral, darDias, excluirConta } from "@/lib/central";
+import { mutateConfig } from "@/lib/app/mutateConfig";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -16,6 +17,16 @@ export async function POST(req: Request) {
   try {
     const b = await req.json().catch(() => ({}));
     if (b.acao === "dias") { await darDias(adminDb(), Number(b.storeId), Number(b.dias)); return NextResponse.json({ ok: true }); }
+    if (b.acao === "avaliacao_enviada") {
+      const id = Number(b.storeId);
+      if (!Number.isSafeInteger(id) || id <= 0) return err(new Error("Loja inválida."));
+      await mutateConfig(adminDb(), id, (cfg) => {
+        if (cfg.marketing?.reviewRequest?.status !== "pendente") throw new Error("Não há solicitação pendente.");
+        cfg.marketing.reviewRequest = { ...cfg.marketing.reviewRequest, status: "enviado", sentAt: new Date().toISOString() };
+        return cfg;
+      });
+      return NextResponse.json({ ok: true });
+    }
     return err(new Error("Ação desconhecida."));
   } catch (e) { return err(e); }
 }
