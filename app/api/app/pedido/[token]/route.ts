@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { adminDb } from "@/lib/admin";
-import { docOf, restockCfg, statusColumns } from "@/lib/app/orders";
+import { closeOrder, docOf, statusColumns } from "@/lib/app/orders";
 import { publicConfig, withServerFields } from "@/lib/app/store";
 import { checkProof } from "@/lib/proofCheck";
 import { mutateConfig } from "@/lib/app/mutateConfig";
@@ -18,10 +18,10 @@ async function load(token: string) {
   // Pix vencido
   if (o.doc.etapa === 0 && !o.doc.cancelado && o.doc.pixExp && Date.now() > o.doc.pixExp && !o.doc.comp?.ok && o.pay_status !== "pago") {
     o.doc.cancelado = true; o.doc.naoPago = "expirado"; o.doc.pag.status = "expirado"; o.doc.hist.push({ t: Date.now(), s: "Pix expirou sem pagamento" });
-    const { data: expired } = await db.from("orders").update({ doc: o.doc, ...statusColumns(o.doc), updated_at: new Date().toISOString() })
-      .eq("id", o.id).in("pay_status", ["aguardando", "comprovante_enviado"]).select("id").maybeSingle();
-    if (expired) await restockCfg(db, o.store_id, o.cart);
-    else {
+    let expired = false;
+    try { expired = await closeOrder(db, o.store_id, o, o.doc); }
+    catch (e) { if (!String(e).includes("O pedido mudou")) throw e; }
+    if (!expired) {
       const { data: fresh } = await db.from("orders").select("*").eq("id", o.id).single();
       if (fresh) return { db, o: fresh, s };
     }
@@ -76,9 +76,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       if (doc.etapa === 0 && doc.pag.status !== "pago" && !doc.cancelado) {
         doc.cancelado = true; doc.naoPago = b.action === "swap" ? "trocou" : "desistiu"; doc.pag.status = "cancelado";
         doc.hist.push({ t: Date.now(), s: "Cliente desistiu do pagamento" });
-        const { data: canceled } = await db.from("orders").update({ doc, ...statusColumns(doc), updated_at: new Date().toISOString() })
-          .eq("id", o.id).in("pay_status", ["aguardando", "comprovante_enviado"]).select("id").maybeSingle();
-        if (canceled) await restockCfg(db, o.store_id, o.cart);
+        await closeOrder(db, o.store_id, o, doc);
       }
       return NextResponse.json({ order: docOf({ ...o, doc }) });
     }

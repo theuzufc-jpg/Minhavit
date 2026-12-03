@@ -39,15 +39,24 @@ export async function restockCfg(db: any, storeId: number, cart: any[]) {
   if (error) throw error;
 }
 
+/** Encerra e devolve o estoque atomicamente; false significa pedido já encerrado. */
+export async function closeOrder(db: any, storeId: number, row: any, doc: any): Promise<boolean> {
+  const { data, error } = await db.rpc("mv_close_order", {
+    p_store_id: storeId, p_order_id: row.id, p_doc: doc,
+    p_expected_revision: row.updated_at,
+  });
+  if (error) throw error;
+  return data === true;
+}
+
 /** Pix vencido: marca expirado e devolve o estoque (chamado ao ler pedidos). */
 export async function expireOverdue(db: any, storeId: number) {
-  const { data: rows } = await db.from("orders").select("id, doc, cart").eq("store_id", storeId).in("pay_status", ["aguardando", "comprovante_enviado"]).lt("pix_expires_at", new Date().toISOString()).not("doc", "is", null);
+  const { data: rows } = await db.from("orders").select("id, doc, cart, updated_at").eq("store_id", storeId).in("pay_status", ["aguardando", "comprovante_enviado"]).lt("pix_expires_at", new Date().toISOString()).not("doc", "is", null);
   for (const r of rows ?? []) {
     const doc = r.doc; if (doc.comp?.ok || doc.etapa > 0) continue;
     doc.cancelado = true; doc.naoPago = "expirado"; doc.pag.status = "expirado"; doc.hist = [...(doc.hist || []), { t: Date.now(), s: "Pix expirou sem pagamento" }];
-    const { data: claimed } = await db.from("orders").update({ doc, ...statusColumns(doc), updated_at: new Date().toISOString() })
-      .eq("id", r.id).in("pay_status", ["aguardando", "comprovante_enviado"]).select("id").maybeSingle();
-    if (claimed) await restockCfg(db, storeId, r.cart);
+    try { await closeOrder(db, storeId, r, doc); }
+    catch (e) { if (!String(e).includes("O pedido mudou")) throw e; }
   }
 }
 
