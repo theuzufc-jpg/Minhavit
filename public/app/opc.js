@@ -81,10 +81,10 @@ function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function
         row('Um pedido por horário', 'O horário escolhido some para os próximos clientes.', !!E.umPorHora, 'opsw', 'umPorHora') +
         '<label class="lbl oplbl">Aviso para o cliente (opcional)<input class="inp" data-in="op.aviso" value="' + esc(E.aviso || '') + '" placeholder="Ex.: Retirada a partir das 9h"></label>' : '') + '</section>';
     var P = UI.push || {}, ok = typeof Notification !== 'undefined' && Notification.permission === 'granted' && P.on;
-    var card3 = '<section class="card opcard"><h3>' + ic('bell', 20) + ' Aviso de pedido no celular</h3><p class="mut">O celular toca e mostra “Novo pedido” mesmo com o painel fechado.</p>' +
+    var card3 = '<section class="card opcard"><h3>' + ic('bell', 20) + ' Aviso de pedido no celular</h3><p class="mut">Quando o serviço do celular aceitar a inscrição, um novo pedido aparece mesmo com o painel fechado.</p>' +
       (ok ? '<div class="pill ok" style="align-self:flex-start">' + ic('check', 14, 3) + ' Ligado neste aparelho</div><button class="btn" data-act="pushon" style="align-self:flex-start">Ligar de novo / testar</button>'
         : '<button class="btn p" data-act="pushon" style="align-self:flex-start">' + ic('bell', 18) + ' Ligar avisos neste celular</button>') +
-      (P.blocked ? '<div class="pushblk"><b>As notificações estão bloqueadas neste navegador.</b><ol><li>Toque no ícone ao lado do endereço do site (o cadeado ou os controles), lá em cima.</li><li>Toque em <b>Permissões</b> (ou Configurações do site) › <b>Notificações</b> › <b>Permitir</b>.</li><li>Volte aqui e toque em <b>Ligar avisos</b> de novo.</li></ol><small>Se não achar: Chrome › 3 pontinhos › Configurações › Configurações do site › Notificações › minhavit.vercel.app › Permitir.</small></div>' : '') + (P.err ? '<div class="warnb">' + esc(P.err) + '</div>' : '') + (window.mvInstall ? '<button class="btn" data-act="pwainst" style="align-self:flex-start">' + ic('plus', 16) + ' Instalar o painel como app</button>' : '') + '<p class="mut" style="font-size:12.5px;margin:0">No iPhone: abra o painel no Safari, toque em Compartilhar › “Adicionar à Tela de Início” e ligue por lá.</p></section>';
+      (P.blocked ? '<div class="pushblk"><b>As notificações estão bloqueadas neste navegador.</b><ol><li>Toque no ícone ao lado do endereço do site (o cadeado ou os controles), lá em cima.</li><li>Toque em <b>Permissões</b> (ou Configurações do site) › <b>Notificações</b> › <b>Permitir</b>.</li><li>Volte aqui e toque em <b>Ligar avisos</b> de novo.</li></ol><small>Se não achar: Chrome › 3 pontinhos › Configurações › Configurações do site › Notificações › minhavit.vercel.app › Permitir.</small></div>' : '') + (P.local ? '<div class="pill warn" style="align-self:flex-start">Avisos com o painel aberto</div>' : '') + (P.err ? '<div class="warnb">' + esc(P.err) + '</div>' : '') + (window.mvInstall ? '<button class="btn" data-act="pwainst" style="align-self:flex-start">' + ic('plus', 16) + ' Instalar o painel como app</button>' : '') + '<p class="mut" style="font-size:12.5px;margin:0">No iPhone: abra o painel no Safari, toque em Compartilhar › “Adicionar à Tela de Início” e ligue por lá.</p></section>';
     return card1 + card2 + card3 + _pr(s);
   };
   IC.bell = IC.bell || 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4';
@@ -122,8 +122,15 @@ function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function
         });
       }).then(function (sub) {
         return fetch('/api/painel/push', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON() }) }).then(function (r) { if (!r.ok) return r.json().catch(function () { return {}; }).then(function (x) { throw new Error(x.error || 'Não deu para testar este aparelho. Tente de novo.'); }); });
-      }).then(function () { UI.push.on = true; toast('Avisos ligados! Mandamos um aviso de teste.'); render(); })
-        .catch(function (e) { UI.push.on = false; UI.push.err = UI.push.blocked ? '' : (e.message || 'Não deu para ligar os avisos.'); render(); });
+      }).then(function () { UI.push.on = true; UI.push.local = false; toast('Avisos ligados! Mandamos um aviso de teste.'); render(); })
+        .catch(function (e) {
+          UI.push.on = false;
+          var serviceError = /push service error|push service not available|registration failed/i.test(e.message || '');
+          UI.push.local = serviceError && Notification.permission === 'granted';
+          UI.push.err = UI.push.blocked ? '' : serviceError ? 'A permissão está liberada, mas o serviço de push deste navegador recusou o cadastro. Os pedidos ainda avisam enquanto o painel estiver aberto. Abra minhavit.vercel.app/painel diretamente no app Chrome (fora desta janela) e tente ligar novamente. Se continuar, confira se o Chrome e o Google Play Services estão atualizados.' : (e.message || 'Não deu para ligar os avisos.');
+          render();
+          if (UI.push.local) navigator.serviceWorker.ready.then(function (reg) { return reg.showNotification('Aviso com painel aberto', { body: 'O painel vai avisar novos pedidos enquanto estiver aberto.', icon: '/icon-192.png', tag: 'mv-teste-local' }); }).catch(function () {});
+        });
     }
   });
 })();

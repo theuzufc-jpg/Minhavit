@@ -168,7 +168,15 @@
           var i = ST.orders.findIndex(function (x) { return x.id === d.id; }), loc = i >= 0 ? ST.orders[i] : null;
           if (loc && snap.orders[d.id] !== JSON.stringify(loc)) return; // alteração local ainda sendo salva
           if (loc && JSON.stringify(loc) === JSON.stringify(d)) return;
-          if (!loc) { ST.orders.push(d); UI.fresh[d.id] = 1; if (som.on) beep(som.tipo); toast('Novo pedido #' + d.num + ' · ' + brl(d.total)); setTimeout(function () { delete UI.fresh[d.id]; }, 6000); }
+          if (!loc) {
+            ST.orders.push(d); UI.fresh[d.id] = 1;
+            if (som.on) beep(som.tipo);
+            toast('Novo pedido #' + d.num + ' · ' + brl(d.total));
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && !(UI.push && UI.push.on) && 'serviceWorker' in navigator) {
+              navigator.serviceWorker.ready.then(function (reg) { return reg.showNotification('Novo pedido #' + d.num, { body: 'Toque para abrir os pedidos da sua loja.', icon: '/icon-192.png', tag: 'mv-pedido-' + d.id, data: { url: '/painel#painel' } }); }).catch(function () {});
+            }
+            setTimeout(function () { delete UI.fresh[d.id]; }, 6000);
+          }
           else ST.orders[i] = d;
           snap.orders[d.id] = JSON.stringify(d); changed = true;
         });
