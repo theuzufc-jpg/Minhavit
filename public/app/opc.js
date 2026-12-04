@@ -114,12 +114,16 @@ function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function
         var reg = a[0], key = a[1] && a[1].key; if (!key) throw new Error('Os avisos ainda não estão ativos no servidor.');
         return navigator.serviceWorker.ready.then(function () { return reg.pushManager.getSubscription(); }).then(function (old) {
           var raw = atob(key.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((key.length + 3) % 4)), arr = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+          if (old && old.options && old.options.applicationServerKey) {
+            var prev = new Uint8Array(old.options.applicationServerKey);
+            if (prev.length !== arr.length || prev.some(function (v, i) { return v !== arr[i]; })) return old.unsubscribe().then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: arr }); });
+          }
           return old || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: arr });
         });
       }).then(function (sub) {
-        return fetch('/api/painel/push', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON() }) }).then(function (r) { if (!r.ok) throw new Error('Não deu para salvar este aparelho. Tente de novo.'); });
+        return fetch('/api/painel/push', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON() }) }).then(function (r) { if (!r.ok) return r.json().catch(function () { return {}; }).then(function (x) { throw new Error(x.error || 'Não deu para testar este aparelho. Tente de novo.'); }); });
       }).then(function () { UI.push.on = true; toast('Avisos ligados! Mandamos um aviso de teste.'); render(); })
-        .catch(function (e) { UI.push.err = UI.push.blocked ? '' : (e.message || 'Não deu para ligar os avisos.'); render(); });
+        .catch(function (e) { UI.push.on = false; UI.push.err = UI.push.blocked ? '' : (e.message || 'Não deu para ligar os avisos.'); render(); });
     }
   });
 })();
@@ -172,6 +176,14 @@ function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function
 (function () {
   if (window.MV_MODE !== 'painel') return;
   try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {}); } catch (e) {}
+  try {
+    if (Notification.permission === 'granted' && 'serviceWorker' in navigator) navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+      if (!sub) return;
+      return fetch('/api/painel/push?endpoint=' + encodeURIComponent(sub.endpoint), { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        if (d && d.registered) { UI.push = UI.push || {}; UI.push.on = true; if (UI.tab === 'recursos') render(); }
+      });
+    }).catch(function () {});
+  } catch (e) {}
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.mvInstall = e; try { render(); } catch (x) {} });
   window.addEventListener('appinstalled', function () { window.mvInstall = null; toast('Painel instalado! Abra pelo ícone MINHAVIT.'); try { render(); } catch (x) {} });
   ACT.pwainst = function () { var p = window.mvInstall; if (!p) return; p.prompt(); p.userChoice.then(function () { window.mvInstall = null; render(); }); };

@@ -13,16 +13,30 @@ function jwt(aud: string) {
   return data + "." + sign("sha256", Buffer.from(data), { key, dsaEncoding: "ieee-p1363" }).toString("base64url");
 }
 
+/** Envia um Web Push e distingue aceite, falha temporária e inscrição expirada. */
+export async function pushOne(s: any): Promise<{ delivered: boolean; expired: boolean; reason?: string }> {
+  if (!process.env.VAPID_PRIVATE || !vapidPublic()) return { delivered: false, expired: false, reason: "Servidor de notificações sem configuração." };
+  try {
+    const u = new URL(s.endpoint);
+    if (u.protocol !== "https:") return { delivered: false, expired: true, reason: "Endereço do aparelho inválido." };
+    const r = await fetch(s.endpoint, { method: "POST", headers: { TTL: "900", Urgency: "high", "Content-Length": "0", Authorization: `vapid t=${jwt(u.origin)}, k=${vapidPublic()}` }, signal: AbortSignal.timeout(6000) });
+    if (r.ok) return { delivered: true, expired: false };
+    if (r.status === 404 || r.status === 410) return { delivered: false, expired: true, reason: "A inscrição deste aparelho expirou. Ligue os avisos novamente." };
+    return { delivered: false, expired: false, reason: `O serviço de notificações recusou o envio (${r.status}).` };
+  } catch (e) {
+    console.error("Falha ao enviar Web Push", e);
+    return { delivered: false, expired: false, reason: "Não foi possível alcançar o serviço de notificações. Tente novamente." };
+  }
+}
+
 /** Manda o aviso para todos os aparelhos da loja; devolve os que ainda valem. */
 export async function pushAll(subs: any[]): Promise<any[]> {
-  if (!subs?.length || !process.env.VAPID_PRIVATE || !vapidPublic()) return subs || [];
+  if (!subs?.length) return [];
   const keep: any[] = [];
   await Promise.all(subs.map(async (s) => {
-    try {
-      const u = new URL(s.endpoint);
-      const r = await fetch(s.endpoint, { method: "POST", headers: { TTL: "900", Urgency: "high", "Content-Length": "0", Authorization: `vapid t=${jwt(u.origin)}, k=${vapidPublic()}` }, signal: AbortSignal.timeout(4000) });
-      if (r.status !== 404 && r.status !== 410) keep.push(s);
-    } catch { keep.push(s); }
+    const result = await pushOne(s);
+    if (!result.expired) keep.push(s);
+    if (!result.delivered) console.warn("Aviso de pedido não entregue:", result.reason);
   }));
   return keep;
 }
