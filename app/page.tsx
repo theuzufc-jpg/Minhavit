@@ -73,7 +73,7 @@ export default async function Home() {
           <Link href="/" className="lxBrand"><Logo s={30} c="#3b63ff" />MINHAVIT</Link>
           <nav>
             <a href="#novidades">Novidades</a><a href="#exemplos">Exemplos</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a>
-            <Link href={signedIn ? "/painel" : "/entrar"} className="lxGhost">{signedIn ? "Meu painel" : "Entrar"}</Link>
+            <Link href="/entrar" className="lxGhost">Entrar</Link>
           </nav>
         </div>
       </header>
@@ -85,8 +85,8 @@ export default async function Home() {
             <h1>Seu cardápio na internet. <em>Seu cliente escolhe e pede pelo link.</em></h1>
             <p>Venda comida e bebida em um cardápio com a sua marca. O cliente escolhe os pratos, monta o pedido e finaliza pelo link.</p>
             <div className="lxCtas">
-              <Link className="lxBtn" href={signedIn ? "/painel" : "/entrar?criar=1"}>{signedIn ? "Abrir meu painel" : "Testar 18 dias grátis"} <I n="arrow" s={18} /></Link>
-              <a className="lxBtn2" href="#exemplos">Ver lojas prontas</a>
+              <Link className="lxBtn" href="/entrar?criar=1">Criar meu cardápio grátis <I n="arrow" s={18} /></Link>
+              {signedIn ? <Link className="lxBtn2" href="/painel">Meu painel</Link> : <a className="lxBtn2" href="#exemplos">Ver lojas prontas</a>}
             </div>
             <ul className="lxTrust">
               <li><I n="check" s={16} /> Sem cartão</li><li><I n="check" s={16} /> Sem contrato</li><li><I n="check" s={16} /> Sem taxa no Pix</li>
