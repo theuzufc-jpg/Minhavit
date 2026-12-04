@@ -131,7 +131,7 @@
 
   /* ESCURO: delivery premium escuro */
   HERO.escuro = function (s) {
-    return '<section class="eesc"><div class="wrap"><div class="eescc"><span class="eesci">' + heroTag(s, s.nome) + '</span><div class="eesct"><span class="esk sc">' + esc(s.segmento || 'Feito na hora') + '</span><h1 class="ttl">' + esc(h1(s)) + '</h1>' + (h2(s) ? '<p>' + esc(h2(s)) + '</p>' : '') + '<button class="esbt" data-act="apcat" data-id="todos">Pedir agora ' + ic('arrow', 16) + '</button></div></div>' + infoF(s) + '<span class="apopen ' + (isOpen(s) ? 'on' : 'off') + '">' + esc(openTxt(s)) + '</span></div></section>';
+    return '<section class="eesc"><div class="wrap"><div class="eescc"><span class="eesci">' + heroTag(s, s.nome) + '</span><div class="eesct"><span class="esk sc">' + esc(s.segmento || 'Feito na hora') + '</span><h1 class="ttl">' + esc(h1(s)) + '</h1>' + (h2(s) ? '<p>' + esc(h2(s)) + '</p>' : '') + '</div></div>' + infoF(s) + '<span class="apopen ' + (isOpen(s) ? 'on' : 'off') + '">' + esc(openTxt(s)) + '</span></div></section>';
   };
   BODY.escuro = function (s) {
     var all = UI.cat === 'todos' && !UI.q, mp = maisPedidos(s);
@@ -139,7 +139,7 @@
   };
   /* DOCE: doceria, açaí e sorveteria divertida */
   HERO.doce = function (s) {
-    return '<section class="edo"><div class="wrap"><div class="edot"><h1 class="ttl">' + esc(h1(s)) + '</h1>' + (h2(s) ? '<p>' + esc(h2(s)) + '</p>' : '') + '<button class="esbt" data-act="apcat" data-id="todos">Pedir agora ' + ic('arrow', 16) + '</button>' + infoF(s) + '</div><span class="edoi">' + heroTag(s, s.nome) + '</span></div><svg class="edodrip" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h400v14c-14 0-14 22-28 22s-14-18-28-18-14 26-30 26-14-24-28-24-16 14-30 14-12-20-26-20-14 24-30 24-14-16-28-16-16 20-30 20-12-26-28-26-14 18-28 18-12-14-26-14-14 22-30 22S14 14 0 14z"/></svg></section>';
+    return '<section class="edo"><div class="wrap"><div class="edot"><h1 class="ttl">' + esc(h1(s)) + '</h1>' + (h2(s) ? '<p>' + esc(h2(s)) + '</p>' : '') + '' + infoF(s) + '</div><span class="edoi">' + heroTag(s, s.nome) + '</span></div><svg class="edodrip" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h400v14c-14 0-14 22-28 22s-14-18-28-18-14 26-30 26-14-24-28-24-16 14-30 14-12-20-26-20-14 24-30 24-14-16-28-16-16 20-30 20-12-26-28-26-14 18-28 18-12-14-26-14-14 22-30 22S14 14 0 14z"/></svg></section>';
   };
   BODY.doce = function (s) {
     var all = UI.cat === 'todos' && !UI.q, cb = combos(s), mp = cb.length > 1 ? cb : maisPedidos(s), pr = apPromos(s).slice(0, 4), F = s.rec && s.rec.fid;

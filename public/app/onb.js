@@ -98,12 +98,7 @@
     if (k === 'cidade') body = '<div class="lbl obl">' + (w.cidade && !w.cq ? '<div class="cpicked">' + ic('pin', 20) + '<b>' + esc(w.cidade) + '</b><button class="btn sm" data-act="wcityedit">Trocar</button></div>' : '<div class="cpick"><span class="cpi">' + ic('search', 18) + '</span><input class="inp" data-in="wiz.cq" value="' + esc(w.cq) + '" placeholder="Digite e escolha: Feira de Santana, Cipó…" autocomplete="off" aria-label="Buscar cidade">' + cityList(w.cq) + '</div>') + '</div>';
     if (k === 'dono') body = '<label class="lbl obl">Seu nome<input class="inp obi" data-in="wiz.dono" value="' + esc(w.dono || '') + '" placeholder="Ex.: Janaina Souza" autocomplete="name" autocapitalize="words"></label>';
     if (k === 'logo') body = logoBody(w);
-    if (k === 'visual') {
-      if (!w.tpl) w.tpl = 'cardapio';
-      H = ['As cores do seu cardápio', 'Escolha as cores da sua marca. Você pode trocar a logo e a capa depois.'];
-      body = '<div class="pals">' + PALS.map(function (p, i) { return palBtn(p, !w.palObj && w.pal === i, 'wpal', i); }).join('') + '</div><div style="display:flex;justify-content:center;margin-top:18px"><div class="phone" style="height:560px"><div>' + renderLoja(previewStore(w), true) + '</div></div></div>';
-    }
-    if (k === 'fim') body = '<div class="card" style="display:grid;gap:12px"><b>' + esc(w.nome || 'Seu cardápio') + '</b><span>Cardápio de ' + esc((segW(w) || {}).n || 'comida e bebida') + '</span><span>Pedidos pelo link · ' + esc(w.cidade || 'sua cidade') + '</span><span>Você poderá cadastrar seus pratos e ajustar as cores no painel.</span></div>';
+    if (k === 'visual') { H = ['Escolha o design do cardápio', 'Compare os designs e veja a prévia. As cores, a logo e a capa também podem ser ajustadas depois.']; body = body.replace(/^<h1>[^<]*<\/h1><p class="mut">[^<]*<\/p>/, ''); }
     if (k === 'horario' && isFood(w)) { var hg = hgOf(w); H = [hg.t, 'Os clientes veem se a loja está aberta. Dá para mudar quando quiser.']; body = horBody(w); }
     if (k === 'horario' && !isFood(w)) { H = ['Em quanto tempo você despacha?', 'A loja recebe pedidos 24 horas. Aqui é o prazo para separar e enviar.']; body = body.replace(/<h1>[\s\S]*?<\/h1>/, ''); }
     if (k === 'nome' && w.dono) H = ['Prazer, ' + esc(String(w.dono).trim().split(' ')[0]) + '! Qual o nome da loja?', HEAD.nome[1]];

@@ -7,7 +7,7 @@
   function food(s) { return s.tipo === 'comida'; }
   function mx(s) { return (TPL[s.template] || {}).mx || { h: 'full', c: 'circ', p: 'v', o: 0 }; }
   function all() { return UI.cat === 'todos' && !UI.q; }
-  function cta(s, txt) { return food(s) ? '<button class="esbt" data-act="apcat" data-id="todos">' + (txt || 'Ver o cardápio') + ' ' + ic('arrow', 16) + '</button>' : '<button class="esbt" data-act="lpgo">' + (txt || 'Ver produtos') + ' ' + ic('arrow', 16) + '</button>'; }
+  function cta(s, txt) { return food(s) ? '' : '<button class="esbt" data-act="lpgo">' + (txt || 'Ver produtos') + ' ' + ic('arrow', 16) + '</button>'; }
   function catAct(s, id) { return (food(s) ? 'data-act="apcat"' : 'data-act="lpcat"') + ' data-id="' + esc(id) + '" data-v="' + esc(id) + '"'; }
   function pim(p) { var im = pImgs(p)[0] || p.img; return im ? galImg(im, p.n) : '<span class="mxnoim">' + ic('box', 26) + '</span>'; }
   function comFoto(s) { return E.ativos(s).filter(function (p) { return p.img && String(p.img).indexOf('svg:') !== 0; }); }

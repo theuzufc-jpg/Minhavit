@@ -43,19 +43,18 @@ const FEATS: [string, string, string, string?][] = [
   ["tag", "Promoções e cupons", "Aba de promoções com desconto em %, cupons e fidelidade."],
   ["chart", "Caixa e relatórios", "Abra e feche o caixa, controle o estoque e veja quanto vendeu."],
   ["qr", "Pedido na mesa", "Um QR em cada mesa. O pedido chega com o número dela."],
-  ["moto", "App do entregador", "O motoboy vê as entregas, abre o mapa, liga pro cliente e marca como entregue."],
+  ["phone", "Pedidos do seu jeito", "Receba no painel ou encaminhe pelo WhatsApp, de acordo com a configuração do cardápio."],
   ];
 const PLANS = [
   { n: "Teste grátis", p: "R$ 0", s: "por 18 dias", d: ["Cardápio digital completo", "Pedidos e Pix direto na sua conta", "Cores personalizadas", "Até 15 produtos", "Sem cartão de crédito"] },
-  { n: "Essencial", p: "R$ 39", s: "/mês", d: ["Produtos ilimitados", "Pedido na mesa com QR Code", "Mensagens prontas no WhatsApp", "Cupons, fidelidade e desconto no Pix", "Comanda impressa, relatórios e caixa", "App do entregador"], top: true },
+  { n: "Essencial", p: "R$ 39", s: "/mês", d: ["Produtos ilimitados", "Pedido na mesa com QR Code", "Mensagens prontas no WhatsApp", "Cupons, fidelidade e desconto no Pix", "Comanda impressa, relatórios e caixa", "Designs de cardápio"], top: true },
 ];
 const FAQ = [
   ["Como funciona o teste grátis?", "Você usa a MINHAVIT por 18 dias sem pagar nada e sem cartão. Depois, assina o Essencial por R$ 39/mês no Pix para a loja continuar no ar. Se não assinar, a loja sai do ar, mas nada é apagado."],
   ["Preciso de CNPJ?", "Não. Dá para vender com CPF e receber no Pix da sua chave."],
   ["Vocês cobram por pedido?", "No Pix na sua chave, dinheiro e cartão na entrega: não. Com o Mercado Pago automático, só a taxa dele e R$ 0,49 por pedido online acima de R$ 20."],
   ["A MINHAVIT serve para quais negócios?", "A MinhaVit atende restaurantes, lanchonetes, pizzarias, açaíterias, cafeterias e outros negócios de comida e bebida."],
-  ["Posso mudar as cores depois?", "Sim. Você pode trocar as cores, a logo e a capa quando quiser."],
-  ["Como funciona o app do entregador?", "Em qualquer plano, até no teste grátis, você cria um link secreto e manda para o motoboy. Ele abre no celular, sem instalar nada, vê as entregas, abre o mapa e marca como entregue. No Essencial você gerencia as entregas pelo celular."],
+  ["Posso mudar o design e as cores depois?", "Sim. Você pode trocar o design, as cores, a logo e a capa quando quiser."],
   ["O cliente precisa baixar aplicativo?", "Não. Ele abre o link no celular, escolhe e paga. Funciona em qualquer celular."],
 ];
 

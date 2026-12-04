@@ -77,7 +77,7 @@ var BODY = {
 function renderLoja(s, preview) {
   var t = TPL[s.template] ? s.template : 'vitrine';
   if (!preview && UI.ckStep) return '<div class="sf t-' + t + '" style="' + vars(s) + ';min-height:100vh">' + renderCheckout(s) + '</div>';
-  return '<div class="sf t-' + t + '" style="' + vars(s) + (preview ? '' : ';min-height:100vh') + '">' + topBar(s) + HERO[t](s) + closedNote(s) + BODY[t](s) + storeFoot(s) + cartBar(s) + '</div>';
+  return '<div class="sf t-' + t + (s.tipo === 'comida' ? ' foodmenu' : '') + '" style="' + vars(s) + (preview ? '' : ';min-height:100vh') + '">' + topBar(s) + HERO[t](s) + closedNote(s) + BODY[t](s) + storeFoot(s) + cartBar(s) + '</div>';
 }
 
 /* ficha do produto */

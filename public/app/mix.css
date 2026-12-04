@@ -76,6 +76,16 @@
 @keyframes mxst{to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.sf .mxst>div{animation:none}}
 
+/* No celular o cardápio começa logo depois da apresentação da casa. */
+@media (max-width:759px){
+  .sf.foodmenu .mxh-split{padding:18px 0 4px}
+  .sf.foodmenu .mxh-split .wrap{gap:14px}
+  .sf.foodmenu .mxh-split .mxhi{aspect-ratio:16/8;max-height:200px}
+  .sf.foodmenu .mxh-split .mxht h1{font-size:clamp(26px,7vw,36px)}
+  .sf.foodmenu .mxh-big .mxhi,.sf.foodmenu .mxh-frame .mxhi{aspect-ratio:16/9;max-height:210px}
+  .sf.foodmenu .mxh-full{min-height:320px}
+}
+
 /* categorias */
 .sf .mxchips{position:sticky;top:62px;z-index:6;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--ln)}
 .sf .mxchips::-webkit-scrollbar{display:none}

@@ -186,7 +186,7 @@ visProds = function (s) { return s.prods.filter(function (p) { if (p.ativo === f
 chipsBar = function (s) { var c = [{ id: 'todos', n: 'Todos' }, { id: DEST, n: '★ Em destaque' }].concat(s.cats); return '<div class="wrap"><div class="chips">' + c.map(function (x) { return '<button class="chip' + (UI.cat === x.id ? ' on' : '') + '" data-act="cat" data-id="' + x.id + '">' + esc(x.n) + '</button>'; }).join('') + '</div></div>'; };
 bySections = function (s, fn) {
   var ps = visProds(s);
-  if (!ps.length) return '<div class="wrap" style="padding:40px 16px;text-align:center;color:var(--mt)">Nada encontrado com esse filtro.</div>';
+  if (!ps.length) return '<div class="wrap" style="padding:40px 16px;text-align:center;color:var(--mt)">' + (!s.prods.some(function (p) { return p.ativo !== false; }) && !UI.q && UI.cat === 'todos' ? 'O cardápio está sendo preparado. Volte em breve para conhecer os pratos.' : 'Nenhum prato encontrado. Tente outra busca ou categoria.') + '</div>';
   if (UI.cat !== 'todos' || UI.q) return '<div class="wrap">' + fn(ps, s, UI.q ? 'Resultados' : (UI.cat === DEST ? 'Em destaque' : (s.cats.find(function (c) { return c.id === UI.cat; }) || {}).n)) + '</div>';
   return '<div class="wrap">' + s.cats.map(function (c) { var l = ps.filter(function (p) { return p.cat === c.id; }); return l.length ? fn(l, s, c.n) : ''; }).join('') + '</div>';
 };

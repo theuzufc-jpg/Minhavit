@@ -127,7 +127,7 @@ pConfig = function (s) {
 };
 
 /* ---------- Meu plano (mensalidade da MINHAVIT) ---------- */
-var PLANS = [{ n: 'Teste grátis', m: 0, a: 0, f: ['18 dias para testar', 'Até 15 produtos', 'Pedidos e Pix direto na sua conta', 'Todos os modelos de loja', 'App do entregador (modelo padrão)'] }, { n: 'Essencial', m: 3900, a: 39000, f: ['Produtos ilimitados', 'App do entregador com 11 modelos', 'Caixa, relatórios e estoque', 'Pedido na mesa (QR Code)', 'Cupons, fidelidade e avaliações'] }];
+var PLANS = [{ n: 'Teste grátis', m: 0, a: 0, f: ['18 dias para testar', 'Até 15 produtos', 'Pedidos e Pix direto na sua conta', 'Designs de cardápio', 'Entregas por bairro e retirada'] }, { n: 'Essencial', m: 3900, a: 39000, f: ['Produtos ilimitados', 'Designs de cardápio', 'Caixa, relatórios e estoque', 'Pedido na mesa (QR Code)', 'Cupons, fidelidade e avaliações'] }];
 function dmy(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2); }
 function assinOf(s) { if (!s.assin) s.assin = { status: 'ok', venc: Date.now() + 12 * 864e5, metodo: 'pix', cartao: '', periodo: 'mensal', hist: s.plano === 'Grátis' ? [] : [{ t: Date.now() - 18 * 864e5, v: (PLANS.find(function (p) { return p.n === s.plano; }) || PLANS[1]).m, m: 'Pix' }, { t: Date.now() - 48 * 864e5, v: (PLANS.find(function (p) { return p.n === s.plano; }) || PLANS[1]).m, m: 'Pix' }] }; return s.assin; }
 function pPlano(s) {
