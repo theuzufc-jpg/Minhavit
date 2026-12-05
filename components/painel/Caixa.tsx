@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { api, toCents } from "@/lib/panelClient";
+import { api, toCents, maskBrlInput } from "@/lib/panelClient";
 import { formatBRL } from "@/lib/format";
 import { PAY, timeBR } from "@/lib/orderLabels";
 
@@ -25,7 +25,7 @@ export default function Caixa() {
     {!c ? (
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <p style={{ margin: 0 }}>O caixa está <b>fechado</b>. Abra para somar as vendas do dia e conferir o dinheiro na gaveta.</p>
-        <label className="lbl">Dinheiro na gaveta agora (troco)<input className="inp" inputMode="decimal" placeholder="0,00" value={val} onChange={(e) => setVal(e.target.value)} /></label>
+        <label className="lbl">Dinheiro na gaveta agora (troco)<input className="inp" inputMode="numeric" placeholder="0,00" value={val} onChange={(e) => setVal(maskBrlInput(e.target.value))} /></label>
         <button className="btnP" disabled={busy} onClick={() => go({ action: "open", amountCents: toCents(val) })}>Abrir caixa</button>
       </div>
     ) : <>
@@ -54,7 +54,7 @@ export default function Caixa() {
       ) : (
         <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <b>{mode === "close" ? "Fechar caixa" : mode === "sangria" ? "Tirar dinheiro da gaveta" : "Colocar dinheiro na gaveta"}</b>
-          <label className="lbl">{mode === "close" ? "Quanto você contou na gaveta?" : "Valor"}<input className="inp" inputMode="decimal" placeholder="0,00" value={val} onChange={(e) => setVal(e.target.value)} /></label>
+          <label className="lbl">{mode === "close" ? "Quanto você contou na gaveta?" : "Valor"}<input className="inp" inputMode="numeric" placeholder="0,00" value={val} onChange={(e) => setVal(maskBrlInput(e.target.value))} /></label>
           {mode === "close" && val && <div className={toCents(val) === c.expectedCash ? "note ok" : "note"}>{toCents(val) === c.expectedCash ? "Bateu certinho ✅" : toCents(val) > c.expectedCash ? `Sobrou ${formatBRL(toCents(val) - c.expectedCash)}` : `Faltou ${formatBRL(c.expectedCash - toCents(val))}`}</div>}
           <input className="inp" placeholder="Observação (opcional)" value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="row"><button className="btnO" onClick={() => setMode("")}>Voltar</button>

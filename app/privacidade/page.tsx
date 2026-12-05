@@ -2,7 +2,7 @@ import LegalPage, { CONTATO } from "@/components/LegalPage";
 export const metadata = { title: "Política de Privacidade | MINHAVIT" };
 export default function Page() {
   return (
-    <LegalPage title="Política de Privacidade" updated="01/12/2026">
+    <LegalPage title="Política de Privacidade" updated="05/12/2026">
       <p>Esta política explica quais dados o MINHAVIT (minhavit.vercel.app) coleta, para que usa e como você pode pedir para ver, corrigir ou apagar os seus dados, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
       <h2>1. Quem somos</h2>
       <p>O MINHAVIT é uma plataforma que permite a lojistas criar uma loja ou cardápio online e receber pedidos pelo link. Contato para assuntos de privacidade: <a href={`mailto:${CONTATO}`}>{CONTATO}</a>.</p>
@@ -10,7 +10,7 @@ export default function Page() {
       <ul>
         <li><b>Lojistas (donos de loja):</b> nome, e-mail, senha (guardada criptografada) ou dados básicos da conta Google (nome, e-mail e foto) quando você entra com o Google; dados da loja (nome, WhatsApp, cidade, chave Pix, produtos, fotos, horários e configurações).</li>
         <li><b>Clientes das lojas:</b> nome, WhatsApp, endereço de entrega, itens do pedido, forma de pagamento e, quando enviado, a foto do comprovante de Pix.</li>
-        <li><b>Dados técnicos:</b> cookies de sessão para manter você conectado e registros técnicos de acesso necessários para segurança.</li>
+        <li><b>Dados técnicos:</b> cookies de sessão para manter você conectado, seleção da loja no painel, armazenamento local para preferências e histórico de pedidos neste navegador, e registros técnicos necessários para segurança. O aviso grava sua confirmação no navegador para não aparecer novamente toda vez que você acessar. Você pode limpar esses dados nas configurações do navegador; isso pode desconectar sua conta e apagar preferências locais.</li>
       </ul>
       <p>Não vendemos dados pessoais e não usamos os dados dos clientes das lojas para anúncios.</p>
       <h2>3. Para que usamos</h2>

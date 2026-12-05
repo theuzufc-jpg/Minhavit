@@ -2,20 +2,50 @@
 (function(){
  if(typeof XT==="undefined")return;
  var staff=[],settlements=[],settledIds=[],loaded=false,loading=false;
+ var staffInvites=[],staffTables=[],invitePick=[],lastInvite=null,staffEdit={},staffBusy=false,teamError="";
+ var roleNames={cozinha:"Cozinha",garcom:"Garçom",caixa:"Caixa",gerente:"Gerente"};
  var days=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
  function api(url,opt){return window.mvApi?window.mvApi(url,opt):Promise.reject(Error("Abra o painel da sua loja."));}
  function load(){
   if(loading||loaded||window.MV_MODE!=="painel")return;
   loading=true;
-  Promise.all([api("/api/painel/equipe"),api("/api/painel/acertos")]).then(function(r){
-   staff=r[0].staff||[];settlements=r[1].settlements||[];settledIds=r[1].settledIds||[];
+  Promise.allSettled([api("/api/painel/equipe"),api("/api/painel/acertos")]).then(function(r){
+   var team=r[0].status==="fulfilled"?r[0].value:{},payments=r[1].status==="fulfilled"?r[1].value:{};
+   staff=team.staff||[];staffInvites=team.invites||[];staffTables=team.tables||[];
+   teamError=r[0].status==="rejected"?r[0].reason.message:"";
+   settlements=payments.settlements||[];settledIds=payments.settledIds||[];
    loading=false;loaded=true;if(UI.tab==="operacao")render();
-  }).catch(function(e){loading=false;toast(e.message);});
+  });
  }
  function fld(key,label,value,placeholder){
   return '<label class="lbl">'+label+'<input class="inp" data-in="op.'+key+'" value="'+esc(value==null?"":value)+'" placeholder="'+esc(placeholder||"")+'"></label>';
  }
  function product(id){return (store().prods||[]).find(function(p){return String(p.id)===String(id);});}
+ function teamTables(key,picked) {
+  if(!staffTables.length)return '<p class="mut">Cadastre as mesas em Recursos → Mesas e QR Code.</p>';
+  return '<fieldset class="op-team-mesas"><legend>Mesas que pode atender</legend>'+
+   staffTables.map(function(n){return '<label><input type="checkbox" data-op-mesa="'+n+'" data-op-member="'+key+'"'+(picked.indexOf(n)>=0?' checked':'')+'><span>Mesa '+n+'</span></label>';}).join("")+'</fieldset>';
+ }
+ function teamCard(cfg) {
+  var role=cfg.role||"cozinha";
+  return '<section class="card"><h3>Equipe e permissões</h3><p>Gere um código sem cadastrar e-mail. Cada funcionário entra na própria conta e recebe o acesso dessa função. Os códigos valem 24 horas e são de uso único.</p>'+
+   (teamError?'<p class="note">Não foi possível carregar a equipe. <button class="btn sm" data-act="opstaffreload">Tentar novamente</button></p>':'')+
+   (loaded&&!teamError?'<div class="op-form"><label class="lbl">Função<select class="inp" aria-label="Função" data-in="op.role">'+Object.keys(roleNames).map(function(k){return '<option value="'+k+'"'+(role===k?' selected':'')+'>'+roleNames[k]+'</option>';}).join("")+'</select></label>'+
+    (role==="garcom"?teamTables("invite",invitePick)+'<small>O garçom só verá pedidos das mesas liberadas. Você pode alterar a seleção depois.</small>':"")+
+    '<button class="btn p" data-act="opstaffadd"'+(staffBusy?' disabled':'')+'>Gerar código de acesso</button></div>'+
+    (lastInvite?'<div class="op-team-code"><small>Código novo · copie e envie ao funcionário</small><strong>'+esc(lastInvite.code)+'</strong><button class="btn sm" data-act="copy" data-v="'+esc(lastInvite.code)+'">Copiar código</button><a href="/entrar?next=/equipe" target="_blank" rel="noopener">Abrir entrada da equipe ↗</a></div>':"")+
+    '<h4>Funcionários com acesso</h4>'+
+    (staff.length?staff.map(function(m){
+      var editing=Object.prototype.hasOwnProperty.call(staffEdit,m.id);
+      return '<div class="op-team-member"><div class="op-row"><b>'+esc(m.name)+'</b><small>'+esc(roleNames[m.role]||m.role)+(m.role==="garcom"?' · '+(m.table_numbers.length?'Mesas '+esc(m.table_numbers.join(", ")):'Nenhuma mesa liberada'):'')+'</small>'+
+       (m.role==="garcom"&&!editing?'<button class="btn sm" data-act="opstaffedit" data-v="'+m.id+'">Editar mesas</button>':"")+
+       '<button class="btn sm" data-act="opstaffdel" data-v="'+m.id+'">Remover</button></div>'+
+       (editing?teamTables(m.id,staffEdit[m.id])+'<button class="btn sm p" data-act="opstaffsave" data-v="'+m.id+'">Salvar mesas</button> <button class="btn sm" data-act="opstaffcancel" data-v="'+m.id+'">Cancelar</button>':"")+'</div>';
+    }).join(""):'<p class="mut">Ainda não há funcionários na equipe.</p>')+
+    '<h4>Convites pendentes</h4>'+
+    (staffInvites.length?staffInvites.map(function(m){return '<div class="op-row"><b>'+esc(roleNames[m.role]||m.role)+'</b><small>Final '+esc(m.code_suffix)+' · expira '+esc(new Date(m.expires_at).toLocaleString("pt-BR",{timeZone:"America/Bahia",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}))+'</small><button class="btn sm" data-act="opstaffrevoke" data-v="'+m.id+'">Revogar</button></div>';}).join(""):'<p class="mut">Nenhum convite pendente.</p>'):'<p class="mut">'+(teamError?"Equipe indisponível.":"Carregando equipe…")+'</p>')+
+   '</section>';
+ }
  function panel(s){
   load();var cfg=s.operacao||(s.operacao={}),units=s.unidades||(s.unidades=[]);
   var orders=ordersOf(s.id).filter(function(o){return !o.cancelado;});
@@ -27,7 +57,7 @@
   return '<div class="op-page"><header class="op-hero"><span>MINHAVIT · OPERAÇÃO</span><h2>Seu negócio em movimento.</h2><p>Pedidos, cozinha, equipe, pontos de retirada e margens em um só lugar.</p></header>'+
   '<div class="op-grid"><section class="card"><h3>Como receber pedidos</h3><p>O cliente preenche os dados. Você escolhe como receber a solicitação.</p>'+
   [["app","No painel","Entra em Pedidos e pode imprimir."],["whats","No WhatsApp","Abre mensagem pronta; também fica no painel."],["ambos","Cliente escolhe","Oferece as opções disponíveis."]].map(function(x){return '<button class="op-choice'+((s.fechar||"app")===x[0]?" on":"")+'" data-act="opmode" data-v="'+x[0]+'"><b>'+x[1]+'</b><small>'+x[2]+'</small></button>';}).join("")+
-  '</section><section class="card"><h3>Cozinha ao vivo</h3><p>Pedidos novos, em preparo e prontos, com aviso sonoro enquanto a tela estiver aberta.</p><a class="btn p" href="/equipe" target="_blank" rel="noopener">Abrir tela da equipe ↗</a><p>Cadastre os funcionários abaixo para cada um entrar com sua conta.</p></section></div>'+
+  '</section><section class="card"><h3>Cozinha ao vivo</h3><p>Pedidos novos, em preparo e prontos, com aviso sonoro enquanto a tela estiver aberta.</p><a class="btn p" href="/equipe?loja='+encodeURIComponent(String(s.id).replace(/^s/,""))+'" target="_blank" rel="noopener">Abrir tela da equipe ↗</a><p>Gere um código abaixo para cada funcionário entrar com sua conta.</p></section></div>'+
   '<section class="card"><h3>Margem estimada</h3><p>Vendas menos custo dos itens cadastrado no momento do pedido. Frete, impostos, adicionais e outras despesas não entram.</p><div class="op-kpis"><span>Vendas sem frete <b>'+brl(revenue)+'</b></span><span>Custo conhecido <b>'+brl(cost)+'</b></span><span>Margem <b>'+(paid.length&&costed.length===paid.length?brl(revenue-cost):"Cadastre custos")+'</b></span></div>'+
   (costed.length<paid.length?'<p>Pedidos sem custo completo não entram na margem.</p>':"")+
   '<div class="op-products">'+(s.prods||[]).map(function(p){var a=p.promoAgenda||{};
@@ -40,9 +70,7 @@
    '<div class="op-grid"><section class="card"><h3>Pontos de retirada</h3><p>Até 10 endereços; o cliente escolhe onde retirar.</p>'+
    units.map(function(u,i){return '<div class="op-row"><b>'+esc(u.nome)+'</b><small>'+esc(u.endereco)+'</small><button class="btn sm" data-act="opunitdel" data-v="'+i+'">Remover</button></div>';}).join("")+
    '<div class="op-form">'+fld("unitName","Nome",cfg.unitName||"","Loja Centro")+fld("unitAddress","Endereço",cfg.unitAddress||"","Rua, número e bairro")+'<button class="btn p" data-act="opunitadd">Adicionar ponto</button></div></section>'+
-   '<section class="card"><h3>Equipe e permissões</h3><p>Cozinha vê itens; garçom vê mesas; caixa consulta; gerente acompanha pedidos.</p>'+
-   (loaded?staff.map(function(m){return '<div class="op-row"><b>'+esc(m.email)+'</b><small>'+esc(m.role)+'</small><button class="btn sm" data-act="opstaffdel" data-v="'+m.id+'">Remover</button></div>';}).join(""):"Carregando equipe…")+
-   '<div class="op-form">'+fld("email","E-mail",cfg.email||"","pessoa@exemplo.com")+'<label class="lbl">Função<select class="inp" data-in="op.role">'+["cozinha","garcom","caixa","gerente"].map(function(v){return '<option value="'+v+'"'+(cfg.role===v?" selected":"")+'>'+({cozinha:"Cozinha",garcom:"Garçom",caixa:"Caixa",gerente:"Gerente"}[v])+'</option>';}).join("")+'</select></label><button class="btn p" data-act="opstaffadd">Dar acesso</button></div><p>O funcionário entra com este e-mail em /equipe.</p></section></div>'+
+   teamCard(cfg)+'</div>'+
    '<section class="card"><h3>Acerto de entregas</h3><p>Selecione entregas concluídas e confira o dinheiro recebido, troco e remuneração.</p><div class="op-deliveries">'+
    (deliveries.length?deliveries.slice(0,50).map(function(o){return '<label class="op-delivery"><input type="checkbox" data-op-order="'+o.dbId+'"'+((cfg.orderIds||[]).indexOf(o.dbId)>=0?" checked":"")+'><span><b>#'+esc(o.num)+' · '+esc(o.cliente.n)+'</b><small>'+brl(o.total)+' · '+esc(pagNome(o.pag.metodo))+(o.pag.troco?" · troco para "+brl(o.pag.troco):"")+'</small></span></label>';}).join(""):"<p>Sem entregas pendentes de acerto.</p>")+'</div>'+
    '<div class="op-form op-settle">'+fld("driver","Entregador",cfg.driver||"","Nome")+fld("driverFee","Valor combinado",cfg.driverFee||"","0,00")+fld("handed","Dinheiro entregue ao caixa",cfg.handed||"","0,00")+'<button class="btn p" data-act="opsettle">Registrar acerto</button></div><h4>Últimos acertos</h4>'+
@@ -68,8 +96,42 @@
  document.addEventListener("change",function(e){var id=e.target.getAttribute&&e.target.getAttribute("data-op-order");if(!id)return;var cfg=store().operacao||(store().operacao={}),ids=cfg.orderIds||[],n=+id;cfg.orderIds=e.target.checked?ids.indexOf(n)<0?ids.concat(n):ids:ids.filter(function(x){return x!==n;});});
  ACT.opunitadd=function(){var s=store(),c=s.operacao||{},n=String(c.unitName||"").trim(),a=String(c.unitAddress||"").trim(),list=s.unidades||(s.unidades=[]);if(n.length<2||a.length<8||list.length>=10){toast("Confira nome, endereço e limite de 10 pontos.");return;}list.push({id:"u"+uid(),nome:n.slice(0,60),endereco:a.slice(0,180),ativa:true});c.unitName=c.unitAddress="";save();};
  ACT.opunitdel=function(d){(store().unidades||[]).splice(+d.v,1);save();};
- ACT.opstaffadd=function(){var c=store().operacao||{};api("/api/painel/equipe",{body:{email:c.email,role:c.role||"cozinha"}}).then(function(){c.email="";loaded=false;load();toast("Acesso cadastrado.");}).catch(function(e){toast(e.message);});return "nav";};
- ACT.opstaffdel=function(d){api("/api/painel/equipe?id="+encodeURIComponent(d.v),{method:"DELETE"}).then(function(){loaded=false;load();toast("Acesso removido.");}).catch(function(e){toast(e.message);});return "nav";};
+ function reloadStaff(){loaded=false;load();}
+ ACT.opstaffreload=function(){reloadStaff();return "nav";};
+ document.addEventListener("change",function(e){
+  var t=e.target,n=+(t.getAttribute&&t.getAttribute("data-op-mesa")),key=t.getAttribute&&t.getAttribute("data-op-member");
+  if(!n||!key)return;
+  var picked=key==="invite"?invitePick:staffEdit[key];
+  if(!picked)return;
+  var pos=picked.indexOf(n);
+  if(t.checked&&pos<0)picked.push(n);if(!t.checked&&pos>=0)picked.splice(pos,1);
+ });
+ ACT.opstaffadd=function(){
+  if(staffBusy)return "nav";
+  var c=store().operacao||{},role=c.role||"cozinha";
+  staffBusy=true;lastInvite=null;render();
+  api("/api/painel/equipe",{body:{role:role,tables:role==="garcom"?invitePick.slice():[]}}).then(function(r){
+   lastInvite=r;invitePick=[];reloadStaff();toast("Código gerado. Copie e envie ao funcionário.");
+  }).catch(function(e){toast(e.message);}).finally(function(){staffBusy=false;if(UI.tab==="operacao")render();});
+  return "nav";
+ };
+ ACT.opstaffedit=function(d){var m=staff.find(function(x){return String(x.id)===d.v;});if(m)staffEdit[m.id]=(m.table_numbers||[]).filter(function(n){return staffTables.indexOf(n)>=0;});};
+ ACT.opstaffcancel=function(d){delete staffEdit[d.v];};
+ ACT.opstaffsave=function(d){
+  if(!staffEdit[d.v])return "nav";
+  api("/api/painel/equipe",{method:"PATCH",body:{id:+d.v,tables:staffEdit[d.v].slice()}}).then(function(){delete staffEdit[d.v];reloadStaff();toast("Mesas atualizadas.");}).catch(function(e){toast(e.message);});
+  return "nav";
+ };
+ ACT.opstaffrevoke=function(d){
+  if(!confirm("Revogar este código?"))return "nav";
+  api("/api/painel/equipe?convite="+encodeURIComponent(d.v),{method:"DELETE"}).then(function(){lastInvite=null;reloadStaff();toast("Convite revogado.");}).catch(function(e){toast(e.message);});
+  return "nav";
+ };
+ ACT.opstaffdel=function(d){
+  if(!confirm("Remover o acesso deste funcionário?"))return "nav";
+  api("/api/painel/equipe?id="+encodeURIComponent(d.v),{method:"DELETE"}).then(function(){delete staffEdit[d.v];reloadStaff();toast("Acesso removido.");}).catch(function(e){toast(e.message);});
+  return "nav";
+ };
  ACT.opsettle=function(){var c=store().operacao||{},ids=c.orderIds||[];if(!ids.length){toast("Selecione as entregas.");return "nav";}api("/api/painel/acertos",{body:{orderIds:ids,driverName:c.driver,driverFeeCents:cents(c.driverFee||""),handedOverCents:cents(c.handed||"")}}).then(function(){c.orderIds=[];c.handed="";loaded=false;load();toast("Acerto registrado.");}).catch(function(e){toast(e.message);});return "nav";};
  var drawer=drawerHTML;drawerHTML=function(){var h=drawer(),o=ST.orders.find(function(x){return x.id===UI.drawer;});return o?h.replace('<button class="btn" data-act="seeorder"','<button class="btn" data-act="opprint" data-v="cozinha" data-id="'+esc(o.id)+'">Via da cozinha</button><button class="btn" data-act="opprint" data-v="caixa" data-id="'+esc(o.id)+'">Via do caixa</button><button class="btn" data-act="seeorder"'):h;};
  ACT.opprint=function(d){var o=ST.orders.find(function(x){return x.id===d.id;});if(!o)return;var kitchen=d.v==="cozinha",s=store(o.storeId),width=Number(recOf(s).comanda?.papel)===80?80:58;

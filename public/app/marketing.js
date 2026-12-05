@@ -41,12 +41,41 @@
     return null;
   }
   function hex(s, fallback) { return /^#[0-9a-fA-F]{6}$/.test(String(s || '')) ? s : fallback; }
-  function promo(s) {
-    var c = mk(s).promo || {}, p = (s.prods || []).find(function (x) { return String(x.id) === String(c.product) && x.ativo !== false && x.promo > 0 && x.promo < x.preco; });
-    var end = Date.parse(c.endsAt || ''), start = c.startsAt ? Date.parse(c.startsAt) : 0;
-    if (!c.on || !p || !Number.isFinite(end) || end <= Date.now() || start && (start > Date.now() || !Number.isFinite(start))) return '';
-    var bg = hex(c.bg, '#19264A'), fg = hex(c.fg, '#FFFFFF'), accent = hex(c.accent, '#FFD166');
-    return '<section class="mk-promo wrap"><div class="mk-promo-card" style="--mk-bg:' + bg + ';--mk-fg:' + fg + ';--mk-accent:' + accent + '"><div class="mk-promo-copy"><span class="mk-eyebrow">OFERTA POR TEMPO LIMITADO</span><h2>' + esc(c.title || 'Aproveite antes que acabe') + '</h2><p>' + esc(c.subtitle || p.n) + '</p><div class="mk-timer" data-mk-count="' + end + '" aria-label="Tempo restante para a campanha"></div><button data-act="prod" data-id="' + esc(String(p.id)) + '">Ver ' + esc(p.n) + ' · ' + brl(p.promo) + ' →</button></div><div class="mk-promo-image">' + prodImg(p.img, p.n) + '</div></div></section>';
+  var MAX_PROMOS = 20, drafts = Object.create(null), rendered = '';
+  function campaigns(s) {
+    var m = s.marketing || {};
+    // An explicitly saved empty list wins over the old field.
+    return Array.isArray(m.promos) ? m.promos.slice(0, MAX_PROMOS) : m.promo && Object.keys(m.promo).length ? [Object.assign({ id: 'legacy' }, m.promo)] : [];
+  }
+  function promoProducts(s) {
+    return (s.prods || []).filter(function (p) { return p.ativo !== false && Number(p.promo) > 0 && Number(p.promo) < Number(p.preco); });
+  }
+  function activePromos(s, now) {
+    var products = promoProducts(s), used = new Set();
+    return campaigns(s).map(function (c) {
+      if (!c || c.on !== true) return null;
+      var end = Date.parse(c.endsAt || ''), start = c.startsAt ? Date.parse(c.startsAt) : -Infinity;
+      if (!Number.isFinite(end) || !(start <= now && now < end)) return null;
+      var p = products.find(function (x) { return String(x.id) === String(c.product); });
+      if (!p || used.has(String(p.id))) return null;
+      used.add(String(p.id)); return { c: c, p: p, end: end };
+    }).filter(Boolean);
+  }
+  function timerParts(end, now) {
+    var left = Math.max(0, Math.ceil((end - now) / 1000));
+    return [Math.floor(left / 86400), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60];
+  }
+  function promo(s, inTab) {
+    var now = Date.now(), items = activePromos(s, now);
+    if (!items.length) return '';
+    return '<section class="mk-promo' + (inTab ? ' mk-promo-in-tab' : ' wrap') + '" aria-label="Promoções por tempo limitado" tabindex="-1">' +
+      (inTab ? '' : '<header class="mk-promo-head"><span>' + ic('clock', 20) + '</span><div><h2>Promoções</h2><p>Ofertas por tempo limitado</p></div></header>') +
+      '<div class="mk-promo-stack">' + items.map(function (row) {
+        var c = row.c, p = row.p, end = row.end, bg = hex(c.bg, '#19264A'), fg = hex(c.fg, '#FFFFFF'), accent = hex(c.accent, '#FFD166');
+        var timer = timerParts(end, now).map(function (n, i) { return '<span><b>' + String(n).padStart(2, '0') + '</b><small>' + ['DIAS','HORAS','MIN','SEG'][i] + '</small></span>'; }).join('');
+        return '<article class="mk-promo-card' + (p.img ? '' : ' mk-promo-no-image') + '" style="--mk-bg:' + bg + ';--mk-fg:' + fg + ';--mk-accent:' + accent + '"><div class="mk-promo-copy"><span class="mk-eyebrow">OFERTA POR TEMPO LIMITADO</span><h3>' + esc(c.title || p.n) + '</h3>' +
+          (c.subtitle ? '<p>' + esc(c.subtitle) + '</p>' : '') + '<div class="mk-timer" data-mk-count="' + end + '" role="timer" aria-label="Tempo restante">' + timer + '</div><button data-act="prod" data-id="' + esc(String(p.id)) + '"><span>Ver ' + esc(p.n) + '</span><b>' + brl(p.promo) + (p.porPeso ? ' / kg' : '') + ' →</b></button></div>' + (p.img ? '<div class="mk-promo-image">' + prodImg(p.img, p.n) + '</div>' : '') + '</article>';
+      }).join('') + '</div></section>';
   }
   function social(s) {
     var m = mk(s), ig = insta(m.instagram), g = review(s), vs = (m.videos || []).slice(0, 3).map(function (v) { var x = video(v.url); return x ? { title: v.title || 'Conheça nossa loja', media: x } : null; }).filter(Boolean);
@@ -54,8 +83,39 @@
     return '<section class="mk-social wrap">' + (vs.length ? '<div class="mk-section-head"><span>VEJA DE PERTO</span><h2>Um pouco mais da nossa loja</h2></div><div class="mk-videos">' + vs.map(function (v) { return '<article class="mk-video"><div class="mk-video-frame">' + (v.media.kind === 'file' ? '<video controls playsinline preload="none" src="' + esc(v.media.url) + '" aria-label="' + esc(v.title) + '"></video>' : '<iframe loading="lazy" src="' + esc(v.media.url) + '" title="' + esc(v.title) + '" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>') + '</div><b>' + esc(v.title) + '</b></article>'; }).join('') + '</div>' : '') + (ig || g ? '<div class="mk-links">' + (ig ? '<a href="' + esc(ig) + '" target="_blank" rel="noopener noreferrer"><span class="mk-ig"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="2.8" y="2.8" width="18.4" height="18.4" rx="5.4"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.8" cy="6.4" r="1.1" fill="currentColor" stroke="none"/></svg></span><span><b>Veja nosso Instagram</b><small>Fotos, novidades e bastidores</small></span></a>' : '') + (g ? '<a href="' + esc(g.url) + '" target="_blank" rel="noopener noreferrer"><span class="mk-google">G</span><span><b>' + (g.direct ? 'Avalie no Google' : 'Encontre no Google Maps') + '</b><small>' + (typeof g.rating === 'number' && typeof g.count === 'number' ? '<span class="mk-rating">★ ' + g.rating.toFixed(1).replace('.', ',') + ' · ' + g.count.toLocaleString('pt-BR') + ' avaliações no Google</span>' : g.direct ? 'Conte como foi sua experiência' : 'Veja o perfil e as avaliações da loja') + '</small></span><span aria-hidden="true">↗</span></a>' : '') + '</div>' : '') + '</section>';
   }
   Object.keys(HERO).forEach(function (key) {
-    var old = HERO[key]; HERO[key] = function (s) { return old(s) + promo(s) + social(s); };
+    var old = HERO[key]; HERO[key] = function (s) { return old(s) + promo(s, false) + social(s); };
   });
+  // v2's shared renderer replaced the original root and omitted its food layout class.
+  if (typeof sfCls === 'function') {
+    var previousStoreClasses = sfCls;
+    sfCls = function (s) { return previousStoreClasses(s) + (s && s.tipo === 'comida' ? ' foodmenu' : ''); };
+  }
+  var oldTop = topBar;
+  topBar = function (s) {
+    var h = oldTop(s);
+    if (!activePromos(s, Date.now()).length || (UI.apTab && UI.apTab !== 'inicio') || UI.mvOrderHistory || UI.ckStep) return h;
+    return h + '<div class="wrap mk-promo-nav"><button type="button" data-act="mkviewpromos">' + ic('clock', 17) + ' Promoções <span aria-hidden="true">↓</span></button></div>';
+  };
+  ACT.mkviewpromos = function (_, event) {
+    var link = event && event.target.closest('.mk-promo-nav'), root = link && link.closest('.sf'), section = root && root.querySelector('.mk-promo');
+    if (section) { section.focus({ preventScroll: true }); section.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
+    return 'nav';
+  };
+  if (typeof apPromoTab === 'function' && typeof apPromos === 'function') {
+    var oldPromoTab = apPromoTab;
+    apPromoTab = function (s) {
+      var offers = promo(s, true);
+      if (!offers) return oldPromoTab(s);
+      var shown = new Set(activePromos(s, Date.now()).map(function (r) { return String(r.p.id); }));
+      var remaining = apPromos(s).filter(function (p) { return !shown.has(String(p.id)); });
+      var h = oldPromoTab(s);
+      var head = '<h1 class="ttl aptt">Promoções</h1>';
+      h = h.replace(head, head + offers);
+      var i = h.indexOf('<div class="aprows">'), j = h.indexOf('<div class="apempty">');
+      var pos = i >= 0 ? i : j;
+      return pos < 0 ? h : h.slice(0, pos) + (remaining.length ? '<h2 class="sec">Outras ofertas</h2><div class="aprows">' + remaining.map(function (p) { return apRow(p, s); }).join('') + '</div>' : '') + '</div>';
+    };
+  }
   var oldSteps = wizSteps;
   wizSteps = function (w) { var a = oldSteps(w), i = a.indexOf('cidade'); if (i >= 0) a.splice(i, 0, 'social'); return a; };
   var oldCadastro = renderCadastro;
@@ -76,19 +136,66 @@
   function field(label, path, value, placeholder) { return '<label class="lbl mk-field">' + label + '<input class="inp" data-in="mk.' + path + '" value="' + esc(String(value || '')) + '" placeholder="' + esc(placeholder || '') + '"></label>'; }
   var oldConfig = pConfig;
   pConfig = function (s) {
-    var m = mk(s), c = m.promo || (m.promo = {}), g = review(s), ds = c.endsAt ? new Date(c.endsAt) : null;
-    var dt = ds && !isNaN(ds.getTime()) ? new Date(ds.getTime() - ds.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
-    var products = (s.prods || []).filter(function (p) { return p.ativo !== false && p.promo > 0 && p.promo < p.preco; });
+    var m = mk(s), g = review(s);
     var videos = m.videos || (m.videos = []);
-    return oldConfig(s) + '<div class="mk-panel"><div class="mk-panel-title"><span>✦ PRESENÇA DIGITAL</span><h2>Mostre o melhor da sua loja</h2><p>Instagram, avaliações e vídeos aparecem no seu cardápio.</p></div><div class="mk-panel-grid"><section class="card mk-panel-card"><h3>◎ Instagram</h3><p>Coloque o @ da loja ou o link do perfil.</p>' + field('Perfil do Instagram', 'instagram', m.instagram, '@sualoja') + (insta(m.instagram) ? '<a href="' + esc(insta(m.instagram)) + '" target="_blank" rel="noopener noreferrer">Abrir perfil ↗</a>' : '') + '</section><section class="card mk-panel-card"><h3>★ Avaliações no Google</h3><p>Cole a página da sua loja no Maps e solicite o link direto. Vamos prepará-lo e enviar pelo WhatsApp cadastrado. Depois, cole o link abaixo para mostrar o botão no cardápio.</p>' + field('Link da página no Google Maps', 'mapsUrl', m.mapsUrl, 'https://maps.app.goo.gl/...') + field('Link direto de avaliações (opcional)', 'reviewUrl', m.reviewUrl, 'https://search.google.com/local/writereview?placeid=...') + '<button class="btn mk-lookup" data-act="mkrequest">Solicitar link de avaliação</button>' + (m.reviewRequest && m.reviewRequest.mapsUrl === m.mapsUrl ? '<p class="mk-state">' + (m.reviewRequest.status === 'pendente' ? 'Pedido recebido. O link chegará no WhatsApp cadastrado.' : 'Link enviado. Cole no campo acima e salve.') + '</p>' : '') + (g ? '<p class="mk-state">Botão de avaliação pronto para o cardápio.</p>' : '') + '</section></div><section class="card mk-panel-card"><h3>▶ Vídeos da loja</h3><p>Até 3 vídeos de apresentação, preparo, produtos ou bastidores. Use YouTube, Vimeo ou envie MP4/WEBM até 25 MB.</p><div class="mk-video-fields">' + [0, 1, 2].map(function (i) { var v = videos[i] || {}; return '<div class="mk-video-edit"><b>Vídeo ' + (i + 1) + '</b>' + field('Título', 'videos.' + i + '.title', v.title, 'Ex.: Conheça nossa loja') + field('Link do vídeo', 'videos.' + i + '.url', v.url, 'YouTube, Vimeo ou MP4') + '<label class="btn sm">Enviar vídeo<input type="file" accept="video/mp4,video/webm" data-mk-upload="' + i + '" hidden></label>' + (v.url ? '<button class="btn sm" data-act="mkremovevideo" data-v="' + i + '">Remover</button>' : '') + '</div>'; }).join('') + '</div></section><section class="card mk-panel-card"><h3>◷ Promoção com contagem regressiva</h3><p>O relógio usa uma data real e some automaticamente quando ela passa. Escolha um produto com preço promocional cadastrado.</p><label class="mk-toggle"><span>Exibir campanha na loja</span><button class="sw' + (c.on ? ' on' : '') + '" data-act="mkpromo" aria-label="Exibir campanha"></button></label><div class="mk-panel-grid">' + field('Título da campanha', 'promo.title', c.title, 'Ex.: Só até domingo') + field('Texto de apoio', 'promo.subtitle', c.subtitle, 'Ex.: Sua escolha favorita por menos') + '<label class="lbl mk-field">Termina em<input class="inp" type="datetime-local" data-in="mk.promo.endsAt" value="' + esc(dt) + '"></label><label class="lbl mk-field">Produto em promoção<select class="inp" data-in="mk.promo.product"><option value="">Selecione um produto</option>' + products.map(function (p) { return '<option value="' + esc(String(p.id)) + '"' + (String(c.product || '') === String(p.id) ? ' selected' : '') + '>' + esc(p.n) + ' · ' + brl(p.promo) + '</option>'; }).join('') + '</select></label>' + [['bg', 'Fundo', '#19264A'], ['fg', 'Texto', '#FFFFFF'], ['accent', 'Destaque', '#FFD166']].map(function (x) { return '<label class="lbl mk-field">' + x[1] + '<input class="mk-color" type="color" data-in="mk.promo.' + x[0] + '" value="' + hex(c[x[0]], x[2]) + '"></label>'; }).join('') + '</div>' + (!products.length ? '<p class="mk-state">Cadastre um preço promocional em Produtos ou Cardápio para ativar esta campanha.</p>' : '') + '</section><button class="btn p mk-save" data-act="mksave">Salvar e atualizar a loja</button></div>';
+    return oldConfig(s) + '<div class="mk-panel"><div class="mk-panel-title"><span>✦ PRESENÇA DIGITAL</span><h2>Mostre o melhor da sua loja</h2><p>Instagram, avaliações e vídeos aparecem no seu cardápio.</p></div><div class="mk-panel-grid"><section class="card mk-panel-card"><h3>◎ Instagram</h3><p>Coloque o @ da loja ou o link do perfil.</p>' + field('Perfil do Instagram', 'instagram', m.instagram, '@sualoja') + (insta(m.instagram) ? '<a href="' + esc(insta(m.instagram)) + '" target="_blank" rel="noopener noreferrer">Abrir perfil ↗</a>' : '') + '</section><section class="card mk-panel-card"><h3>★ Avaliações no Google</h3><p>Cole a página da sua loja no Maps e solicite o link direto. Vamos prepará-lo e enviar pelo WhatsApp cadastrado. Depois, cole o link abaixo para mostrar o botão no cardápio.</p>' + field('Link da página no Google Maps', 'mapsUrl', m.mapsUrl, 'https://maps.app.goo.gl/...') + field('Link direto de avaliações (opcional)', 'reviewUrl', m.reviewUrl, 'https://search.google.com/local/writereview?placeid=...') + '<button class="btn mk-lookup" data-act="mkrequest">Solicitar link de avaliação</button>' + (m.reviewRequest && m.reviewRequest.mapsUrl === m.mapsUrl ? '<p class="mk-state">' + (m.reviewRequest.status === 'pendente' ? 'Pedido recebido. O link chegará no WhatsApp cadastrado.' : 'Link enviado. Cole no campo acima e salve.') + '</p>' : '') + (g ? '<p class="mk-state">Botão de avaliação pronto para o cardápio.</p>' : '') + '</section></div><section class="card mk-panel-card"><h3>▶ Vídeos da loja</h3><p>Até 3 vídeos de apresentação, preparo, produtos ou bastidores. Use YouTube, Vimeo ou envie MP4/WEBM até 25 MB.</p><div class="mk-video-fields">' + [0, 1, 2].map(function (i) { var v = videos[i] || {}; return '<div class="mk-video-edit"><b>Vídeo ' + (i + 1) + '</b>' + field('Título', 'videos.' + i + '.title', v.title, 'Ex.: Conheça nossa loja') + field('Link do vídeo', 'videos.' + i + '.url', v.url, 'YouTube, Vimeo ou MP4') + '<label class="btn sm">Enviar vídeo<input type="file" accept="video/mp4,video/webm" data-mk-upload="' + i + '" hidden></label>' + (v.url ? '<button class="btn sm" data-act="mkremovevideo" data-v="' + i + '">Remover</button>' : '') + '</div>'; }).join('') + '</div></section><section class="card mk-panel-card"><h3>Promoções do cardápio</h3><p>Crie campanhas e configure os temporizadores que aparecem no cardápio.</p><button class="btn mk-lookup" data-act="tab" data-v="promocoes">Gerenciar promoções</button></section><button class="btn p mk-save" data-act="mksave">Salvar e atualizar a loja</button></div>';
   };
+  function draft(s) {
+    return drafts[s.id] || (drafts[s.id] = campaigns(s).map(function (p) { return Object.assign({}, p, { id: p.id || 'of-' + uid() }); }));
+  }
+  function dateInput(val) {
+    var d = new Date(val || '');
+    return Number.isFinite(d.getTime()) ? new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+  }
+  function campaignField(label, i, key, type, value, attrs) {
+    return '<label class="lbl mk-field">' + label + '<input class="' + (type === 'color' ? 'mk-color' : 'inp') + '" type="' + type + '" data-in="mkcamp.' + i + '.' + key + '" value="' + esc(value || '') + '"' + (attrs || '') + '></label>';
+  }
+  function campaignsPanel(s) {
+    var list = draft(s), products = promoProducts(s);
+    return '<div class="mk-panel mk-campaigns-panel"><header class="mk-panel-title"><span>CARDÁPIO · OFERTAS</span><h2>Promoções com temporizador</h2><p>Configure ofertas independentes. Elas aparecem uma abaixo da outra no app e no computador.</p></header>' +
+      '<div class="mk-campaign-actions"><span>' + list.length + ' de ' + MAX_PROMOS + ' campanhas</span><button type="button" class="btn p" data-act="mkaddpromo"' + (list.length >= MAX_PROMOS ? ' disabled' : '') + '>＋ Nova promoção</button></div>' +
+      '<p class="mk-state">Use produtos com preço promocional cadastrado. O prazo da campanha controla a exibição da oferta; para programar o preço do produto, use a opção de dia e horário em Operação.</p>' +
+      (!products.length ? '<p class="mk-state">Ainda não há produtos com preço promocional. Adicione um no <button class="btn sm" data-act="tab" data-v="catalogo">Cardápio</button> antes de publicar.</p>' : '') +
+      (!list.length ? '<section class="card"><h3>Nenhuma campanha cadastrada</h3><p>Use Nova promoção para escolher um produto e configurar a contagem.</p></section>' : '') +
+      list.map(function (c, i) {
+        var end = Date.parse(c.endsAt || ''), start = Date.parse(c.startsAt || ''), now = Date.now();
+        var productExists = products.some(function (p) { return String(p.id) === String(c.product || ''); });
+        var status = !c.on ? 'Pausada' : !Number.isFinite(end) || !productExists ? 'Incompleta' : end <= now ? 'Encerrada' : start > now ? 'Agendada' : 'Ativa';
+        return '<section class="card mk-panel-card mk-campaign-card"><div class="mk-campaign-head"><div><small>CAMPANHA ' + (i + 1) + '</small><h3>' + esc(c.title || 'Nova promoção') + '</h3></div><span class="mk-state">' + status + '</span></div>' +
+          '<div class="mk-panel-grid">' + campaignField('Título da oferta', i, 'title', 'text', c.title, ' maxlength="80" placeholder="Ex.: Só até domingo"') + campaignField('Texto de apoio', i, 'subtitle', 'text', c.subtitle, ' maxlength="160" placeholder="Ex.: Seu combo favorito por menos"') +
+          campaignField('Começa em (opcional)', i, 'startsAt', 'datetime-local', dateInput(c.startsAt)) + campaignField('Termina em', i, 'endsAt', 'datetime-local', dateInput(c.endsAt)) +
+          '<label class="lbl mk-field">Produto em promoção<select class="inp" data-in="mkcamp.' + i + '.product"><option value="">Selecione um produto</option>' +
+          (c.product && !productExists ? '<option value="' + esc(c.product) + '" selected>Produto sem promoção disponível</option>' : '') +
+          products.map(function (p) { return '<option value="' + esc(String(p.id)) + '"' + (String(c.product || '') === String(p.id) ? ' selected' : '') + '>' + esc(p.n) + ' · ' + brl(p.promo) + '</option>'; }).join('') +
+          '</select></label><div class="mk-colors">' + [['bg', 'Fundo', '#19264A'], ['fg', 'Texto', '#FFFFFF'], ['accent', 'Destaque', '#FFD166']].map(function (x) { return campaignField(x[1], i, x[0], 'color', hex(c[x[0]], x[2])); }).join('') + '</div></div>' +
+          '<div class="mk-campaign-actions"><button type="button" class="btn sm" aria-pressed="' + !!c.on + '" data-act="mkpromo" data-v="' + i + '">' + (c.on ? 'Pausar' : 'Ativar') + '</button><button type="button" class="btn sm mk-remove-promo" data-act="mkdelpromo" data-v="' + i + '">Remover</button></div></section>';
+      }).join('') + '<button type="button" class="btn p mk-save" data-act="mksavepromos">Salvar promoções</button></div>';
+  }
+  if (typeof XT !== 'undefined' && typeof TABS !== 'undefined') {
+    XT.promocoes = campaignsPanel;
+    TABS.splice(TABS.findIndex(function (t) { return t[0] === 'catalogo'; }) + 1, 0, ['promocoes', 'Promoções', 'clock']);
+  }
+  if (typeof pCatalogo === 'function') {
+    var oldCatalog = pCatalogo;
+    pCatalogo = function (s) { return '<section class="card mk-promo-shortcut"><div><b>Promoções com temporizador</b><p>Adicione várias ofertas, cada uma com seu prazo.</p></div><button class="btn sm" data-act="tab" data-v="promocoes">Gerenciar promoções →</button></section>' + oldCatalog(s); };
+  }
   var oldSet = setIn;
   setIn = function (key, value, changed) {
+    if (key.indexOf('mkcamp.') === 0) {
+      var d = key.split('.'), row = draft(store())[+d[1]], k = d[2];
+      if (!row) return;
+      if (k === 'startsAt' || k === 'endsAt') {
+        var date = new Date(value);
+        row[k] = value && Number.isFinite(date.getTime()) ? date.toISOString() : '';
+      } else row[k] = value;
+      if (changed) render();
+      return;
+    }
     if (key.indexOf('mk.') !== 0) return oldSet(key, value, changed);
     var parts = key.split('.').slice(1), m = mk(store()), obj = m;
     for (var i = 0; i < parts.length - 1; i++) obj = obj[parts[i]] || (obj[parts[i]] = /^\d+$/.test(parts[i + 1]) ? [] : {});
     var field = parts[parts.length - 1];
-    obj[field] = key === 'mk.promo.endsAt' ? (value ? new Date(value).toISOString() : '') : value;
+    obj[field] = value;
     if (key === 'mk.mapsUrl') delete m.google;
     save(); if (changed) render();
   };
@@ -119,17 +226,70 @@
     }).catch(function (err) { toast(err.message || 'Não foi possível solicitar o link.'); });
     return 'nav';
   };
-  ACT.mkpromo = function () { var p = mk(store()).promo; p.on = !p.on; save(); };
+  ACT.mkaddpromo = function () {
+    var list = draft(store());
+    if (list.length >= MAX_PROMOS) return;
+    var color = [['#19264A', '#FFFFFF', '#FFD166'], ['#173B31', '#FFFFFF', '#BFF080'], ['#591B2C', '#FFFFFF', '#FFD0A3']][list.length % 3];
+    list.push({ id: 'of-' + uid(), on: false, bg: color[0], fg: color[1], accent: color[2] });
+  };
+  ACT.mkpromo = function (d) { var p = draft(store())[+d.v]; if (p) p.on = !p.on; };
+  ACT.mkdelpromo = function (d) { draft(store()).splice(+d.v, 1); };
+  ACT.mksavepromos = function () {
+    var s = store(), list = draft(s), products = promoProducts(s);
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i], end = Date.parse(c.endsAt || ''), start = c.startsAt ? Date.parse(c.startsAt) : -Infinity;
+      if (!c.on) continue;
+      if (!Number.isFinite(end) || !(start < end)) { toast('Confira o prazo da campanha ' + (i + 1) + '.'); return 'nav'; }
+      if (end > Date.now() && !products.some(function (p) { return String(p.id) === String(c.product || ''); })) {
+        toast('Escolha um produto com preço promocional na campanha ' + (i + 1) + '.'); return 'nav';
+      }
+      for (var j = 0; j < i; j++) {
+        var p = list[j], pStart = p.startsAt ? Date.parse(p.startsAt) : -Infinity, pEnd = Date.parse(p.endsAt || '');
+        if (p.on && p.product === c.product && Math.max(Date.now(), start, pStart) < Math.min(end, pEnd)) {
+          toast('O mesmo produto não pode ter duas campanhas no mesmo horário.'); return 'nav';
+        }
+      }
+    }
+    var m = mk(s);
+    m.promos = list.map(function (c) { return Object.assign({}, c); });
+    delete m.promo;
+    save();
+    if (window.mvSync) {
+      toast('Salvando promoções…');
+      window.mvSync().then(function (ok) { if (ok) { toast('Promoções salvas e cardápio atualizado.'); render(); } }).catch(function () { toast('Não foi possível salvar. Tente de novo.'); });
+      return 'nav';
+    }
+    toast('Promoções salvas.');
+  };
   ACT.mkremovevideo = function (d) { var v = mk(store()).videos; v[+d.v] = { title: '', url: '' }; save(); };
   ACT.mksave = function () { save(); toast('Salvando alterações da loja…'); };
+  var oldRender = render;
+  render = function () {
+    var h = oldRender();
+    if (window.MV_MODE === 'loja' && ST.stores.length) rendered = promotionKey();
+    return h;
+  };
+  function promotionKey() {
+    return activePromos(store(), Date.now()).map(function (row) { return row.p.id + '/' + row.end; }).join('|');
+  }
   function tick() {
+    var now = Date.now();
     document.querySelectorAll('[data-mk-count]').forEach(function (el) {
-      var left = Math.max(0, Math.floor((Number(el.getAttribute('data-mk-count')) - Date.now()) / 1000));
-      if (!left) { var card = el.closest('.mk-promo'); if (card) card.remove(); return; }
-      var days = Math.floor(left / 86400), hrs = Math.floor(left / 3600) % 24, mins = Math.floor(left / 60) % 60, secs = left % 60;
-      el.innerHTML = [[days, 'DIAS'], [hrs, 'HORAS'], [mins, 'MIN'], [secs, 'SEG']].map(function (x) { return '<span><b>' + String(x[0]).padStart(2, '0') + '</b><small>' + x[1] + '</small></span>'; }).join('');
+      var end = Number(el.getAttribute('data-mk-count'));
+      if (end <= now) {
+        var card = el.closest('.mk-promo-card'), section = card && card.closest('.mk-promo'), root = section && section.closest('.sf');
+        if (card) card.remove();
+        if (section && !section.querySelector('.mk-promo-card')) { section.remove(); var nav = root && root.querySelector('.mk-promo-nav'); if (nav) nav.remove(); }
+        return;
+      }
+      var parts = timerParts(end, now);
+      el.querySelectorAll('b').forEach(function (b, i) { var n = String(parts[i]).padStart(2, '0'); if (b.textContent !== n) b.textContent = n; });
     });
+    if (window.MV_MODE !== 'loja' || !ST.stores.length || UI.ckStep || UI.sheet || UI.mvOrderHistory) return;
+    var focus = document.activeElement;
+    if (!(focus && /INPUT|SELECT|TEXTAREA/.test(focus.tagName)) && rendered !== promotionKey()) render();
   }
   setInterval(tick, 1000);
-  tick();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { if (window.MV_MODE === 'loja' && ST.stores.length) render(); });
+  else if (window.MV_MODE === 'loja' && ST.stores.length) render();
 })();

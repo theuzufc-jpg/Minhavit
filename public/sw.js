@@ -1,16 +1,20 @@
-/* MINHAVIT · aviso de pedido novo no celular do lojista */
+/* MINHAVIT · instalação do painel; avisos são exibidos apenas dentro da página. */
 self.addEventListener('install', function () { self.skipWaiting(); });
-self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
-/* deixa o painel instalável como app; a internet continua indo direto para o servidor */
+self.addEventListener('activate', function (e) {
+  e.waitUntil(Promise.all([
+    self.clients.claim(),
+    // Desliga o cadastro Web Push de instalações antigas, sem pedir permissão.
+    Promise.resolve().then(function () {
+      if (self.registration.pushManager) return self.registration.pushManager.getSubscription().then(function (sub) {
+        if (sub) return sub.unsubscribe();
+      });
+    }).catch(function () {}),
+    Promise.resolve().then(function () {
+      if (self.registration.getNotifications) return self.registration.getNotifications().then(function (notes) {
+        notes.forEach(function (note) { if (/^mv-/.test(note.tag)) note.close(); });
+      });
+    }).catch(function () {})
+  ]));
+});
+/* Mantém o painel instalável sem interceptar ou guardar os dados dos pedidos. */
 self.addEventListener('fetch', function () {});
-self.addEventListener('push', function (e) {
-  e.waitUntil(self.registration.showNotification('Novo pedido na sua loja!', { body: 'Toque para abrir o painel do MINHAVIT.', icon: '/icon-192.png', badge: '/icon-192.png', tag: 'mv-pedido', renotify: true, requireInteraction: true, vibrate: [250, 100, 250, 100, 250], data: { url: '/painel#painel' } }));
-});
-self.addEventListener('notificationclick', function (e) {
-  e.notification.close();
-  var url = (e.notification.data && e.notification.data.url) || '/painel';
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (l) {
-    for (var i = 0; i < l.length; i++) { if (l[i].url.indexOf('/painel') >= 0 && 'focus' in l[i]) return l[i].focus(); }
-    return self.clients.openWindow(url);
-  }));
-});

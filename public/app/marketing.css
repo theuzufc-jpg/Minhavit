@@ -46,3 +46,80 @@
 .mk-color { width: 70px; height: 42px; border: 1px solid var(--line); border-radius: 10px; background: white; cursor: pointer; }
 .mk-save { justify-self: start; }
 @media(max-width:600px) { .mk-promo-card { min-height: 0; grid-template-columns: 1fr 90px; border-radius: 19px; } .mk-promo-copy { padding: 18px 12px 18px 17px; } .mk-promo h2 { font-size: 23px; } .mk-promo p { font-size: 12px; } .mk-timer { gap: 3px; } .mk-timer span { min-width: 36px; padding: 5px 3px; } .mk-timer b { font-size: 17px; } .mk-timer small { font-size: 7px; } .mk-promo-copy button { padding: 9px; font-size: 11px; } }
+
+/* Campanhas do cardápio: lista vertical, sem rolagem horizontal. */
+.sf .mk-promo { margin: clamp(20px,3.2vw,40px) auto; scroll-margin-top: 88px; }
+.sf .mk-promo-in-tab { margin: 14px 0 22px; }
+.mk-promo-head { display: flex; gap: 12px; align-items: center; margin-bottom: 15px; }
+.mk-promo-head > span { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 14px; color: var(--p); background: color-mix(in srgb,var(--p) 16%,var(--bg)); }
+.mk-promo .mk-promo-head h2 { margin: 0; font-size: clamp(22px,3vw,33px); line-height: 1.14; }
+.mk-promo .mk-promo-head p { margin: 4px 0 0; color: var(--mt); font-size: 13px; opacity: 1; }
+.mk-promo-stack { display: grid; gap: 14px; }
+.mk-promo-card { min-height: 0; grid-template-columns: minmax(0,1.8fr) minmax(105px,1fr); border: 1px solid color-mix(in srgb,var(--mk-fg) 18%,transparent); }
+.mk-promo-no-image { grid-template-columns: minmax(0,1fr); }
+.mk-promo-copy { padding: clamp(18px,3vw,35px); }
+.mk-promo-copy h3 { font-size: clamp(25px,3.4vw,45px); line-height: 1.05; margin: 7px 0; color: inherit; overflow-wrap: anywhere; }
+.mk-promo-copy p { overflow-wrap: anywhere; }
+.mk-promo-image { position: relative; background: color-mix(in srgb,var(--mk-bg) 80%,#000); }
+.mk-promo-image img, .mk-promo-image > svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.mk-promo-copy button { min-height: 44px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 8px; max-width: 100%; font: inherit; font-weight: 800; font-size: 13px; overflow-wrap: anywhere; }
+.mk-promo-copy button b { white-space: nowrap; }
+.mk-eyebrow { letter-spacing: .12em; font-size: 10px; }
+.mk-timer { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); width: min(100%,264px); }
+.mk-timer span { min-width: 0; }
+.mk-promo-nav { padding-top: 8px !important; padding-bottom: 6px !important; }
+.mk-promo-nav button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; min-height: 36px; border: 1px solid var(--ln); border-radius: 999px; background: var(--sfc); color: var(--tx); font-size: 12px; font-weight: 800; }
+.mk-promo-nav button span { color: var(--p); }
+.mk-campaigns-panel { margin-top: 0; }
+.mk-campaign-head, .mk-campaign-actions, .mk-promo-shortcut { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.mk-campaign-head small { color: var(--mut); font-size: 10px; font-weight: 850; letter-spacing: .12em; }
+.mk-campaign-head h3 { overflow-wrap: anywhere; }
+.mk-campaign-card { gap: 17px; }
+.mk-campaign-actions > span { font-size: 13px; font-weight: 750; color: var(--mut); }
+.mk-campaign-card .mk-campaign-actions { justify-content: flex-start; }
+.mk-colors { display: flex; gap: 10px; flex-wrap: wrap; }
+.mk-remove-promo { color: var(--bad); }
+.mk-promo-shortcut p { color: var(--mut); margin: 3px 0 0; font-size: 13px; }
+@media (max-width:600px) {
+  .mk-promo-card { grid-template-columns: minmax(0,1fr) minmax(68px,30%); }
+  .mk-promo-no-image { grid-template-columns: minmax(0,1fr); }
+  .mk-promo-copy { padding: 16px 11px; }
+  .mk-promo-copy h3 { font-size: clamp(18px,5.4vw,25px); }
+  .mk-promo-copy button { padding: 7px 9px; font-size: 11px; }
+  .mk-eyebrow { letter-spacing: .07em; font-size: 9px; }
+  .mk-timer { gap: 3px; margin-bottom: 10px; }
+}
+@media (max-width:350px) { .mk-timer small { font-size: 6px; letter-spacing: 0; } }
+.phone .mk-promo-card { grid-template-columns: minmax(0,1fr) minmax(64px,28%); }
+.phone .mk-promo-no-image { grid-template-columns: minmax(0,1fr); }
+.phone .mk-promo-copy { padding: 13px 8px; }
+.phone .mk-promo-copy h3 { font-size: 20px; }
+.phone .mk-timer { gap: 3px; }
+
+/* O layout acompanha o tamanho da janela, sem detecção por agente. */
+#app > .sf :is(.srch,.apsearch) input { color: var(--tx); min-width: 0; }
+#app > .sf .srch { background: var(--sfc); }
+#app > .sf .srch input::placeholder { opacity: 1; color: var(--mt); }
+#app > .sf.foodmenu .top .wrap { justify-content: space-between; }
+#app > .sf.foodmenu :is(.esinf,.lbtags,.lminfo,.appills) { flex-wrap: wrap; }
+#app > .sf.foodmenu :is(.mk-promo,.fg-wrap,.pc,.apcard,.lr,.aprow) :is(h1,h2,h3,.nm,.apnm) { overflow-wrap: anywhere; }
+@media (max-width:400px) {
+  #app > .sf .wrap { padding-left: 12px; padding-right: 12px; }
+  #app > .sf.foodmenu .pg { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  #app > .sf .top .wrap { gap: 6px; }
+  #app > .sf .top .ib { width: 39px; }
+}
+@media (min-width:900px) {
+  #app > .sf .wrap { width: 100%; max-width: 1220px; padding-inline: 28px; }
+  #app > .sf .top .wrap { min-height: 70px; }
+  #app > .sf.foodmenu .pg { grid-template-columns: repeat(auto-fill,minmax(205px,1fr)); gap: 18px; }
+  #app > .sf.foodmenu :is(.aprows,.lrows) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 18px; }
+  #app > .sf.foodmenu .lmgrid { grid-template-columns: repeat(auto-fill,minmax(205px,1fr)); gap: 18px; }
+  #app > .sf.foodmenu .rv { min-height: 330px; }
+  #app > .sf.foodmenu .rv > img { max-height: 530px; object-fit: cover; }
+  #app > .sf.foodmenu .apbn { max-height: 460px; }
+  #app > .sf.foodmenu .apnav { width: min(calc(100% - 56px),820px); margin: 18px auto 0; border: 1px solid var(--ln); border-radius: 18px 18px 0 0; }
+  #app > .sf.foodmenu .esfg { grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); }
+  #app > .sf .mk-promo-card { grid-template-columns: minmax(0,2fr) minmax(220px,1fr); }
+  #app > .sf .mk-promo-no-image { grid-template-columns: minmax(0,1fr); }
+}

@@ -35,3 +35,9 @@ export async function uploadImage(file: File, max?: number): Promise<string> {
 
 export const toCents = (v: string) => Math.round(Number(String(v).replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")) * 100) || 0;
 export const centsToInput = (c: number | null | undefined) => (c ? (c / 100).toFixed(2).replace(".", ",") : "");
+
+/** Entrada monetária em centavos: 2790 digitado vira 27,90. */
+export function maskBrlInput(raw: string): string {
+  const digits = raw.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 12);
+  return digits ? (Number(digits) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
+}

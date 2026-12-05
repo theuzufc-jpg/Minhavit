@@ -19,7 +19,8 @@ export async function panelData(user: { id: string; email?: string | null }) {
     await db.from("stores").update({ config: cfg }).eq("id", row.id);
   }
   await expireOverdue(db, row.id);
-  const since = new Date(Date.now() - 90 * 864e5).toISOString();
+  const ordersSince = Date.now();
+  const since = new Date(ordersSince - 90 * 864e5).toISOString();
   const { data: orders } = await db.from("orders").select("*").eq("store_id", row.id).not("doc", "is", null).gte("created_at", since).order("created_at", { ascending: false }).limit(500);
-  return { ...base, store: withServerFields(cfg, row), orders: (orders ?? []).map((o: any) => docOf(o)) };
+  return { ...base, store: withServerFields(cfg, row), ordersSince, orders: (orders ?? []).map((o: any) => docOf(o)) };
 }

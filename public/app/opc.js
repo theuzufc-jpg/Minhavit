@@ -1,5 +1,29 @@
 /* MINHAVIT · opções do cardápio e dos pedidos:
-   esconder esgotados, "Restam X", número do pedido do dia, presente, encomendas com data e avisos no celular */
+   esconder esgotados, "Restam X", número do pedido do dia, presente, encomendas com data e avisos internos */
+function orderAlertEnabled(s) {
+  var key = 'mv-order-alerts:' + s.id;
+  try { return localStorage.getItem(key) !== 'off'; }
+  catch (e) { return UI.orderAlertsOff !== key; }
+}
+function dismissOrderAlert() {
+  var el = document.getElementById('mv-order-alert');
+  if (el) el.remove();
+}
+function showOrderAlert(s, pedidos) {
+  if (!pedidos.length || !orderAlertEnabled(s)) return;
+  dismissOrderAlert();
+  var el = document.createElement('div'), msg = document.createElement('span');
+  el.id = 'mv-order-alert'; el.className = 'toast mv-order-alert';
+  msg.setAttribute('role', 'status');
+  msg.textContent = pedidos.length === 1 ? 'Novo pedido #' + pedidos[0].num + ' · ' + brl(pedidos[0].total) : pedidos.length + ' novos pedidos';
+  el.appendChild(msg);
+  var open = document.createElement('button'), close = document.createElement('button');
+  open.type = 'button'; open.textContent = 'Ver pedidos'; open.dataset.act = 'opalertopen';
+  close.type = 'button'; close.textContent = '×'; close.dataset.act = 'opalertclose'; close.setAttribute('aria-label', 'Fechar aviso');
+  el.appendChild(open); el.appendChild(close);
+  document.body.appendChild(el);
+  setTimeout(function () { if (!el.contains(document.activeElement)) el.remove(); }, 8500);
+}
 function opV(s) { return s.vis || {}; }
 function opLeft(p) { if (!p.vars || !p.vars.length) return null; return p.vars.reduce(function (a, v) { return a + (+v.est || 0); }, 0); }
 function opDay(off) { var d = new Date(); d.setDate(d.getDate() + off); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -80,11 +104,13 @@ function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function
         '<label class="lbl oplbl">Horários ou turnos (separe por vírgula)<input class="inp" data-in="op.horas" value="' + esc(E.horas || '') + '" placeholder="Ex.: 09:00, 11:00, 14:00, 16:00"></label>' +
         row('Um pedido por horário', 'O horário escolhido some para os próximos clientes.', !!E.umPorHora, 'opsw', 'umPorHora') +
         '<label class="lbl oplbl">Aviso para o cliente (opcional)<input class="inp" data-in="op.aviso" value="' + esc(E.aviso || '') + '" placeholder="Ex.: Retirada a partir das 9h"></label>' : '') + '</section>';
-    var P = UI.push || {}, ok = typeof Notification !== 'undefined' && Notification.permission === 'granted' && P.on;
-    var card3 = '<section class="card opcard"><h3>' + ic('bell', 20) + ' Aviso de pedido no celular</h3><p class="mut">Quando o serviço do celular aceitar a inscrição, um novo pedido aparece mesmo com o painel fechado.</p>' +
-      (ok ? '<div class="pill ok" style="align-self:flex-start">' + ic('check', 14, 3) + ' Ligado neste aparelho</div><button class="btn" data-act="pushon" style="align-self:flex-start">Ligar de novo / testar</button>'
-        : '<button class="btn p" data-act="pushon" style="align-self:flex-start">' + ic('bell', 18) + ' Ligar avisos neste celular</button>') +
-      (P.blocked ? '<div class="pushblk"><b>As notificações estão bloqueadas neste navegador.</b><ol><li>Toque no ícone ao lado do endereço do site (o cadeado ou os controles), lá em cima.</li><li>Toque em <b>Permissões</b> (ou Configurações do site) › <b>Notificações</b> › <b>Permitir</b>.</li><li>Volte aqui e toque em <b>Ligar avisos</b> de novo.</li></ol><small>Se não achar: Chrome › 3 pontinhos › Configurações › Configurações do site › Notificações › minhavit.vercel.app › Permitir.</small></div>' : '') + (P.local ? '<div class="pill warn" style="align-self:flex-start">Avisos com o painel aberto</div>' : '') + (P.err ? '<div class="warnb">' + esc(P.err) + '</div>' : '') + (window.mvInstall ? '<button class="btn" data-act="pwainst" style="align-self:flex-start">' + ic('plus', 16) + ' Instalar o painel como app</button>' : '') + '<p class="mut" style="font-size:12.5px;margin:0">No iPhone: abra o painel no Safari, toque em Compartilhar › “Adicionar à Tela de Início” e ligue por lá.</p></section>';
+    var avisos = orderAlertEnabled(s);
+    var card3 = '<section class="card opcard"><h3>' + ic('bell', 20) + ' Avisos de pedidos no painel</h3>' +
+      '<p class="mut">O aviso aparece na tela quando chega um pedido e o painel está visível. Não precisa liberar permissão do navegador.</p>' +
+      '<button type="button" class="btn' + (avisos ? '' : ' p') + '" data-act="opalerttoggle" aria-pressed="' + avisos + '" style="align-self:flex-start">' +
+      ic('bell', 18) + (avisos ? ' Desativar aviso na tela' : ' Ativar aviso na tela') + '</button>' +
+      '<small class="mut">Preferência deste navegador. Para ouvir a campainha, use o recurso Aviso sonoro abaixo.</small>' +
+      (window.mvInstall ? '<button class="btn" data-act="pwainst" style="align-self:flex-start">' + ic('plus', 16) + ' Instalar o painel como app</button>' : '') + '</section>';
     return card1 + card2 + card3 + _pr(s);
   };
   IC.bell = IC.bell || 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4';
@@ -98,40 +124,14 @@ function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function
       else { s.vis = Object.assign({}, s.vis || {}); s.vis[d.v] = !s.vis[d.v]; }
       save();
     },
-    pushon: function () {
-      UI.push = UI.push || {}; UI.push.err = '';
-      var ua = navigator.userAgent || '';
-      if (/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Line\/|TikTok|musical_ly|; wv\)/i.test(ua)) { UI.push.err = 'Você abriu o painel dentro de outro app (WhatsApp, Instagram…). Lá os avisos não funcionam. Toque nos 3 pontinhos › “Abrir no Chrome” e ligue por lá.'; return; }
-      var ios = /iPhone|iPad|iPod/.test(ua), standalone = window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-      if (ios && !standalone) { UI.push.err = 'No iPhone, os avisos só funcionam com o painel na tela de início: no Safari, toque em Compartilhar › “Adicionar à Tela de Início”, abra por lá e ligue de novo.'; return; }
-      if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') { UI.push.err = 'Este navegador não aceita avisos. Abra o painel no Google Chrome.'; return; }
-      if (Notification.permission === 'denied') { UI.push.blocked = true; UI.push.err = ''; return; }
-      UI.push.blocked = false;
-      Notification.requestPermission().then(function (perm) {
-        if (perm !== 'granted') { UI.push.blocked = perm === 'denied'; throw new Error(perm === 'denied' ? '' : 'Você fechou o pedido de permissão. Toque de novo em “Ligar avisos” e escolha “Permitir”.'); }
-        return Promise.all([navigator.serviceWorker.register('/sw.js'), fetch('/api/painel/push', { credentials: 'same-origin' }).then(function (r) { return r.json(); })]);
-      }).then(function (a) {
-        var reg = a[0], key = a[1] && a[1].key; if (!key) throw new Error('Os avisos ainda não estão ativos no servidor.');
-        return navigator.serviceWorker.ready.then(function () { return reg.pushManager.getSubscription(); }).then(function (old) {
-          var raw = atob(key.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((key.length + 3) % 4)), arr = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
-          if (old && old.options && old.options.applicationServerKey) {
-            var prev = new Uint8Array(old.options.applicationServerKey);
-            if (prev.length !== arr.length || prev.some(function (v, i) { return v !== arr[i]; })) return old.unsubscribe().then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: arr }); });
-          }
-          return old || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: arr });
-        });
-      }).then(function (sub) {
-        return fetch('/api/painel/push', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON() }) }).then(function (r) { if (!r.ok) return r.json().catch(function () { return {}; }).then(function (x) { throw new Error(x.error || 'Não deu para testar este aparelho. Tente de novo.'); }); });
-      }).then(function () { UI.push.on = true; UI.push.local = false; toast('Avisos ligados! Mandamos um aviso de teste.'); render(); })
-        .catch(function (e) {
-          UI.push.on = false;
-          var serviceError = /push service error|push service not available|registration failed/i.test(e.message || '');
-          UI.push.local = serviceError && Notification.permission === 'granted';
-          UI.push.err = UI.push.blocked ? '' : serviceError ? 'A permissão está liberada, mas o serviço de push deste navegador recusou o cadastro. Os pedidos ainda avisam enquanto o painel estiver aberto. Abra minhavit.vercel.app/painel diretamente no app Chrome (fora desta janela) e tente ligar novamente. Se continuar, confira se o Chrome e o Google Play Services estão atualizados.' : (e.message || 'Não deu para ligar os avisos.');
-          render();
-          if (UI.push.local) navigator.serviceWorker.ready.then(function (reg) { return reg.showNotification('Aviso com painel aberto', { body: 'O painel vai avisar novos pedidos enquanto estiver aberto.', icon: '/icon-192.png', tag: 'mv-teste-local' }); }).catch(function () {});
-        });
-    }
+    opalerttoggle: function () {
+      var s = store(), key = 'mv-order-alerts:' + s.id, off = orderAlertEnabled(s);
+      UI.orderAlertsOff = off ? key : '';
+      try { localStorage.setItem(key, off ? 'off' : 'on'); } catch (e) {}
+      if (off) dismissOrderAlert();
+    },
+    opalertopen: function () { dismissOrderAlert(); ACT.tab({ v: 'pedidos' }); },
+    opalertclose: function () { dismissOrderAlert(); return 'nav'; }
   });
 })();
 
@@ -183,16 +183,7 @@ function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function
 (function () {
   if (window.MV_MODE !== 'painel') return;
   try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {}); } catch (e) {}
-  try {
-    if (Notification.permission === 'granted' && 'serviceWorker' in navigator) navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
-      if (!sub) return;
-      return fetch('/api/painel/push?endpoint=' + encodeURIComponent(sub.endpoint), { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-        if (d && d.registered) { UI.push = UI.push || {}; UI.push.on = true; if (UI.tab === 'recursos') render(); }
-      });
-    }).catch(function () {});
-  } catch (e) {}
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.mvInstall = e; try { render(); } catch (x) {} });
   window.addEventListener('appinstalled', function () { window.mvInstall = null; toast('Painel instalado! Abra pelo ícone MINHAVIT.'); try { render(); } catch (x) {} });
   ACT.pwainst = function () { var p = window.mvInstall; if (!p) return; p.prompt(); p.userChoice.then(function () { window.mvInstall = null; render(); }); };
-  try { if (typeof Notification !== 'undefined' && Notification.permission === 'denied') { UI.push = UI.push || {}; UI.push.blocked = true; } } catch (e) {}
 })();

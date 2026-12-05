@@ -1,13 +1,13 @@
 import "server-only";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-const V = "58"; // muda para forçar o navegador a baixar os arquivos novos
+const V = "59"; // muda para forçar o navegador a baixar os arquivos novos
 
 /** Página HTML que roda o app MINHAVIT (o mesmo do protótipo) com dados reais. */
 export function appShell(o: { title: string; desc?: string; image?: string | null; mode: "painel" | "loja" | "pedido"; data: unknown; hash: string; noindex?: boolean; demo?: boolean }) {
   const json = JSON.stringify(o.data).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
-  const css = ["base", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "real", "limpo", "vj", "fin", "fix30", "modelos", "joia2", "montar", "estilos", "mix", "meus-pedidos", "frete-gratis", "marketing", "cardapio3d", "operacao"].map((f) => `<link rel="stylesheet" href="/app/${f}.css?v=${V}">`).join("");
-  const js = ["data", "data2", "real-pre", "core", "loja", "painel", "main", "v2", "v3", "v4", "v5", "v6", "ing", "v7", "v8", "v9", "joia", "apar", "ent", "onb", "opc", "real", "drv", "msgs", "lojas", "mesa", "imp", "nicho", "limpo", "vj", "teste", "fin", "montar", "joia2", "estilos", "mix", "modelos", "fix30", "tipo", "meus-pedidos", "frete-gratis", "marketing", "cardapio3d", "operacao", "focus-cardapio"].map((f) => `<script src="/app/${f}.js?v=${V}"></script>`).join("") + `<script src="/mvmap.js?v=${V}" defer></script>`;
+  const css = ["base", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "real", "limpo", "vj", "fin", "fix30", "modelos", "joia2", "montar", "estilos", "mix", "meus-pedidos", "frete-gratis", "marketing", "cardapio3d", "operacao", "cookies-notice"].map((f) => `<link rel="stylesheet" href="/app/${f}.css?v=${V}">`).join("");
+  const js = ["data", "data2", "real-pre", "core", "loja", "painel", "main", "v2", "v3", "v4", "v5", "v6", "ing", "v7", "v8", "v9", "joia", "apar", "ent", "onb", "opc", "real", "drv", "msgs", "lojas", "mesa", "imp", "nicho", "limpo", "vj", "teste", "fin", "montar", "joia2", "estilos", "mix", "modelos", "fix30", "tipo", "meus-pedidos", "frete-gratis", "marketing", "cardapio3d", "operacao", "focus-cardapio", "currency-input", "cookies-notice"].map((f) => `<script src="/app/${f}.js?v=${V}"></script>`).join("") + `<script src="/mvmap.js?v=${V}" defer></script>`;
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(o.title)}</title>${o.desc ? `<meta name="description" content="${esc(o.desc)}"><meta property="og:description" content="${esc(o.desc)}">` : ""}
 <meta property="og:title" content="${esc(o.title)}">${o.image ? `<meta property="og:image" content="${esc(o.image)}">` : ""}${o.noindex ? '<meta name="robots" content="noindex">' : ""}

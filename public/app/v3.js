@@ -98,11 +98,24 @@ placeOrder = function () {
 };
 
 /* ---------- aviso sonoro, comanda e etapas da mesa ---------- */
+function unlockBeep() {
+  try {
+    var A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return Promise.resolve(null);
+    var c = beep.c || (beep.c = new A());
+    return (c.state === 'running' ? Promise.resolve() : c.resume()).then(function () { return c; }, function () { return null; });
+  } catch (e) { return Promise.resolve(null); }
+}
 function beep(tipo) {
-  try { var A = window.AudioContext || window.webkitAudioContext; if (!A) return; var c = beep.c || (beep.c = new A()); if (c.state === 'suspended') c.resume();
-    var seq = tipo === 'sino' ? [[880, 0, .45], [1320, .2, .6]] : tipo === 'alarme' ? [[740, 0, .14], [740, .22, .14], [740, .44, .14], [988, .66, .35]] : [[660, 0, .16], [880, .18, .3]];
-    seq.forEach(function (q) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + q[1]; o.type = 'sine'; o.frequency.value = q[0]; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + q[2]); o.start(t); o.stop(t + q[2] + .05); });
-  } catch (e) {}
+  function play(c) {
+    if (!c || c.state !== 'running') return;
+    try {
+      var seq = tipo === 'sino' ? [[880, 0, .45], [1320, .2, .6]] : tipo === 'alarme' ? [[740, 0, .14], [740, .22, .14], [740, .44, .14], [988, .66, .35]] : [[660, 0, .16], [880, .18, .3]];
+      seq.forEach(function (q) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + q[1]; o.type = 'sine'; o.frequency.value = q[0]; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + q[2]); o.start(t); o.stop(t + q[2] + .05); });
+    } catch (e) {}
+  }
+  if (beep.c && beep.c.state === 'running') play(beep.c);
+  else if (!navigator.userActivation || navigator.userActivation.isActive) unlockBeep().then(play);
 }
 var _newOrder = newOrderFrom;
 newOrderFrom = function (s, cart, ck) { var o = _newOrder(s, cart, ck), R = recOf(s); if (R.som.on) beep(R.som.tipo); return o; };
@@ -195,7 +208,7 @@ function pRecursos(s) {
   var av = '<div class="row" style="gap:10px"><span class="avm" style="color:var(--ink)"><b>' + (A.l.length ? A.m.toFixed(1).replace('.', ',') : '–') + '</b>' + stars(A.m, 16) + '</span><span class="mut" style="font-size:14px">' + R.aval.list.length + ' avaliações · o cliente avalia no link do pedido depois de receber</span></div>' + R.aval.list.map(function (a, i) { return '<div class="avp' + (a.vis ? '' : ' off') + '">' + (a.img ? '<div class="avpi">' + galImg(a.img, '') + '</div>' : '') + '<div style="flex:1;min-width:0"><div class="row" style="gap:8px"><b>' + esc(a.n) + '</b>' + stars(a.nota, 13) + '<small class="mut">' + ago(a.t) + '</small></div><p>' + esc(a.txt) + '</p><input class="inp" data-in="avr.' + i + '" value="' + esc(a.resp || '') + '" placeholder="Responder (aparece na loja)"></div><button class="btn sm" data-act="avvis" data-v="' + i + '">' + (a.vis ? 'Ocultar' : 'Mostrar') + '</button></div>'; }).join('');
   var mesa = '<div class="row" style="justify-content:space-between"><label class="lbl" style="max-width:200px">Quantas mesas<select class="inp" data-in="mesa.qtd">' + [4, 6, 8, 10, 12, 15, 20, 30].map(function (n) { return '<option' + (R.mesa.qtd === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label><button class="btn" data-act="mesaprint">' + ic('print', 18) + ' Imprimir todos os QR</button></div><p class="mut" style="margin:0;font-size:14px">Cole o QR em cada mesa. O cliente aponta a câmera, pede e paga pelo celular, e o pedido chega aqui com o número da mesa.</p><div class="qrg">' + Array.from({ length: R.mesa.qtd }, function (_, i) { var n = i + 1; return '<div class="qrc"><div class="qrt">' + esc(s.nome) + '</div>' + qrSVG(n * 7 + 3).replace('width="210" height="210"', 'width="100%"') + '<b>Mesa ' + n + '</b><small>Aponte a câmera e peça aqui</small><button class="btn sm" data-act="mesatest" data-v="' + n + '">Testar</button></div>'; }).join('') + '</div>';
   var com = '<div class="cpg"><label class="lbl">Impressora<select class="inp" data-in="imp.imp">' + ['Bluetooth 58 mm', 'Bluetooth 80 mm', 'USB 80 mm', 'Rede (Wi-Fi) 80 mm', 'Sem impressora (PDF no celular)'].map(function (x) { return '<option' + (R.comanda.imp === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label><label class="lbl">Vias<select class="inp" data-in="imp.copias">' + [1, 2, 3].map(function (n) { return '<option' + (R.comanda.copias === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label></div><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span><strong>Imprimir sozinho ao aceitar o pedido</strong><br><span class="mut" style="font-size:14px">Sem tocar em nada: aceitou, saiu a comanda.</span></span><button class="sw' + (R.comanda.auto ? ' on' : '') + '" data-act="impauto" aria-label="Imprimir sozinho"></button></div><div class="row">' + (R.comanda.con ? '<span class="pill ok">' + ic('check', 14, 3) + ' Impressora conectada</span>' : '<button class="btn p" data-act="impcon">Conectar impressora</button>') + (ordersOf(s.id)[0] ? '<button class="btn" data-act="comanda" data-id="' + ordersOf(s.id)[0].id + '">' + ic('print', 18) + ' Ver comanda de exemplo</button>' : '') + '</div>';
-  var som = '<div class="cpg"><label class="lbl">Som<select class="inp" data-in="som.tipo">' + [['campainha', 'Campainha'], ['sino', 'Sino'], ['alarme', 'Alarme (bem alto, para cozinha)']].map(function (x) { return '<option value="' + x[0] + '"' + (R.som.tipo === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label></div><button class="btn" data-act="somtest" style="align-self:flex-start">' + ic('bell', 18) + ' Testar som</button><p class="mut" style="margin:0;font-size:13px">Toca sempre que entra um pedido novo, com o painel aberto no celular ou no computador.</p>';
+  var som = '<div class="cpg"><label class="lbl">Som<select class="inp" data-in="som.tipo">' + [['campainha', 'Campainha'], ['sino', 'Sino'], ['alarme', 'Alarme (bem alto, para cozinha)']].map(function (x) { return '<option value="' + x[0] + '"' + (R.som.tipo === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></label></div><button class="btn" data-act="somtest" style="align-self:flex-start">' + ic('bell', 18) + ' Testar som</button><p class="mut" style="margin:0;font-size:13px">Com o painel visível, toca quando chega um pedido. Toque em Testar som se o navegador precisar liberar o áudio.</p>';
   return '<div class="row" style="justify-content:space-between"><div><h2 style="font-size:22px">Recursos da loja</h2><div class="mut" style="font-size:14px">Ligue só o que fizer sentido para você · ' + ativos + ' ativos</div></div></div>' +
     rsec('cupons', 'ticket', '#FFF2D6', '#8A5200', 'Cupons de desconto', 'Porcentagem, valor ou frete grátis, com pedido mínimo.', R.cupons.on, cup) +
     rsec('fid', 'stamp', '#EAEFFF', 'var(--b)', 'Cartão fidelidade', 'Selos a cada pedido. Ex.: na 10ª marmita, uma grátis.', R.fid.on, fid) +

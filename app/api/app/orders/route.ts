@@ -8,7 +8,6 @@ import { docOf, publicDocOf, expireOverdue, PAY_ENUM, restockCfg, statusColumns 
 import { priceOrder } from "@/lib/app/pricing";
 import { withServerFields } from "@/lib/app/store";
 import { pixBrCode } from "@/lib/pixBrCode";
-import { pushAll } from "@/lib/push";
 import { kmRota } from "@/lib/rota";
 import { mpConfigured, mpFetch, sellerToken, feeFor, appUrl } from "@/lib/mp";
 import { mutateConfig } from "@/lib/app/mutateConfig";
@@ -18,11 +17,13 @@ export async function GET(req: Request) {
   try {
     const { store, db } = await requireStore();
     await expireOverdue(db, store.id);
-    const since = new URL(req.url).searchParams.get("since");
+    const now = Date.now();
+    const since = Number(new URL(req.url).searchParams.get("since"));
     let q = db.from("orders").select("*").eq("store_id", store.id).not("doc", "is", null).order("created_at", { ascending: false }).limit(300);
-    q = since ? q.gte("updated_at", new Date(Number(since) - 5000).toISOString()) : q.gte("created_at", new Date(Date.now() - 90 * 864e5).toISOString());
-    const { data } = await q;
-    return NextResponse.json({ orders: (data ?? []).map((o: any) => docOf(o)), now: Date.now() });
+    q = Number.isFinite(since) && since > 0 ? q.gte("updated_at", new Date(Math.min(since, now) - 5000).toISOString()) : q.gte("created_at", new Date(now - 90 * 864e5).toISOString());
+    const { data, error } = await q;
+    if (error) throw error;
+    return NextResponse.json({ orders: (data ?? []).map((o: any) => docOf(o)), now });
   } catch (e) { return errorResponse(e); }
 }
 
@@ -163,15 +164,6 @@ export async function POST(req: Request) {
     if (!completed) {
       const { data: fresh } = await db.from("orders").select("*").eq("id", order.id).single();
       if (fresh) return NextResponse.json({ order: publicDocOf(fresh) });
-    }
-    // aviso no celular do lojista
-    if (row.config?.pushSubs?.length) {
-      try {
-        const keep = await pushAll(row.config.pushSubs);
-        if (keep.length !== row.config.pushSubs.length) {
-          await mutateConfig(db, row.id, (cfg) => { cfg.pushSubs = keep; return cfg; });
-        }
-      } catch (e) { console.error(e); }
     }
     return NextResponse.json({ order: publicDocOf(completed ?? { ...order, ...patch }) });
   } catch (e) {

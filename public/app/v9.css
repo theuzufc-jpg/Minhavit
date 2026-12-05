@@ -312,8 +312,11 @@ textarea.inp{min-height:76px;resize:vertical;line-height:1.45;padding-top:10px}
 @media (prefers-reduced-motion:reduce){.tdot.cur,.pst span.cur i{animation:none}}
 .phone a,.phone button,.phone input,.phone [data-act]{cursor:default!important}
 .phone input,.phone textarea,.phone select{pointer-events:none}
-.pushblk{background:#FFF6DA;color:#4A3500;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45}
-.pushblk ol{margin:8px 0 6px;padding-left:20px}.pushblk li{margin:3px 0}.pushblk small{color:#6B5513;display:block}
+.mv-order-alert{display:flex;align-items:center;gap:8px;box-sizing:border-box;top:max(14px,env(safe-area-inset-top));width:max-content;max-width:min(420px,calc(100vw - 24px));padding:8px 10px 8px 14px}
+.mv-order-alert span{min-width:0;flex:1;overflow-wrap:anywhere}
+.mv-order-alert button{flex:none;min-height:44px;padding:0 10px;color:#fff;background:#344164;border:0;border-radius:9px;font:inherit;cursor:pointer}
+.mv-order-alert button:last-child{padding:0;width:44px;background:transparent;font-size:21px}
+.mv-order-alert button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 /* aba Mesas */
 .mesbar{display:flex;gap:8px;flex-wrap:wrap}
 .mesbar .btn{min-height:48px}

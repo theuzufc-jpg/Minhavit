@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   const u = new URL(req.url);
   const code = u.searchParams.get("code");
   const nx = u.searchParams.get("next") || "/painel";
-  const next = nx.startsWith("/") && !nx.startsWith("//") ? nx : "/painel";
+  const next = nx === "/equipe" ? "/equipe" : "/acesso";
   const erro = (m: string) => NextResponse.redirect(new URL("/entrar?erro=" + encodeURIComponent(m), u.origin));
   if (u.searchParams.get("error")) return erro(u.searchParams.get("error_description") || "Não foi possível entrar com o Google.");
   if (!code) return erro("Não foi possível entrar com o Google.");

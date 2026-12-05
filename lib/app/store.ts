@@ -61,6 +61,7 @@ export function withServerFields(cfg: any, row: any) {
   const sub = cfg.sub || {}, subOn = sub.status === "authorized";
   c.assin = { ...(cfg.assin || {}), status: P.st === "pago" ? "ok" : P.st, venc: P.venc || P.testeFim, testeFim: P.testeFim, metodo: subOn ? "cartao" : "pix", cartao: sub.cartao || "", subStatus: sub.status || "", periodo: subOn ? (sub.per || "mensal") : (cfg.assin?.periodo || "mensal"), hist: cfg.assin?.hist || [] };
   delete c.sub;
+  delete c.pushSubs; // não enviar inscrições obsoletas ao navegador
   c.me = mePainel(cfg.me); /* o token do Melhor Envio nunca sai do servidor */
   c.entrega = { ...(cfg.entrega || {}) };
   if (c.entrega.brasil) c.entrega.brasil = { ...c.entrega.brasil, me: meOn(cfg), conectado: meOn(cfg) };
@@ -82,7 +83,15 @@ export function publicConfig(cfg: any) {
   delete c.food3dUsage;
   delete c.food3dWait;
   if (Array.isArray(c.prods)) for (const p of c.prods) { delete p.modelJob; delete p.custoCentavos; }
-  if (c.marketing) { delete c.marketing.reviewRequest; delete c.marketing.google; }
+  if (c.marketing) {
+    delete c.marketing.reviewRequest;
+    delete c.marketing.google;
+    if (Array.isArray(c.marketing.promos)) {
+      const now = Date.now();
+      c.marketing.promos = c.marketing.promos.filter((p: any) => p?.on === true && Date.parse(p.endsAt || "") > now);
+      delete c.marketing.promo;
+    }
+  }
   if (c.rec?.cupons?.list) c.rec.cupons.list = c.rec.cupons.list.filter((x: any) => x.on && x.pub).map((x: any) => ({ ...x, usos: 0 }));
   if (c.rec?.fid) c.rec.fid.resg = {};
   if (c.plano !== "Essencial") { /* no teste grátis, recursos do Essencial não aparecem para o cliente */

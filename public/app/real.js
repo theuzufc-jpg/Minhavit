@@ -158,31 +158,43 @@
     };
     window.addEventListener('beforeunload', function () { if (saveT) { clearTimeout(saveT); sync(); } });
 
-    /* pedidos novos chegando (consulta a cada 8 s) */
-    var last = Date.now();
-    setInterval(function () {
-      if (!ST.stores.length || document.hidden) return;
+    /* Pedidos reais, sem permissões: retoma a consulta assim que o painel fica visível. */
+    var last = Number(R.ordersSince) || Date.now() - 60000, polling = false;
+    function pollOrders() {
+      if (!ST.stores.length || document.hidden || polling) return;
+      polling = true;
       api('/api/app/orders?since=' + last).then(function (r) {
-        last = r.now; var changed = false, som = recOf(store()).som;
+        if (document.hidden) return; // não consumir os avisos enquanto a tela está oculta
+        last = r.now; var changed = false, novos = [];
         r.orders.forEach(function (d) {
           var i = ST.orders.findIndex(function (x) { return x.id === d.id; }), loc = i >= 0 ? ST.orders[i] : null;
           if (loc && snap.orders[d.id] !== JSON.stringify(loc)) return; // alteração local ainda sendo salva
           if (loc && JSON.stringify(loc) === JSON.stringify(d)) return;
           if (!loc) {
-            ST.orders.push(d); UI.fresh[d.id] = 1;
-            if (som.on) beep(som.tipo);
-            toast('Novo pedido #' + d.num + ' · ' + brl(d.total));
-            if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && !(UI.push && UI.push.on) && 'serviceWorker' in navigator) {
-              navigator.serviceWorker.ready.then(function (reg) { return reg.showNotification('Novo pedido #' + d.num, { body: 'Toque para abrir os pedidos da sua loja.', icon: '/icon-192.png', tag: 'mv-pedido-' + d.id, data: { url: '/painel#painel' } }); }).catch(function () {});
+            ST.orders.push(d);
+            if (!d.cancelado) {
+              novos.push(d); UI.fresh[d.id] = 1;
+              setTimeout(function () { delete UI.fresh[d.id]; }, 6000);
             }
-            setTimeout(function () { delete UI.fresh[d.id]; }, 6000);
           }
           else ST.orders[i] = d;
           snap.orders[d.id] = JSON.stringify(d); changed = true;
         });
         if (changed && !typing() && !UI.edit) render();
-      }).catch(function () {});
-    }, 8000);
+        var som = recOf(store()).som;
+        if (novos.length && som.on && !document.hidden) beep(som.tipo);
+        showOrderAlert(store(), novos);
+      }).catch(function () {}).then(function () { polling = false; });
+    }
+    document.addEventListener('visibilitychange', pollOrders);
+    // Chrome/Safari permitem áudio após a primeira interação real com o painel.
+    function soundUnlock(e) {
+      if (e.isTrusted && ST.stores.length && recOf(store()).som.on) unlockBeep();
+    }
+    document.addEventListener('pointerup', soundUnlock, { passive: true });
+    document.addEventListener('keydown', soundUnlock);
+    setInterval(pollOrders, 8000);
+    pollOrders();
 
     /* cadastro guiado → cria a loja de verdade */
     var HAS = {}; (R.imgs || []).forEach(function (x) { HAS[x] = 1; });

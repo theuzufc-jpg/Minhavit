@@ -1,50 +1,74 @@
 import { NextResponse } from "next/server";
 import { staffAccess } from "@/lib/app/staff";
+import { canAdvance, tableNumber } from "@/lib/app/staffRules";
 import { errorResponse, HttpError } from "@/lib/auth";
 import { docOf, statusColumns } from "@/lib/app/orders";
+import type { StaffRole } from "@/lib/app/staffRules";
 
+const noStore={headers:{"Cache-Control":"no-store"}};
 async function chosen(req: Request) {
-  const access = await staffAccess(), url = new URL(req.url), id = Number(url.searchParams.get("loja"));
-  const membership = url.searchParams.has("loja") ? access.memberships.find(m => m.store_id === id) : access.memberships[0];
-  if (!membership) throw new HttpError(403, "Peça ao dono para cadastrar seu e-mail na equipe.");
-  return { ...access, membership };
+  const access=await staffAccess(),url=new URL(req.url),id=Number(url.searchParams.get("loja"));
+  const membership=url.searchParams.has("loja")?access.memberships.find(m=>m.store_id===id):access.memberships[0];
+  if(!membership) throw new HttpError(403,"Você não tem acesso a esta equipe. Confira o convite com o lojista.");
+  return {...access,membership,url};
+}
+// Send only the operational information shown on team screens. No phone, address, Pix token,
+// proof image, cost, history or contact details are needed by this entry point.
+function teamOrder(row: {id:number;updated_at?:string;doc?:unknown;table_label?:string;fulfillment?:string}, role:StaffRole) {
+  const d=docOf(row,false);
+  return {
+    dbId:d.dbId,num:d.num,cliente:{n:d.cliente?.n||"Cliente"},
+    entrega:{tipo:d.entrega?.tipo,mesa:row.fulfillment==="mesa"?tableNumber(row.table_label):null},
+    itens:Array.isArray(d.itens)?d.itens.map(({n,qtd,ops,obs}:{n:unknown;qtd:unknown;ops:unknown;obs:unknown})=>({n,qtd,ops,obs})):[],
+    criado:d.criado, etapa:d.etapa, cozinhaPronto:d.cozinhaPronto,cancelado:d.cancelado,
+    pag:role==="cozinha"?undefined:{status:d.pag?.status},total:role==="cozinha"?undefined:d.total,
+    agendado:d.agendado,observacao:d.observacao,revision:row.updated_at
+  };
 }
 export async function GET(req: Request) {
   try {
-    const { db, memberships, membership } = await chosen(req);
-    let q = db.from("orders").select("*").eq("store_id", membership.store_id).not("doc","is",null)
-      .gte("created_at",new Date(Date.now()-48*3600000).toISOString()).order("created_at",{ascending:false}).limit(150);
-    if (membership.role === "garcom") q = q.eq("fulfillment","mesa");
-    const {data,error}=await q; if(error) throw error;
-    const orders=(data||[]).map(row => {
-      const d=docOf(row,false);
-      delete d.custoItens; delete d.custoCompleto; delete d.nascimento;
-      if(membership.role==="cozinha") { d.cliente={n:d.cliente?.n||"Cliente"}; d.entrega={tipo:d.entrega?.tipo,mesa:d.entrega?.mesa}; }
-      return {...d, revision:row.updated_at};
-    });
-    return NextResponse.json({memberships:memberships.map(m => ({id:m.store_id,role:m.role,name:(m.stores as unknown as {name?:string})?.name||"Loja"})),active:membership.store_id,role:membership.role,orders});
-  } catch(e) { return errorResponse(e); }
+    const {db,memberships,membership,url}=await chosen(req);
+    const {role,tables}=membership;
+    const selected=tableNumber(url.searchParams.get("mesa"));
+    if(role==="garcom" && url.searchParams.has("mesa") && (selected===null||!tables.includes(selected)))
+      throw new HttpError(403,"Essa mesa não foi atribuída ao seu acesso.");
+    let orders:ReturnType<typeof teamOrder>[]=[];
+    if(role!=="garcom" || tables.length) {
+      let q=db.from("orders").select("id,store_id,doc,updated_at,code,fulfillment,table_label").eq("store_id",membership.store_id).not("doc","is",null)
+       .gte("created_at",new Date(Date.now()-48*3600000).toISOString()).order("created_at",{ascending:false}).limit(150);
+      if(role==="garcom") q=q.eq("fulfillment","mesa").in("table_label",(selected?[selected]:tables).map(String));
+      const {data,error}=await q;
+      if(error) throw error;
+      orders=(data||[]).map(row=>teamOrder(row,role));
+    }
+    return NextResponse.json({memberships:memberships.map(m=>({id:m.store_id,role:m.role,name:m.name})),active:membership.store_id,role,owner:membership.owner,tables,orders},noStore);
+  }catch(e){return errorResponse(e);}
 }
 export async function PATCH(req: Request) {
   try {
-    const {db,membership}=await chosen(req), b=await req.json(), id=Number(b.id), next=Number(b.etapa);
-    if(!["cozinha","garcom","gerente"].includes(membership.role)) throw new HttpError(403,"Sua função não permite alterar o preparo.");
+    const {db,membership}=await chosen(req),b=await req.json(),id=Number(b.id),next=Number(b.etapa);
     if(!Number.isSafeInteger(id)||![2,3,4].includes(next)) throw new HttpError(400,"Etapa inválida.");
-    if(membership.role==="cozinha"&&next===4) throw new HttpError(403,"A entrega à mesa é responsabilidade do garçom ou gerente.");
-    const {data:row}=await db.from("orders").select("*").eq("id",id).eq("store_id",membership.store_id).maybeSingle();
+    let q=db.from("orders").select("id,store_id,doc,updated_at,code,fulfillment,table_label").eq("id",id).eq("store_id",membership.store_id);
+    if(membership.role==="garcom"){
+      if(!membership.tables.length) throw new HttpError(403,"Nenhuma mesa atribuída à sua conta.");
+      q=q.eq("fulfillment","mesa").in("table_label",membership.tables.map(String));
+    }
+    const {data:row,error:lookupError}=await q.maybeSingle();
+    if(lookupError) throw lookupError;
     if(!row?.doc) throw new HttpError(404,"Pedido não encontrado.");
-    const doc=row.doc;
+    const doc=row.doc,isTable=row.fulfillment==="mesa" && tableNumber(row.table_label)!==null;
+    if(!canAdvance(membership.role,next,isTable)) throw new HttpError(403,"Sua função não permite essa alteração.");
     if(doc.cancelado||(doc.etapa||0)!==next-1||doc.etapa<1) throw new HttpError(409,"Pedido mudou. Atualize a tela.");
-    if(membership.role==="garcom"&&!doc.entrega?.mesa) throw new HttpError(403,"O garçom só pode avançar comandas das mesas.");
-    const ready=next===3&&doc.entrega?.tipo==="local"&&!doc.entrega?.mesa;
+    const ready=next===3&&row.fulfillment==="entrega";
     if(ready&&doc.cozinhaPronto) throw new HttpError(409,"O pedido já está pronto.");
     if(ready) doc.cozinhaPronto=true; else doc.etapa=next;
-    const label=next===2?"Em preparo":next===3?ready?"Pronto na cozinha · aguardando saída":doc.entrega?.mesa?"Pronto para levar à mesa":"Pronto para retirada":"Servido na mesa";
+    const label=next===2?"Em preparo":next===3?ready?"Pronto na cozinha · aguardando saída":isTable?"Pronto para levar à mesa":"Pronto para retirada":"Servido na mesa";
     doc.hist=[...(doc.hist||[]),{t:Date.now(),s:label}];
-    const {data:updated,error}=await db.from("orders").update({doc,...statusColumns(doc),updated_at:new Date().toISOString()})
-      .eq("id",id).eq("store_id",membership.store_id).eq("updated_at",row.updated_at).select("*").maybeSingle();
-    if(error) throw error; if(!updated) throw new HttpError(409,"Pedido mudou. Atualize a tela.");
-    const safe=docOf(updated,false); delete safe.custoItens; delete safe.custoCompleto; delete safe.nascimento;
-    return NextResponse.json({order:safe});
-  } catch(e) {return errorResponse(e);}
+    let update=db.from("orders").update({doc,...statusColumns(doc),updated_at:new Date().toISOString()})
+      .eq("id",id).eq("store_id",membership.store_id).eq("updated_at",row.updated_at);
+    if(membership.role==="garcom") update=update.eq("fulfillment","mesa").in("table_label",membership.tables.map(String));
+    const {data:updated,error}=await update.select("id,store_id,doc,updated_at,code,fulfillment,table_label").maybeSingle();
+    if(error) throw error;if(!updated) throw new HttpError(409,"Pedido mudou. Atualize a tela.");
+    return NextResponse.json({order:teamOrder(updated,membership.role)},noStore);
+  }catch(e){return errorResponse(e);}
 }

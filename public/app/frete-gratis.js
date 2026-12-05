@@ -1,63 +1,98 @@
-/* Faixas de frete grátis: a oferta é calculada a partir das regras reais de entrega local. */
+/* Faixas de frete grátis: copy dinâmica sobre regras reais, sem imagem com texto. */
 (function () {
   if (typeof HERO === 'undefined' || typeof TPL === 'undefined') return;
-
+  var themes = {
+    cardapio: ['Motoboy verde', 'Entrega artesanal', 'Entrega roxa', 'Scooter menta', 'Hambúrguer coral', 'Pizza dourada'],
+    vitrine: ['Rota azul', 'Entrega areia', 'Rota dourada', 'Van lavanda', 'Pacote rosé', 'Rota menta']
+  };
   function oferta(s) {
     var local = s && s.entrega && s.entrega.local;
-    if (!local || local.on !== true || !Array.isArray(local.bairros) || !local.bairros.length) return null;
-    var bairros = local.bairros.filter(function (b) { return b && String(b.n || '').trim(); });
-    if (!bairros.length) return null;
-    var limite = Number(local.gratisAcima);
-    var gratis = bairros.filter(function (b) { return Number(b.taxa) === 0; });
-    if (!(Number.isFinite(limite) && limite > 0) && !gratis.length) return null;
-    // Antes de saber o bairro, só mostramos as condições da oferta.
+    if (!local || local.on !== true) return null;
+    var modo = typeof xModo === 'function' ? xModo(s) : 'bairro';
+    var bairros = Array.isArray(local.bairros) ? local.bairros : [], nomes = bairros.filter(function (b) { return b && String(b.n || '').trim(); });
+    if (modo === 'bairro' && !nomes.length) return null;
+    var limite = Number(local.gratisAcima), podeMeta = Number.isFinite(limite) && limite > 0;
+    var gratis = modo === 'bairro' && nomes.some(function (b) { return b.taxa != null && Number(b.taxa) === 0; });
+    var fixa = modo === 'fixa' && Number(local.fixa != null ? local.fixa : (bairros[0] || {}).taxa) === 0;
+    if (!podeMeta && !gratis && !fixa) return null;
     var ck = typeof UI !== 'undefined' && UI.ck || {};
     if (typeof UI !== 'undefined' && (UI.mesa || (UI.fgStoreId === s.id && ck.modo && ck.modo !== 'local'))) return null;
-    var selected = typeof UI !== 'undefined' && UI.fgStoreId === s.id && ck.bairro !== '' && ck.bairro != null ? Number(ck.bairro) : -1;
-    var bairro = Number.isInteger(selected) && selected >= 0 ? local.bairros[selected] : null;
+    var selected = modo === 'bairro' && typeof UI !== 'undefined' && UI.fgStoreId === s.id && ck.bairro !== '' && ck.bairro != null ? Number(ck.bairro) : -1;
+    var bairro = Number.isInteger(selected) && selected >= 0 ? bairros[selected] : null;
     var min = Math.max(0, Number(local.minimo) || 0);
     var subtotal = typeof cartTotal === 'function' ? cartTotal(s) : 0;
-    var meta = Math.max(limite > 0 ? limite : 0, min);
+    var meta = Math.max(podeMeta ? limite : 0, min);
     var titulo, detalhe;
     if (bairro && String(bairro.n || '').trim()) {
       var taxa = Number(bairro.taxa);
-      if (taxa === 0 && subtotal >= min || limite > 0 && subtotal >= meta) {
+      if (taxa === 0 && subtotal >= min || podeMeta && subtotal >= meta) {
         titulo = 'Seu frete é grátis';
         detalhe = 'Entrega para ' + bairro.n + ' · ' + brl(subtotal) + ' no carrinho';
-      } else if (limite > 0) {
+      } else if (podeMeta && taxa !== 0) {
         titulo = 'Faltam ' + brl(Math.max(0, meta - subtotal));
         detalhe = 'Para frete grátis em ' + bairro.n;
       } else if (taxa === 0) {
         titulo = 'Entrega grátis em ' + bairro.n;
-        detalhe = 'Pedido mínimo: ' + brl(min);
+        detalhe = min ? 'Pedido mínimo: ' + brl(min) : 'Consulte o prazo de entrega';
       } else return null;
-    } else if (limite > 0) {
+    } else if (fixa) {
+      titulo = 'Entrega grátis';
+      detalhe = min ? 'Pedido mínimo de ' + brl(min) : 'Veja as condições da entrega local';
+    } else if (podeMeta) {
       titulo = 'Frete grátis a partir de ' + brl(meta);
-      detalhe = 'Escolha o bairro para conferir seu frete';
+      detalhe = modo === 'bairro' ? 'Escolha o bairro para conferir seu frete' : modo === 'distancia' ? 'Válido na área de entrega da loja' : 'Válido para entrega local';
     } else {
       titulo = 'Entrega grátis em regiões selecionadas';
       detalhe = 'Escolha o bairro para conferir seu frete' + (min ? ' · mínimo ' + brl(min) : '');
     }
-    return { titulo: titulo, detalhe: detalhe, selected: bairro ? selected : -1, bairros: local.bairros };
+    return { titulo: titulo, detalhe: detalhe, selected: bairro ? selected : -1, bairros: modo === 'bairro' ? bairros : [] };
   }
-
+  function templateType(s) { return s.tipo === 'comida' ? 'cardapio' : 'vitrine'; }
+  function styleOf(s) {
+    var chosen = Number(s.freteBanner);
+    if (Number.isInteger(chosen) && chosen >= 1 && chosen <= 6) return chosen;
+    var key = String(s.template || ''), seed = 0;
+    for (var i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) >>> 0;
+    return seed % 3 + 1;
+  }
+  function art(tipo, v) {
+    return '<img class="fg-art" src="/img/frete-gratis/' + tipo + '-' + v + (v <= 3 ? '-lado' : '') + '.svg" alt="" width="300" height="300">';
+  }
   function faixa(s) {
     var o = oferta(s);
     if (!o) return '';
-    var comida = s.tipo === 'comida';
-    var key = String(s.template || ''), seed = 0;
-    for (var i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) >>> 0;
-    var variant = seed % 3 + 1;
-    var tipo = comida ? 'cardapio' : 'vitrine';
-    return '<div class="fg-wrap wrap"><div class="fg-banner fg-' + tipo + '-' + variant + '" style="background-image:url(/img/frete-gratis/' + tipo + '-' + variant + '.webp)" role="note" aria-label="' + esc(o.titulo + '. ' + o.detalhe) + '"><span class="fg-copy"><strong>' + esc(o.titulo) + '</strong><span>' + esc(o.detalhe) + '</span><button class="fg-link" data-act="info">Ver condições de entrega →</button></span></div><label class="fg-region">Seu bairro <select data-in="ck.bairro" data-fg-bairro="1" aria-label="Seu bairro para calcular o frete"><option value="">Escolha o bairro</option>' + o.bairros.map(function (b, i) { return b && String(b.n || '').trim() ? '<option value="' + i + '"' + (o.selected === i ? ' selected' : '') + '>' + esc(b.n) + '</option>' : ''; }).join('') + '</select></label></div>';
+    var tipo = templateType(s), variant = styleOf(s);
+    return '<div class="fg-wrap wrap"><div class="fg-banner fg-' + tipo + '-' + variant + (variant <= 3 ? ' fg-classic' : '') + '" role="note" aria-label="' + esc(o.titulo + '. ' + o.detalhe) + '">' +
+      art(tipo, variant) + '<div class="fg-copy"><strong>' + esc(o.titulo) + '</strong><span>' + esc(o.detalhe) + '</span><button type="button" class="fg-link" data-act="info">Ver condições de entrega →</button></div></div>' +
+      (o.bairros.length ? '<label class="fg-region">Seu bairro <select data-in="ck.bairro" data-fg-bairro="1" aria-label="Seu bairro para calcular o frete"><option value="">Escolha o bairro</option>' + o.bairros.map(function (b, i) { return b && String(b.n || '').trim() ? '<option value="' + i + '"' + (o.selected === i ? ' selected' : '') + '>' + esc(b.n) + '</option>' : ''; }).join('') + '</select></label>' : '') + '</div>';
   }
 
   Object.keys(HERO).forEach(function (key) {
     var original = HERO[key];
     HERO[key] = function (s) { return original(s) + faixa(s); };
   });
+  if (typeof pEntregas === 'function') {
+    var old = pEntregas;
+    pEntregas = function (s) {
+      var tipo = templateType(s), selected = Number(s.freteBanner) || 0;
+      return old(s) + '<section class="card fg-styles"><header><h3>Banner de frete grátis</h3><p>Escolha uma arte. O valor e a disponibilidade mudam de acordo com a regra real de entrega e o carrinho.</p></header>' +
+        '<div class="fg-gallery"><button type="button" data-act="fgtheme" data-v="0" aria-pressed="' + (selected === 0) + '"><span class="fg-thumb fg-auto">' + ic('brush', 26) + '</span><b>Automático</b></button>' +
+        themes[tipo].map(function (label, i) {
+          var v = i + 1;
+          return '<button type="button" data-act="fgtheme" data-v="' + v + '" aria-pressed="' + (v === selected) + '"><span class="fg-thumb fg-' + tipo + '-' + v + (v <= 3 ? ' fg-classic' : '') + '">' + art(tipo, v) + '<small>Frete grátis</small></span><b>' + esc(label) + '</b></button>';
+        }).join('') + '</div></section>';
+    };
+    ACT.fgtheme = function (d) {
+      var n = Number(d.v);
+      if (!Number.isInteger(n) || n < 0 || n > 6) return;
+      if (n === 0) delete store().freteBanner;
+      else store().freteBanner = n;
+      save();
+      toast('Modelo do banner atualizado.');
+    };
+  }
   document.addEventListener('change', function (e) {
-    if (!e.target || e.target.getAttribute('data-in') !== 'ck.bairro') return;
+    if (!e.target || !e.target.getAttribute || e.target.getAttribute('data-in') !== 'ck.bairro') return;
     var s = typeof store === 'function' ? store() : null;
     if (!s) return;
     UI.fgStoreId = s.id;

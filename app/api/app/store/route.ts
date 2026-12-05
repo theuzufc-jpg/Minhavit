@@ -15,6 +15,7 @@ function clean(cfg: any) {
   const c = tipoNorm(stripDataUrls(cfg));
   delete c.id; delete c.assin; delete c.revision; delete c.food3dUsage; delete c.food3dWait;
   delete c.operacao;
+  delete c.pushSubs; // inscrições antigas; avisos agora são só internos
   if(c.unidades!==undefined){
     if(!Array.isArray(c.unidades)||c.unidades.length>10)throw new HttpError(400,"Cadastre até 10 pontos de retirada.");
     const ids=new Set<string>();
@@ -39,7 +40,27 @@ function clean(cfg: any) {
     }
   }
   // Apenas a rota autenticada que consulta o Google grava a nota e o link verificados.
-  if (c.marketing) { delete c.marketing.google; delete c.marketing.reviewRequest; }
+  if (c.marketing && typeof c.marketing === "object" && !Array.isArray(c.marketing)) {
+    delete c.marketing.google;
+    delete c.marketing.reviewRequest;
+    if (Array.isArray(c.marketing.promos)) {
+      const iso = (raw: unknown) => {
+        const ms = typeof raw === "string" && raw.length <= 32 ? Date.parse(raw) : NaN;
+        return Number.isFinite(ms) ? new Date(ms).toISOString() : "";
+      };
+      const hex = (raw: unknown, fallback: string) => typeof raw === "string" && /^#[0-9a-f]{6}$/i.test(raw) ? raw : fallback;
+      if (c.marketing.promos.length > 20) throw new HttpError(400, "Cadastre até 20 campanhas com temporizador.");
+      c.marketing.promos = c.marketing.promos.filter((promo: any) => promo && typeof promo === "object").map((promo: any, idx: number) => ({
+        id: typeof promo.id === "string" && /^[a-z0-9-]{1,24}$/i.test(promo.id) ? promo.id : `of-${idx + 1}`,
+        on: promo.on === true, product: String(promo.product ?? "").slice(0, 80),
+        title: String(promo.title ?? "").trim().slice(0, 80), subtitle: String(promo.subtitle ?? "").trim().slice(0, 160),
+        startsAt: iso(promo.startsAt), endsAt: iso(promo.endsAt),
+        bg: hex(promo.bg, "#19264A"), fg: hex(promo.fg, "#FFFFFF"), accent: hex(promo.accent, "#FFD166"),
+      }));
+      delete c.marketing.promo;
+    } else delete c.marketing.promos;
+  } else delete c.marketing;
+  if (!Number.isInteger(c.freteBanner) || c.freteBanner < 1 || c.freteBanner > 6) delete c.freteBanner;
   if (JSON.stringify(c).length > 900_000) throw new HttpError(400, "A loja ficou grande demais. Use menos fotos.");
   return c;
 }
@@ -92,7 +113,6 @@ export async function PUT(req: Request) {
     c.slug = patch.slug ?? row.slug;
     c.receb = { ...(c.receb || {}), mpOk: !!row.mp_access_token_enc };
     c.drv = row.config?.drv ?? undefined; // o link do entregador só o servidor cria
-    c.pushSubs = row.config?.pushSubs ?? undefined; // aparelhos com aviso ligado
     c.criadoEm = row.config?.criadoEm ?? c.criadoEm; // quem decide o início do teste é o servidor
     c.me = row.config?.me ?? undefined; // Melhor Envio: só pela rota própria
     c.sub = row.config?.sub ?? undefined; // assinatura no cartão: só o servidor
