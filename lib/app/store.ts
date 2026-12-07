@@ -1,3 +1,4 @@
+import { directReviewLink } from "@/lib/app/reviewLinks";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import "server-only";
 import { mpConfigured } from "@/lib/mp";
@@ -85,7 +86,16 @@ export function publicConfig(cfg: any) {
   if (Array.isArray(c.prods)) for (const p of c.prods) { delete p.modelJob; delete p.custoCentavos; }
   if (c.marketing) {
     delete c.marketing.reviewRequest;
+    const direct = directReviewLink(c.marketing.reviewUrl);
+    const g = c.marketing.google;
+    if (direct) c.marketing.reviewUrl = direct;
+    else delete c.marketing.reviewUrl;
     delete c.marketing.google;
+    if (direct && directReviewLink(g?.reviewUrl) === direct &&
+        typeof g?.rating === "number" && g.rating >= 1 && g.rating <= 5 &&
+        Number.isInteger(g.count) && g.count > 0) {
+      c.marketing.google = { reviewUrl: direct, rating: g.rating, count: g.count };
+    }
     if (Array.isArray(c.marketing.promos)) {
       const now = Date.now();
       c.marketing.promos = c.marketing.promos.filter((p: any) => p?.on === true && Date.parse(p.endsAt || "") > now);

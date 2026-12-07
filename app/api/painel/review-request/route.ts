@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireStore, errorResponse, HttpError } from "@/lib/auth";
+import { directReviewLink } from "@/lib/app/reviewLinks";
 import { mapsUrl } from "@/lib/app/googlePlace";
 import { mutateConfig } from "@/lib/app/mutateConfig";
 
@@ -11,17 +12,6 @@ export async function GET() {
     const marketing = store.config?.marketing;
     return NextResponse.json({ request: marketing?.reviewRequest ?? null, activeReviewUrl: marketing?.reviewUrl ?? null }, privateResponse);
   } catch (e) { return errorResponse(e); }
-}
-
-function directReview(value: unknown) {
-  const url = mapsUrl(value);
-  const u = new URL(url);
-  const placeId = u.searchParams.get("placeid") || "";
-  if (u.hostname === "search.google.com" && u.pathname === "/local/writereview" && /^ChIJ[A-Za-z0-9_-]{12,}$/.test(placeId)) {
-    return `https://search.google.com/local/writereview?placeid=${encodeURIComponent(placeId)}`;
-  }
-  if (u.hostname === "g.page" && /^\/(?:r\/)?[A-Za-z0-9_-]+\/review\/?$/.test(u.pathname)) return u.origin + u.pathname;
-  throw new HttpError(400, "Use um link direto de avaliação do Google.");
 }
 
 export async function POST(req: Request) {
@@ -36,7 +26,8 @@ export async function POST(req: Request) {
         if (request?.status !== "enviado" || !request.reviewUrl || request.requestedAt !== body.requestedAt) {
           throw new HttpError(409, "A solicitação mudou. Atualize o status e tente de novo.");
         }
-        const reviewUrl = directReview(request.reviewUrl);
+        const reviewUrl = directReviewLink(request.reviewUrl);
+        if(!reviewUrl) throw new HttpError(400, "Use um link direto de avaliação do Google.");
         const original = mapsUrl(request.mapsUrl);
         if (m.mapsUrl !== original) delete m.google;
         next.marketing = { ...m, mapsUrl: original, reviewUrl };
