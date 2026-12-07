@@ -3,7 +3,7 @@ export const metadata = { title: "Termos de Uso | Mypeddi" };
 export default function Page() {
   return (
     <LegalPage title="Termos de Uso" updated="01/12/2026">
-      <p>Ao criar uma conta ou usar a Mypeddi (minhavit.vercel.app), você concorda com estes termos. Se não concordar, não use o serviço.</p>
+      <p>Ao criar uma conta ou usar a Mypeddi (mypeddi.vercel.app), você concorda com estes termos. Se não concordar, não use o serviço.</p>
       <h2>1. O serviço</h2>
       <p>A Mypeddi permite criar uma loja ou cardápio online, receber pedidos pelo link e acompanhá-los num painel. A Mypeddi não vende os produtos das lojas: cada loja é responsável pelo que vende.</p>
       <h2>2. Conta</h2>

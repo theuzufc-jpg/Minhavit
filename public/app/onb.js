@@ -91,7 +91,7 @@
       checkSlug(w);
       var S = w.slugSt;
       body = '<label class="lbl obl">Nome da loja<input class="inp obi" data-in="wiz.nome" value="' + esc(w.nome) + '" placeholder="Ex.: Açaí da Praça" autocomplete="off"></label>' +
-        '<label class="lbl obl">Link da loja<div class="oblink"><span>' + esc(location.host || 'minhavit.vercel.app') + '/loja/</span><input class="inp" data-in="wiz.slug" value="' + esc(w.slug || '') + '" placeholder="sua-loja" autocomplete="off" autocapitalize="none"></div></label>' +
+        '<label class="lbl obl">Link da loja<div class="oblink"><span>' + esc(location.host || 'mypeddi.vercel.app') + '/loja/</span><input class="inp" data-in="wiz.slug" value="' + esc(w.slug || '') + '" placeholder="sua-loja" autocomplete="off" autocapitalize="none"></div></label>' +
         '<div id="obslug" class="obst' + (S && !S.busy ? (S.ok ? ' ok' : ' no') : '') + '">' + (!S ? '' : S.busy ? 'Conferindo…' : esc(S.msg)) + '</div>';
     }
     if (k === 'wa') body = '<label class="lbl obl">WhatsApp da loja<div class="obtel"><span>🇧🇷 +55</span><input class="inp obi" data-in="wiz.wa" value="' + esc(fmtTel(w.wa)) + '" placeholder="(75) 9 9999-0000" inputmode="tel" autocomplete="tel"></div></label>' + (w.wa && !waOk(w.wa) ? '<div class="obst no">Confira o número com DDD.</div>' : '');

@@ -3,7 +3,7 @@ export const metadata = { title: "Política de Privacidade | Mypeddi" };
 export default function Page() {
   return (
     <LegalPage title="Política de Privacidade" updated="05/12/2026">
-      <p>Esta política explica quais dados a Mypeddi (minhavit.vercel.app) coleta, para que usa e como você pode pedir para ver, corrigir ou apagar os seus dados, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
+      <p>Esta política explica quais dados a Mypeddi (mypeddi.vercel.app) coleta, para que usa e como você pode pedir para ver, corrigir ou apagar os seus dados, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
       <h2>1. Quem somos</h2>
       <p>A Mypeddi é uma plataforma que permite a lojistas criar uma loja ou cardápio online e receber pedidos pelo link. Contato para assuntos de privacidade: <a href={`mailto:${CONTATO}`}>{CONTATO}</a>.</p>
       <h2>2. Dados que coletamos</h2>
