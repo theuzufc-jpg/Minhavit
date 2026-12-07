@@ -124,7 +124,7 @@
     if (!w || steps[w.i] !== 'social') return h;
     var box = document.createElement('div'); box.innerHTML = h;
     var body = box.querySelector('.obbody'); if (!body) return h;
-    body.innerHTML = '<h1 class="obh">Onde seus clientes te encontram?</h1><p class="mut obp">Esses links aparecem na sua loja. Você pode deixar em branco e configurar depois.</p><label class="lbl obl">Instagram da loja<input class="inp obi" data-in="wiz.instagram" value="' + esc(instagramField(w.instagram, w.wa)) + '" placeholder="@sualoja ou link do perfil" name="mv_instagram_perfil" autocapitalize="none" spellcheck="false" autocomplete="new-password"></label><label class="lbl obl">Página no Google Maps<input class="inp obi" data-in="wiz.googleMaps" value="' + esc(w.googleMaps || '') + '" placeholder="Cole o link da sua loja no Maps" autocomplete="off"></label><p class="mut" style="font-size:13px">Depois de criar a loja, buscamos o link direto de avaliação, a nota e o total de avaliações no Google. Confira o estabelecimento encontrado nos Ajustes.</p>';
+    body.innerHTML = '<h1 class="obh">Onde seus clientes te encontram?</h1><p class="mut obp">Esses links aparecem na sua loja. Você pode deixar em branco e configurar depois.</p><label class="lbl obl">Instagram da loja<input class="inp obi" data-in="wiz.instagram" value="' + esc(instagramField(w.instagram, w.wa)) + '" placeholder="@sualoja ou link do perfil" name="mv_instagram_perfil" autocapitalize="none" spellcheck="false" autocomplete="new-password"></label><label class="lbl obl">Página no Google Maps<input class="inp obi" data-in="wiz.googleMaps" value="' + esc(w.googleMaps || '') + '" placeholder="Cole o link da sua loja no Maps" autocomplete="off"></label><p class="mut" style="font-size:13px">Depois de criar a loja, você pode solicitar e acompanhar o link direto de avaliação em Ajustes.</p>';
     return box.innerHTML;
   };
   document.addEventListener('focusin', function (e) { if (!e.target.matches || !e.target.matches('[data-in="wiz.instagram"]')) return; var w = UI.wiz; if (!w) return; var clean = instagramField(e.target.value, w.wa); if (clean !== e.target.value) { e.target.value = clean; w.instagram = clean; } });
@@ -138,7 +138,7 @@
   pConfig = function (s) {
     var m = mk(s), g = review(s);
     var videos = m.videos || (m.videos = []);
-    return oldConfig(s) + '<div class="mk-panel"><div class="mk-panel-title"><span>✦ PRESENÇA DIGITAL</span><h2>Mostre o melhor da sua loja</h2><p>Instagram, avaliações e vídeos aparecem no seu cardápio.</p></div><div class="mk-panel-grid"><section class="card mk-panel-card"><h3>◎ Instagram</h3><p>Coloque o @ da loja ou o link do perfil.</p>' + field('Perfil do Instagram', 'instagram', m.instagram, '@sualoja') + (insta(m.instagram) ? '<a href="' + esc(insta(m.instagram)) + '" target="_blank" rel="noopener noreferrer">Abrir perfil ↗</a>' : '') + '</section><section class="card mk-panel-card"><h3>★ Avaliações no Google</h3><p>Cole a página da sua loja no Maps e solicite o link direto. Vamos prepará-lo e enviar pelo WhatsApp cadastrado. Depois, cole o link abaixo para mostrar o botão no cardápio.</p>' + field('Link da página no Google Maps', 'mapsUrl', m.mapsUrl, 'https://maps.app.goo.gl/...') + field('Link direto de avaliações (opcional)', 'reviewUrl', m.reviewUrl, 'https://search.google.com/local/writereview?placeid=...') + '<button class="btn mk-lookup" data-act="mkrequest">Solicitar link de avaliação</button>' + (m.reviewRequest && m.reviewRequest.mapsUrl === m.mapsUrl ? '<p class="mk-state">' + (m.reviewRequest.status === 'pendente' ? 'Pedido recebido. O link chegará no WhatsApp cadastrado.' : 'Link enviado. Cole no campo acima e salve.') + '</p>' : '') + (g ? '<p class="mk-state">Botão de avaliação pronto para o cardápio.</p>' : '') + '</section></div><section class="card mk-panel-card"><h3>▶ Vídeos da loja</h3><p>Até 3 vídeos de apresentação, preparo, produtos ou bastidores. Use YouTube, Vimeo ou envie MP4/WEBM até 25 MB.</p><div class="mk-video-fields">' + [0, 1, 2].map(function (i) { var v = videos[i] || {}; return '<div class="mk-video-edit"><b>Vídeo ' + (i + 1) + '</b>' + field('Título', 'videos.' + i + '.title', v.title, 'Ex.: Conheça nossa loja') + field('Link do vídeo', 'videos.' + i + '.url', v.url, 'YouTube, Vimeo ou MP4') + '<label class="btn sm">Enviar vídeo<input type="file" accept="video/mp4,video/webm" data-mk-upload="' + i + '" hidden></label>' + (v.url ? '<button class="btn sm" data-act="mkremovevideo" data-v="' + i + '">Remover</button>' : '') + '</div>'; }).join('') + '</div></section><section class="card mk-panel-card"><h3>Promoções do cardápio</h3><p>Crie campanhas e configure os temporizadores que aparecem no cardápio.</p><button class="btn mk-lookup" data-act="tab" data-v="promocoes">Gerenciar promoções</button></section><button class="btn p mk-save" data-act="mksave">Salvar e atualizar a loja</button></div>';
+    return oldConfig(s) + '<div class="mk-panel"><div class="mk-panel-title"><span>✦ PRESENÇA DIGITAL</span><h2>Mostre o melhor da sua loja</h2><p>Instagram, avaliações e vídeos aparecem no seu cardápio.</p></div><div class="mk-panel-grid"><section class="card mk-panel-card"><h3>◎ Instagram</h3><p>Coloque o @ da loja ou o link do perfil.</p>' + field('Perfil do Instagram', 'instagram', m.instagram, '@sualoja') + (insta(m.instagram) ? '<a href="' + esc(insta(m.instagram)) + '" target="_blank" rel="noopener noreferrer">Abrir perfil ↗</a>' : '') + '</section><section class="card mk-panel-card"><h3>★ Avaliações no Google</h3><p>Peça seu link direto e acompanhe a solicitação aqui no Mypeddi. Se já tiver um link de avaliação, você também pode colar abaixo.</p>' + field('Link da página no Google Maps', 'mapsUrl', m.mapsUrl, 'https://maps.app.goo.gl/...') + field('Link direto de avaliações (opcional)', 'reviewUrl', m.reviewUrl, 'https://search.google.com/local/writereview?placeid=...') + '<button type="button" class="btn mk-lookup" data-act="mkrequest" aria-haspopup="dialog">' + (m.reviewRequest ? 'Acompanhar link de avaliação' : 'Solicitar link de avaliação') + '</button>' + (g ? '<p class="mk-state">Botão de avaliação pronto para o cardápio.</p>' : '') + '</section></div><section class="card mk-panel-card"><h3>▶ Vídeos da loja</h3><p>Até 3 vídeos de apresentação, preparo, produtos ou bastidores. Use YouTube, Vimeo ou envie MP4/WEBM até 25 MB.</p><div class="mk-video-fields">' + [0, 1, 2].map(function (i) { var v = videos[i] || {}; return '<div class="mk-video-edit"><b>Vídeo ' + (i + 1) + '</b>' + field('Título', 'videos.' + i + '.title', v.title, 'Ex.: Conheça nossa loja') + field('Link do vídeo', 'videos.' + i + '.url', v.url, 'YouTube, Vimeo ou MP4') + '<label class="btn sm">Enviar vídeo<input type="file" accept="video/mp4,video/webm" data-mk-upload="' + i + '" hidden></label>' + (v.url ? '<button class="btn sm" data-act="mkremovevideo" data-v="' + i + '">Remover</button>' : '') + '</div>'; }).join('') + '</div></section><section class="card mk-panel-card"><h3>Promoções do cardápio</h3><p>Crie campanhas e configure os temporizadores que aparecem no cardápio.</p><button class="btn mk-lookup" data-act="tab" data-v="promocoes">Gerenciar promoções</button></section><button class="btn p mk-save" data-act="mksave">Salvar e atualizar a loja</button></div>';
   };
   function draft(s) {
     return drafts[s.id] || (drafts[s.id] = campaigns(s).map(function (p) { return Object.assign({}, p, { id: p.id || 'of-' + uid() }); }));
@@ -213,17 +213,119 @@
       return fetch(window.MV_REAL.supabaseUrl + '/storage/v1/object/upload/sign/public/' + u.path + '?token=' + encodeURIComponent(u.token), { method: 'PUT', headers: { 'Content-Type': file.type, 'x-upsert': 'false' }, body: file }).then(function (r) { if (!r.ok) throw new Error('Não foi possível enviar o vídeo.'); return u.url; });
     }).then(function (url) { if (store().id !== sid) return; var v = mk(store()).videos; v[index] = v[index] || {}; v[index].url = url; save(); render(); toast('Vídeo enviado.'); }).catch(function (err) { toast(err.message || 'Falha ao enviar vídeo.'); });
   });
+  var reviewDialog, reviewState;
+  var reviewEndpoint = '/api/painel/review-request';
+  function reviewAction(label, action, cls, disabled) {
+    return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" data-mk-review-act="' + action + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>';
+  }
+  function reviewTarget(raw) {
+    var u = validUrl(raw, ['search.google.com', 'g.page']);
+    if (!u || u.port || u.username || u.password) return '';
+    var place = u.searchParams.get('placeid') || '';
+    if (u.hostname === 'search.google.com' && u.pathname === '/local/writereview' && /^ChIJ[A-Za-z0-9_-]{12,}$/.test(place)) {
+      return 'https://search.google.com/local/writereview?placeid=' + encodeURIComponent(place);
+    }
+    return u.hostname === 'g.page' && /^\/(?:r\/)?[A-Za-z0-9_-]+\/review\/?$/.test(u.pathname) ? u.origin + u.pathname : '';
+  }
+  function reviewDetails(d) {
+    var r = d.request, link = r && r.status === 'enviado' && reviewTarget(r.reviewUrl);
+    var active = link && reviewTarget(d.activeReviewUrl) === link;
+    var legacy = r && r.status === 'enviado' && !link;
+    var pending = r && r.status === 'pendente';
+    var form = d.form || !pending && !link;
+    var status = d.busy ? d.busy === 'refresh' ? 'Consultando status…' : d.busy === 'activate' ? 'Ativando no cardápio…' : 'Enviando solicitação…'
+      : d.error || (active ? 'O botão já está publicado no seu cardápio.' : link ? 'Link conferido. Abra para testar antes de ativar.' : pending ? 'Solicitação em análise. Volte aqui para acompanhar.' : legacy ? 'Uma solicitação anterior foi finalizada. Você pode solicitar um novo link para receber aqui.' : '');
+    var content = '<div class="mk-review-head"><div><span>MYPEDDI · PRESENÇA DIGITAL</span><h2 id="mk-review-title" tabindex="-1">Link de avaliação no Google</h2></div><button type="button" class="mk-review-close" data-mk-review-act="close" aria-label="Fechar">×</button></div>' +
+      '<p id="mk-review-desc">O link abre diretamente a avaliação da sua loja no Google. Você decide quando exibir o botão no cardápio.</p>' +
+      '<ol class="mk-review-steps"><li><b>Copie a página da loja.</b> No Google Maps, abra seu estabelecimento e toque em Compartilhar → Copiar link.</li><li><b>Solicite por aqui.</b> Cole o endereço e acompanhe a análise nesta tela.</li><li><b>Confira e ative.</b> Teste o link e publique o botão no cardápio quando estiver certo.</li></ol>' +
+      '<p class="mk-review-status' + (d.error ? ' error' : '') + '" role="status" aria-live="polite" aria-atomic="true"' + (status ? '' : ' hidden') + '>' + esc(status) + '</p>';
+    if (form) {
+      return content + '<form class="mk-review-form" novalidate><label class="lbl">Link da sua loja no Google Maps<input id="mk-review-maps" class="inp" type="url" inputmode="url" maxlength="2048" placeholder="https://maps.app.goo.gl/..." value="' + esc(d.url) + '"' + (d.busy ? ' disabled' : '') + (d.invalid ? ' aria-invalid="true"' : '') + '></label><div class="mk-review-actions">' +
+        (pending || link ? reviewAction('Voltar', 'back') : '') + '<button type="submit" class="btn p"' + (d.busy ? ' disabled' : '') + '>Enviar solicitação</button></div></form>';
+    }
+    if (link) {
+      content += '<a class="mk-review-link" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">Conferir link no Google ↗</a>';
+    }
+    return content + '<div class="mk-review-actions">' +
+      (pending ? reviewAction('Atualizar status', 'refresh', 'p', d.busy) : !active ? reviewAction('Ativar no cardápio', 'activate', 'p', d.busy) : '') +
+      reviewAction('Pedir outro link', 'new', '', d.busy) + '</div>';
+  }
+  function paintReview(focus) {
+    if (!reviewDialog || !reviewState) return;
+    reviewDialog.innerHTML = reviewDetails(reviewState);
+    if (focus) {
+      var target = reviewDialog.querySelector(focus === 'input' ? '#mk-review-maps' : '#mk-review-title');
+      if (target) target.focus({ preventScroll: true });
+    }
+  }
+  function closeReview() {
+    if (reviewDialog && reviewDialog.open) reviewDialog.close();
+  }
+  function reviewOp(kind) {
+    var d = reviewState;
+    if (!d || d.busy) return;
+    d.error = ''; d.invalid = false;
+    if (kind === 'request' && (!d.url.trim() || !google(d.url))) {
+      d.error = 'Cole um link válido da sua loja no Google Maps.';
+      d.invalid = true; paintReview('input'); return;
+    }
+    if (!window.mvApi) { d.error = 'Entre no painel da loja para continuar.'; paintReview('title'); return; }
+    d.busy = kind; paintReview('title');
+    var change = kind === 'request' ? { body: { mapsUrl: d.url.trim() } } :
+      kind === 'activate' ? { body: { action: 'activate', requestedAt: d.request && d.request.requestedAt } } : undefined;
+    var sync = change && window.mvSync ? window.mvSync() : Promise.resolve(true);
+    sync.then(function (ok) {
+      if (!ok) throw new Error('Não foi possível salvar as alterações da loja. Tente de novo.');
+      return window.mvApi(reviewEndpoint, change);
+    }).then(function (data) {
+      if (change && window.mvReload && ST.stores.length && store().id === d.storeId) window.mvReload().catch(function () {});
+      if (reviewState !== d) return;
+      d.request = data.request || null;
+      if ('activeReviewUrl' in data) d.activeReviewUrl = data.activeReviewUrl || '';
+      d.form = false;
+    }).catch(function (err) {
+      if (reviewState === d) d.error = err.message || 'Não foi possível continuar. Tente de novo.';
+    }).finally(function () {
+      if (reviewState !== d) return;
+      d.busy = ''; paintReview('title');
+    });
+  }
+  function createReviewDialog() {
+    var el = document.createElement('dialog');
+    el.className = 'mk-review-dialog';
+    el.setAttribute('aria-labelledby', 'mk-review-title');
+    el.setAttribute('aria-describedby', 'mk-review-desc');
+    el.addEventListener('close', function () {
+      reviewState = null;
+      var trigger = document.querySelector('[data-act="mkrequest"]');
+      if (trigger) trigger.focus({ preventScroll: true });
+    });
+    el.addEventListener('input', function (e) {
+      if (reviewState && e.target.id === 'mk-review-maps') reviewState.url = e.target.value;
+    });
+    el.addEventListener('submit', function (e) { e.preventDefault(); reviewOp('request'); });
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mk-review-act]'), act = b && b.getAttribute('data-mk-review-act');
+      if (!act || !reviewState) return;
+      if (act === 'close') closeReview();
+      else if (act === 'new' || act === 'back') {
+        reviewState.form = act === 'new'; reviewState.error = ''; reviewState.invalid = false;
+        paintReview(act === 'new' ? 'input' : 'title');
+      } else reviewOp(act);
+    });
+    document.body.appendChild(el);
+    return el;
+  }
   ACT.mkrequest = function () {
-    var url = String(mk(store()).mapsUrl || '').trim();
-    if (!url) { toast('Cole a página da sua loja no Google Maps.'); return 'nav'; }
-    if (!window.mvApi || !window.mvSync || !window.mvReload) { toast('Entre no painel para solicitar o link.'); return 'nav'; }
-    toast('Enviando solicitação…');
-    window.mvSync().then(function (ok) {
-      if (!ok) throw new Error('Não foi possível salvar o link do Maps.');
-      return window.mvApi('/api/painel/review-request', { body: { mapsUrl: url } });
-    }).then(function () { return window.mvReload(); }).then(function () {
-      toast('Solicitação recebida. Enviaremos o link no WhatsApp cadastrado.');
-    }).catch(function (err) { toast(err.message || 'Não foi possível solicitar o link.'); });
+    if (reviewDialog && reviewDialog.open) return 'nav';
+    var s = store(), m = mk(s);
+    reviewState = { storeId: s.id, request: m.reviewRequest || null, activeReviewUrl: m.reviewUrl || '', url: String(m.mapsUrl || m.reviewRequest && m.reviewRequest.mapsUrl || '') };
+    reviewDialog = reviewDialog || createReviewDialog();
+    paintReview();
+    reviewDialog.showModal();
+    reviewDialog.querySelector('#mk-review-title').focus({ preventScroll: true });
+    // A request may have been completed by Mypeddi since this panel was loaded.
+    if (reviewState.request && window.mvApi) reviewOp('refresh');
     return 'nav';
   };
   ACT.mkaddpromo = function () {
@@ -267,6 +369,7 @@
   render = function () {
     var h = oldRender();
     if (window.MV_MODE === 'loja' && ST.stores.length) rendered = promotionKey();
+    if (reviewState && (view() !== 'painel' || !ST.stores.length || store().id !== reviewState.storeId)) closeReview();
     return h;
   };
   function promotionKey() {
@@ -290,6 +393,10 @@
     if (!(focus && /INPUT|SELECT|TEXTAREA/.test(focus.tagName)) && rendered !== promotionKey()) render();
   }
   setInterval(tick, 1000);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { if (window.MV_MODE === 'loja' && ST.stores.length) render(); });
-  else if (window.MV_MODE === 'loja' && ST.stores.length) render();
+  function refreshMarketingView() {
+    if (ST.stores.length && (window.MV_MODE === 'loja' ||
+      window.MV_MODE === 'painel' && view() === 'painel' && UI.tab === 'config')) render();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refreshMarketingView);
+  else refreshMarketingView();
 })();

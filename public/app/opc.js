@@ -184,6 +184,6 @@ function opHoras(E) { return String(E.horas || '').split(/[,;\s]+/).map(function
   if (window.MV_MODE !== 'painel') return;
   try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {}); } catch (e) {}
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.mvInstall = e; try { render(); } catch (x) {} });
-  window.addEventListener('appinstalled', function () { window.mvInstall = null; toast('Painel instalado! Abra pelo ícone MINHAVIT.'); try { render(); } catch (x) {} });
+  window.addEventListener('appinstalled', function () { window.mvInstall = null; toast('Painel instalado! Abra pelo ícone Mypeddi.'); try { render(); } catch (x) {} });
   ACT.pwainst = function () { var p = window.mvInstall; if (!p) return; p.prompt(); p.userChoice.then(function () { window.mvInstall = null; render(); }); };
 })();

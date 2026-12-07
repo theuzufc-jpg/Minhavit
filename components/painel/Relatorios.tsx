@@ -56,7 +56,7 @@ export default function Relatorios() {
       <div className="card"><b>Por forma de pagamento</b>
         {Object.keys(r.byPay).length === 0 ? <p className="muted">Sem vendas no período.</p> : Object.entries(r.byPay).map(([k, v]) => <div key={k} className="kv"><span>{PAY[k]}</span><b>{formatBRL(v)}</b></div>)}
         {r.canceled > 0 && <div className="kv"><span>Pedidos cancelados</span><span>{r.canceled}</span></div>}
-        {r.fees > 0 && <div className="kv"><span>Taxa MINHAVIT (pedidos online)</span><span>{formatBRL(r.fees)}</span></div>}
+        {r.fees > 0 && <div className="kv"><span>Taxa Mypeddi (pedidos online)</span><span>{formatBRL(r.fees)}</span></div>}
       </div>
       <div className="card"><b>Mais vendidos</b>
         {r.top.length === 0 ? <p className="muted">—</p> : <table className="tb"><thead><tr><th>Produto</th><th>Qtd</th><th>Total</th></tr></thead><tbody>{r.top.map(([n, x]) => <tr key={n}><td>{n}</td><td>{x.q}</td><td>{formatBRL(x.v)}</td></tr>)}</tbody></table>}

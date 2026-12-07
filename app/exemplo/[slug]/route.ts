@@ -16,5 +16,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const s = JSON.parse(JSON.stringify(base));
   const th = THEMES[s.template]; if (th) s.pal = { ...th.pal };
   s.logo = { ...s.logo, icone: ICON[s.segmento] ?? s.logo?.icone };
-  return html(appShell({ title: `${s.nome} · loja de exemplo | MINHAVIT`, desc: s.bio, mode: "loja", data: { store: s, mesa: 0, balcao: false }, hash: "#loja", demo: true }));
+  return html(appShell({ title: `${s.nome} · loja de exemplo | Mypeddi`, desc: s.bio, mode: "loja", data: { store: s, mesa: 0, balcao: false }, hash: "#loja", demo: true }));
 }

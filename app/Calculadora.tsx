@@ -21,7 +21,7 @@ export default function Calculadora() {
       </label>
       <div className="lxCalcR">
         <div><small>Você deixa nos apps por mês</small><strong className="bad">{brl(perde)}</strong></div>
-        <div><small>No seu link MINHAVIT com Pix</small><strong className="ok">R$ 0 de comissão</strong></div>
+        <div><small>No seu link Mypeddi com Pix</small><strong className="ok">R$ 0 de comissão</strong></div>
       </div>
       <p>Em um ano são <b>{brl(perde * 12)}</b> que podem ficar com você. O plano Essencial custa R$ 39 por mês.</p>
     </div>

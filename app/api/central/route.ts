@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/admin";
 import { reqOk, dadosCentral, darDias, excluirConta } from "@/lib/central";
+import { directReviewLink } from "@/lib/app/reviewLinks";
 import { mutateConfig } from "@/lib/app/mutateConfig";
 
 export const dynamic = "force-dynamic";
@@ -17,12 +18,17 @@ export async function POST(req: Request) {
   try {
     const b = await req.json().catch(() => ({}));
     if (b.acao === "dias") { await darDias(adminDb(), Number(b.storeId), Number(b.dias)); return NextResponse.json({ ok: true }); }
-    if (b.acao === "avaliacao_enviada") {
-      const id = Number(b.storeId);
+    if (b.acao === "avaliacao_publicar") {
+      const id = Number(b.storeId), reviewUrl = directReviewLink(b.reviewUrl);
       if (!Number.isSafeInteger(id) || id <= 0) return err(new Error("Loja inválida."));
+      if (!reviewUrl) return err(new Error("Cole um link direto válido do Google."));
+      const sentAt = new Date().toISOString();
       await mutateConfig(adminDb(), id, (cfg) => {
-        if (cfg.marketing?.reviewRequest?.status !== "pendente") throw new Error("Não há solicitação pendente.");
-        cfg.marketing.reviewRequest = { ...cfg.marketing.reviewRequest, status: "enviado", sentAt: new Date().toISOString() };
+        const previous=cfg.marketing?.reviewRequest;
+        if (!previous || previous.requestedAt !== b.requestedAt || (previous.status !== "pendente" && !(previous.status==="enviado"&&!previous.reviewUrl))) {
+          throw new Error("A solicitação mudou. Atualize a página antes de publicar.");
+        }
+        cfg.marketing.reviewRequest = { ...previous, status: "enviado", reviewUrl, sentAt };
         return cfg;
       });
       return NextResponse.json({ ok: true });

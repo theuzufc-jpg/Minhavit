@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     const { data: pp, error } = await db.from("plan_payments").insert({ store_id: store.id, plan, amount_cents: amount, status: "pending" }).select("id").single();
     if (error) throw error;
     const p = await mpFetch("/v1/payments", process.env.MP_PLATFORM_ACCESS_TOKEN!, { idem: `plan-${pp.id}`, body: {
-      transaction_amount: amount / 100, payment_method_id: "pix", description: `MINHAVIT plano ${plan} (${per === "anual" ? "1 ano" : "30 dias"}) · ${store.name}`,
+      transaction_amount: amount / 100, payment_method_id: "pix", description: `Mypeddi plano ${plan} (${per === "anual" ? "1 ano" : "30 dias"}) · ${store.name}`,
       payer: { email: user.email ?? `loja${store.id}@minhavit.app` }, external_reference: `plan:${store.id}:${plan}:${pp.id}:${per}`,
       notification_url: `${appUrl()}/api/mp/webhook?k=plan`,
     } });

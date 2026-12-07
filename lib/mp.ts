@@ -2,7 +2,7 @@ import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypto";
 
 export const MP_API = "https://api.mercadopago.com";
-export const FEE_CENTS = 49;           // taxa MINHAVIT por pedido online
+export const FEE_CENTS = 49;           // taxa Mypeddi por pedido online
 export const FEE_MIN_ORDER = 2000;     // só em pedidos a partir de R$ 20
 export const PLAN_PRICES: Record<string, number> = { essencial: 3900, profissional: 3900 };
 export const PLAN_PRICES_YEAR: Record<string, number> = { essencial: 39000, profissional: 39000 };

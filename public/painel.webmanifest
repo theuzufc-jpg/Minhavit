@@ -1,6 +1,6 @@
 {
-  "name": "MINHAVIT · Painel da loja",
-  "short_name": "MINHAVIT",
+  "name": "Mypeddi · Painel da loja",
+  "short_name": "Mypeddi",
   "description": "Pedidos, produtos e avisos da sua loja.",
   "id": "/painel",
   "start_url": "/painel",

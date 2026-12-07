@@ -16,11 +16,11 @@ export default function AccessChoice({employee=false}:{employee?:boolean}){
     setCode(v.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,16).match(/.{1,4}/g)?.join("-")||"");
   }
   return <main className="page" style={{paddingTop:40,maxWidth:620}}>
-    <a href="/" className="brand">MINHAVIT</a>
+    <a href="/" className="brand">Mypeddi</a>
     <section className="card" style={{marginTop:20}}>
-      <p style={{fontSize:12,fontWeight:800,letterSpacing:".12em",color:"#2041df"}}>SEU ACESSO MINHAVIT</p>
+      <p style={{fontSize:12,fontWeight:800,letterSpacing:".12em",color:"#2041df"}}>SEU ACESSO Mypeddi</p>
       {view==="choice"?<>
-        <h1>Como você vai usar a MinhaVit?</h1>
+        <h1>Como você vai usar a Mypeddi?</h1>
         <p className="mut">Escolha entre criar o seu cardápio ou entrar na equipe de uma loja existente.</p>
         <div style={{display:"grid",gap:12,marginTop:20}}>
           <a className="btnP" href="/painel?criar=1">Sou lojista · criar minha loja</a>

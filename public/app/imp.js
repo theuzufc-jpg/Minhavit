@@ -78,7 +78,7 @@
     if (o.observacao) wrap('OBS. PEDIDO: ' + o.observacao);
     if (e.tipo !== 'brasil' && o.codigo) out.push(['', 'Codigo de entrega: ' + o.codigo]);
     out.push(['', dash]);
-    out.push(['C', 'minhavit.com.br/' + sa(s.slug)]);
+    out.push(['C', location.host + '/loja/' + sa(s.slug)]);
     return out;
   }
   function escpos(o, s) {

@@ -2,7 +2,7 @@ export const CONTATO = "theuzbnss@gmail.com";
 export default function LegalPage({ title, updated, children }: { title: string; updated?: string; children: React.ReactNode }) {
   return (
     <main className="page legal">
-      <a href="/" className="brand">MINHAVIT</a>
+      <a href="/" className="brand">Mypeddi</a>
       <article className="card">
         <h1>{title}</h1>
         {updated && <p className="muted">Atualizado em {updated}</p>}

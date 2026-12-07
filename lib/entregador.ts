@@ -31,7 +31,7 @@ export function ganho(cfg: any, frete: number) { const P = cfg?.drv?.pago || {};
 
 type T = { n: string; dc: string; hd: string; bg: string; sf: string; tx: string; mt: string; ln: string; dark?: boolean };
 export const DRV_THEMES: Record<string, T> = {
-  padrao: { n: "Padrão MINHAVIT", dc: "#1D4ED8", hd: "#0B1B4D", bg: "#F3F6FD", sf: "#FFFFFF", tx: "#0B1020", mt: "#5B6478", ln: "#E3E8F3" },
+  padrao: { n: "Padrão Mypeddi", dc: "#1D4ED8", hd: "#0B1B4D", bg: "#F3F6FD", sf: "#FFFFFF", tx: "#0B1020", mt: "#5B6478", ln: "#E3E8F3" },
   verde: { n: "Verde Turbo", dc: "#0E9F6E", hd: "#0B1020", bg: "#F4F6FB", sf: "#FFFFFF", tx: "#0B1020", mt: "#5B6478", ln: "#E3E7F0" },
   noite: { n: "Noite Neon", dc: "#22D3EE", hd: "#000000", bg: "#0B1020", sf: "#141A2E", tx: "#E8ECF7", mt: "#8A93A8", ln: "#263052", dark: true },
   brasa: { n: "Brasa", dc: "#E11D48", hd: "#1A0B0F", bg: "#FFF5F6", sf: "#FFFFFF", tx: "#1A0B0F", mt: "#6B5257", ln: "#F3DDE1" },

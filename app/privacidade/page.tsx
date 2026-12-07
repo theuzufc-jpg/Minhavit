@@ -1,11 +1,11 @@
 import LegalPage, { CONTATO } from "@/components/LegalPage";
-export const metadata = { title: "Política de Privacidade | MINHAVIT" };
+export const metadata = { title: "Política de Privacidade | Mypeddi" };
 export default function Page() {
   return (
     <LegalPage title="Política de Privacidade" updated="05/12/2026">
-      <p>Esta política explica quais dados o MINHAVIT (minhavit.vercel.app) coleta, para que usa e como você pode pedir para ver, corrigir ou apagar os seus dados, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
+      <p>Esta política explica quais dados a Mypeddi (minhavit.vercel.app) coleta, para que usa e como você pode pedir para ver, corrigir ou apagar os seus dados, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
       <h2>1. Quem somos</h2>
-      <p>O MINHAVIT é uma plataforma que permite a lojistas criar uma loja ou cardápio online e receber pedidos pelo link. Contato para assuntos de privacidade: <a href={`mailto:${CONTATO}`}>{CONTATO}</a>.</p>
+      <p>A Mypeddi é uma plataforma que permite a lojistas criar uma loja ou cardápio online e receber pedidos pelo link. Contato para assuntos de privacidade: <a href={`mailto:${CONTATO}`}>{CONTATO}</a>.</p>
       <h2>2. Dados que coletamos</h2>
       <ul>
         <li><b>Lojistas (donos de loja):</b> nome, e-mail, senha (guardada criptografada) ou dados básicos da conta Google (nome, e-mail e foto) quando você entra com o Google; dados da loja (nome, WhatsApp, cidade, chave Pix, produtos, fotos, horários e configurações).</li>
@@ -22,9 +22,9 @@ export default function Page() {
         <li>Dar suporte, prevenir fraudes e cumprir obrigações legais.</li>
       </ul>
       <h2>4. Com quem compartilhamos</h2>
-      <p>Apenas com os serviços necessários para o MINHAVIT funcionar: Supabase (banco de dados e login), Vercel (hospedagem e leitura automática de comprovantes por inteligência artificial), Google (login com Google, quando você escolhe), Mercado Pago (pagamentos, quando o lojista conecta a conta) e Melhor Envio (frete e etiquetas, quando o lojista usa). Os dados do pedido também ficam visíveis para a loja em que o cliente comprou.</p>
+      <p>Apenas com os serviços necessários para a Mypeddi funcionar: Supabase (banco de dados e login), Vercel (hospedagem e leitura automática de comprovantes por inteligência artificial), Google (login com Google, quando você escolhe), Mercado Pago (pagamentos, quando o lojista conecta a conta) e Melhor Envio (frete e etiquetas, quando o lojista usa). Os dados do pedido também ficam visíveis para a loja em que o cliente comprou.</p>
       <h2>5. Papéis de cada um</h2>
-      <p>Cada lojista é responsável pelos dados dos próprios clientes e pelo uso que faz deles (por exemplo, ao chamar no WhatsApp). O MINHAVIT guarda e processa esses dados em nome do lojista, para fazer a loja funcionar.</p>
+      <p>Cada lojista é responsável pelos dados dos próprios clientes e pelo uso que faz deles (por exemplo, ao chamar no WhatsApp). A Mypeddi guarda e processa esses dados em nome do lojista, para fazer a loja funcionar.</p>
       <h2>6. Por quanto tempo guardamos</h2>
       <p>Enquanto a conta estiver ativa. Se a conta for encerrada, apagamos ou anonimizamos os dados em até 90 dias, exceto o que a lei mandar guardar por mais tempo (como registros de pagamento).</p>
       <h2>7. Seus direitos</h2>

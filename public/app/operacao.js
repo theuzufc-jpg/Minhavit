@@ -54,7 +54,7 @@
   var costed=paid.filter(function(o){return o.custoCompleto===true&&typeof o.custoItens==="number";});
   var cost=costed.reduce(function(n,o){return n+o.custoItens;},0);
   var deliveries=orders.filter(function(o){return o.entrega?.tipo==="local"&&o.dbId&&o.etapa>=4&&settledIds.indexOf(o.dbId)<0;});
-  return '<div class="op-page"><header class="op-hero"><span>MINHAVIT · OPERAÇÃO</span><h2>Seu negócio em movimento.</h2><p>Pedidos, cozinha, equipe, pontos de retirada e margens em um só lugar.</p></header>'+
+  return '<div class="op-page"><header class="op-hero"><span>Mypeddi · OPERAÇÃO</span><h2>Seu negócio em movimento.</h2><p>Pedidos, cozinha, equipe, pontos de retirada e margens em um só lugar.</p></header>'+
   '<div class="op-grid"><section class="card"><h3>Como receber pedidos</h3><p>O cliente preenche os dados. Você escolhe como receber a solicitação.</p>'+
   [["app","No painel","Entra em Pedidos e pode imprimir."],["whats","No WhatsApp","Abre mensagem pronta; também fica no painel."],["ambos","Cliente escolhe","Oferece as opções disponíveis."]].map(function(x){return '<button class="op-choice'+((s.fechar||"app")===x[0]?" on":"")+'" data-act="opmode" data-v="'+x[0]+'"><b>'+x[1]+'</b><small>'+x[2]+'</small></button>';}).join("")+
   '</section><section class="card"><h3>Cozinha ao vivo</h3><p>Pedidos novos, em preparo e prontos, com aviso sonoro enquanto a tela estiver aberta.</p><a class="btn p" href="/equipe?loja='+encodeURIComponent(String(s.id).replace(/^s/,""))+'" target="_blank" rel="noopener">Abrir tela da equipe ↗</a><p>Gere um código abaixo para cada funcionário entrar com sua conta.</p></section></div>'+

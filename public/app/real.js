@@ -71,7 +71,7 @@
 
   ACT.share = function () { var u = storeUrl(); if (navigator.share) navigator.share({ title: store().nome, url: u }).catch(function () {}); else copyTxt(u, 'Link da loja copiado'); };
   ACT.copylink = function () { copyTxt(storeUrl(), 'Link da loja copiado'); };
-  ACT.wa = function () { var s = store(), l = waLink(s.whatsapp, 'Olá! Vim pela loja ' + s.nome + ' no MINHAVIT.'); if (l) window.open(l, '_blank'); else toast('A loja ainda não cadastrou o WhatsApp'); return 'nav'; };
+  ACT.wa = function () { var s = store(), l = waLink(s.whatsapp, 'Olá! Vim pela loja ' + s.nome + ' na Mypeddi.'); if (l) window.open(l, '_blank'); else toast('A loja ainda não cadastrou o WhatsApp'); return 'nav'; };
   VIEWS.entregador = function () { return '<div class="wiz"><div class="card" style="text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center"><h2>App do entregador</h2><p class="mut">Está chegando. Por enquanto, os pedidos de entrega aparecem no painel e você avisa o cliente pelo WhatsApp.</p><button class="btn p" data-act="tab" data-v="pedidos" onclick="location.hash=\'painel\'">Voltar ao painel</button></div></div>'; };
   VIEWS.inicio = function () {
     if (M === 'painel') { setTimeout(function () { location.hash = ST.stores.length ? 'painel' : 'cadastro'; }, 0); return ''; }
@@ -240,7 +240,7 @@
     /* Mercado Pago de verdade */
     ACT.mpcon = function () {
       if (!R.mpAvailable) { toast('O Mercado Pago entra no ar em breve. Por enquanto use o Pix na sua chave.'); return; }
-      if (!confirm('Pedidos pagos online (Pix ou cartão) a partir de R$ 20 têm a taxa de R$ 0,49 da MINHAVIT, além da taxa do Mercado Pago. Dinheiro e cartão na entrega continuam sem taxa. Você concorda?')) return;
+      if (!confirm('Pedidos pagos online (Pix ou cartão) a partir de R$ 20 têm a taxa de R$ 0,49 da Mypeddi, além da taxa do Mercado Pago. Dinheiro e cartão na entrega continuam sem taxa. Você concorda?')) return;
       api('/api/painel/store', { method: 'PATCH', body: { acceptFee: true } }).then(function () { location.href = '/api/mp/connect'; }).catch(function (e) { toast(e.message); });
       return 'nav';
     };

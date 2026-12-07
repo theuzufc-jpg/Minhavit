@@ -7,7 +7,7 @@ export default function NovaSenha() {
   const [msg, setMsg] = useState<string | null>(null);
   return (
     <main className="page" style={{ paddingTop: 40 }}>
-      <a href="/" className="brand">MINHAVIT</a>
+      <a href="/" className="brand">Mypeddi</a>
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <h1 style={{ margin: 0, fontSize: 24 }}>Criar nova senha</h1>
         <input className="inp" type="password" value={p} onChange={(e) => setP(e.target.value)} placeholder="nova senha (mínimo 6)" />

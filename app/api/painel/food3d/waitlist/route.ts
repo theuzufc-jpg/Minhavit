@@ -26,11 +26,11 @@ export async function POST(req: Request) {
   try {
     if (req.headers.get("origin") !== new URL(req.url).origin) throw new HttpError(403, "Solicitação não permitida.");
     const { store, db } = await requireStore();
-    if (store.config?.tipo !== "comida") throw new HttpError(400, "A lista MinhaVit 3D é para cardápios.");
+    if (store.config?.tipo !== "comida") throw new HttpError(400, "A lista Mypeddi 3D é para cardápios.");
     let requestedAt = store.config.food3dWait?.requestedAt;
     if (!requestedAt) {
       const cfg = await mutateConfig(db, store.id, (cfg) => {
-      if (cfg.tipo !== "comida") throw new HttpError(400, "A lista MinhaVit 3D é para cardápios.");
+      if (cfg.tipo !== "comida") throw new HttpError(400, "A lista Mypeddi 3D é para cardápios.");
       if (!cfg.food3dWait?.requestedAt) cfg.food3dWait = { requestedAt: new Date().toISOString() };
       return cfg;
       });

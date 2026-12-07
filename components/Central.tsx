@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { directReviewLink } from "@/lib/app/reviewLinks";
 import { formatBRL } from "@/lib/format";
 
 type Loja = {
   id: number; owner: string; slug: string; nome: string; dono: string; cidade: string; segmento: string; tipo: string; whatsapp: string; logo: string;
   produtos: number; recebe: string; plano: "pago" | "atrasado" | "teste" | "expirado"; venc: number | null; testeFim: number; cartao: boolean;
   criada: string; ultimoPedido: string | null; pedidosTotal: number; mes: { n: number; v: number; fee: number };
-  reviewRequest: { mapsUrl: string; status: "pendente" | "enviado"; requestedAt: string; sentAt?: string } | null;
+  reviewRequest: { mapsUrl: string; status: "pendente" | "enviado"; requestedAt: string; sentAt?: string; reviewUrl?: string } | null;
   food3dWait: { requestedAt: string } | null;
 };
 type Conta = { id: string; email: string; nome: string; foto: string; tel: string; via: string; criada: string; ultimoAcesso: string | null; lojas: number[] };
@@ -34,10 +35,10 @@ const PL: Record<string, [string, string]> = { pago: ["Essencial", "ok"], atrasa
 function msgPara(l: Loja | null, c: Conta | null) {
   const nome = (l?.dono || c?.nome || "").split(" ")[0];
   const oi = nome ? `Oi, ${nome}! ` : "Oi! ";
-  if (l?.plano === "expirado") return `${oi}Aqui é do MINHAVIT. Vi que o teste grátis da ${l.nome} acabou. Quer ajuda para ativar o Essencial e deixar a loja no ar de novo?`;
-  if (l?.plano === "atrasado") return `${oi}Aqui é do MINHAVIT. A mensalidade da ${l.nome} está em aberto. Posso te ajudar a pagar e deixar tudo certinho?`;
-  if (l) return `${oi}Aqui é do MINHAVIT. Tudo certo com a ${l.nome}? Precisa de ajuda com alguma coisa?`;
-  return `${oi}Aqui é do MINHAVIT. Vi que você criou sua conta. Quer ajuda para montar sua loja?`;
+  if (l?.plano === "expirado") return `${oi}Aqui é da Mypeddi. Vi que o teste grátis da ${l.nome} acabou. Quer ajuda para ativar o Essencial e deixar a loja no ar de novo?`;
+  if (l?.plano === "atrasado") return `${oi}Aqui é da Mypeddi. A mensalidade da ${l.nome} está em aberto. Posso te ajudar a pagar e deixar tudo certinho?`;
+  if (l) return `${oi}Aqui é da Mypeddi. Tudo certo com a ${l.nome}? Precisa de ajuda com alguma coisa?`;
+  return `${oi}Aqui é da Mypeddi. Vi que você criou sua conta. Quer ajuda para montar sua loja?`;
 }
 
 const CSS = `
@@ -95,7 +96,7 @@ export default function Central() {
   const contaDe = useMemo(() => { const m: Record<string, Conta> = {}; for (const c of d?.contas ?? []) m[c.id] = c; return m; }, [d]);
 
   const shell = (body: ReactNode) => <div className="ct"><style>{CSS}</style>
-    <div className="ct-top"><div className="in"><small>Central do dono</small><h1>MINHAVIT</h1></div></div>
+    <div className="ct-top"><div className="in"><small>Central do dono</small><h1>Mypeddi</h1></div></div>
     <div className="ct-b">{body}</div></div>;
   if (err) return shell(<div className="ct-c">{err}</div>);
   if (!d) return shell(<div className="ct-c">Carregando…</div>);
@@ -147,17 +148,28 @@ export default function Central() {
       {(["ganhos", "lojas", "contas", "avaliacoes", "food3d"] as const).map((k) => <button key={k} className={aba === k ? "on" : ""} onClick={() => { setAba(k); setF("todas"); setOpen(null); }}>{k === "ganhos" ? "Ganhos" : k === "lojas" ? `Lojas ${t.lojas}` : k === "contas" ? `Contas ${t.contas}` : k === "avaliacoes" ? `Avaliações ${d.lojas.filter((l) => l.reviewRequest?.status === "pendente").length}` : `3D ${interessados3d.length}`}</button>)}
     </div>
 
-    {aba === "avaliacoes" && <div className="ct-c"><h3>Pedidos de link de avaliação</h3><p className="ct-mut">Confira a página no Maps, crie o link direto e envie pelo WhatsApp. Depois o lojista cola o link nos Ajustes.</p>
+    {aba === "avaliacoes" && <div className="ct-c"><h3>Pedidos de link de avaliação</h3><p className="ct-mut">Confira o perfil da loja no Maps e disponibilize o link direto aqui. O lojista vê o resultado num pop-up e decide se quer ativar o botão no cardápio.</p>
       {d.lojas.filter((l) => l.reviewRequest).sort((a, b) => (b.reviewRequest?.requestedAt || "").localeCompare(a.reviewRequest?.requestedAt || "")).map((l) => {
-        const r = l.reviewRequest!, phone = intl(l.whatsapp), link = reviewLinks[l.id] || "";
-        const direct = /^https:\/\/search\.google\.com\/local\/writereview\?placeid=ChIJ[A-Za-z0-9_-]{12,}$/.test(link);
-        const message = `Oi, ${(l.dono || l.nome).split(" ")[0]}! Aqui é da MINHAVIT 😊 Seu link direto para receber avaliações no Google está pronto.\n\nCole este link em Painel → Ajustes → Avaliações no Google:\n${link}\n\nDepois de salvar, o botão “Avalie no Google” aparece no seu cardápio. Se precisar de ajuda, me chama!`;
-        return <div className="ct-c" key={l.id}><strong>{l.nome}</strong><span className="ct-mut">{r.status === "pendente" ? "● Pendente" : "✓ Enviado"} · {dt(r.requestedAt)} · {telFmt(l.whatsapp)}</span><a href={r.mapsUrl} target="_blank" rel="noopener noreferrer" className="ct-btn">Abrir página no Maps ↗</a><label className="ct-mut">Link direto criado<input className="ct-in" value={link} onChange={(e) => setReviewLinks((prev) => ({ ...prev, [l.id]: e.target.value.trim() }))} placeholder="https://search.google.com/local/writereview?placeid=..." /></label><div className="ct-row"><a className="ct-btn wa" href={phone && direct ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}` : undefined} target="_blank" rel="noopener noreferrer" onClick={(e) => { if (!phone || !direct) { e.preventDefault(); alert(!phone ? "Esta loja não cadastrou WhatsApp." : "Cole primeiro um link direto válido."); } }}>Abrir mensagem no WhatsApp</a><button className="ct-btn" disabled={busy === "r" + l.id || r.status === "enviado" || !direct} onClick={async () => { setBusy("r" + l.id); try { await call("POST", { acao: "avaliacao_enviada", storeId: l.id }); await load(); } catch (e) { alert((e as Error).message); } setBusy(""); }}>Marcar como enviado</button></div><small className="ct-mut">Marque apenas após enviar a mensagem.</small></div>;
+        const r = l.reviewRequest!, published=directReviewLink(r.reviewUrl), link = reviewLinks[l.id] ?? "";
+        const direct = directReviewLink(link);
+        return <div className="ct-c" key={l.id}>
+          <strong>{l.nome}</strong><span className="ct-mut">{published ? "✓ Disponível no painel" : r.status === "enviado" ? "● Enviado anteriormente · sem link salvo" : "● Pendente"} · {dt(r.requestedAt)}</span>
+          <a href={r.mapsUrl} target="_blank" rel="noopener noreferrer" className="ct-btn">Abrir página no Maps ↗</a>
+          {published ? <a href={published} target="_blank" rel="noopener noreferrer" className="ct-btn">Conferir link entregue ↗</a> : <>
+            <label className="ct-mut">Link direto de avaliação<input className="ct-in" type="url" value={link} onChange={(e) => setReviewLinks((prev) => ({ ...prev, [l.id]: e.target.value }))} placeholder="https://g.page/r/…/review" /></label>
+            <button className="ct-btn" disabled={busy === "r" + l.id || !direct} onClick={async () => {
+              setBusy("r" + l.id);
+              try { await call("POST", { acao: "avaliacao_publicar", storeId: l.id, reviewUrl: direct, requestedAt: r.requestedAt }); await load(); }
+              catch (e) { alert((e as Error).message); }
+              finally { setBusy(""); }
+            }}>{busy === "r" + l.id ? "Salvando…" : "Disponibilizar no painel"}</button>
+          </>}
+        </div>;
       })}{!d.lojas.some((l) => l.reviewRequest) && <p className="ct-mut">Nenhuma solicitação por enquanto.</p>}
     </div>}
 
     {aba === "food3d" && <div className="ct-c"><h3>Lista de interesse · Cardápio 3D</h3><p className="ct-mut">Ordem de inscrição. Converse com as lojas antes de escolher até 10 para o piloto. Esta lista não libera a geração nem reserva uma vaga.</p>
-      {interessados3d.map((l, i) => <div className="ct-c" key={l.id}><strong>#{i + 1} · {l.nome}</strong><span className="ct-mut">{l.dono || "Lojista"} · {l.cidade || "Cidade não informada"} · inscrição em {dt(l.food3dWait!.requestedAt)}</span><div className="ct-row"><a className="ct-btn" href={`/loja/${l.slug}`} target="_blank" rel="noreferrer">Abrir cardápio ↗</a>{l.whatsapp ? <a className="ct-btn wa" href={`https://wa.me/${intl(l.whatsapp)}?text=${encodeURIComponent(`Oi, ${(l.dono || l.nome).split(" ")[0]}! Aqui é da MinhaVit. Vi seu interesse no Cardápio 3D. Estamos preparando um piloto e queria entender quais pratos você gostaria de mostrar em 3D. Podemos conversar?`)}`} target="_blank" rel="noreferrer">Conversar no WhatsApp</a> : <span className="ct-mut">Sem WhatsApp cadastrado</span>}</div></div>)}
+      {interessados3d.map((l, i) => <div className="ct-c" key={l.id}><strong>#{i + 1} · {l.nome}</strong><span className="ct-mut">{l.dono || "Lojista"} · {l.cidade || "Cidade não informada"} · inscrição em {dt(l.food3dWait!.requestedAt)}</span><div className="ct-row"><a className="ct-btn" href={`/loja/${l.slug}`} target="_blank" rel="noreferrer">Abrir cardápio ↗</a>{l.whatsapp ? <a className="ct-btn wa" href={`https://wa.me/${intl(l.whatsapp)}?text=${encodeURIComponent(`Oi, ${(l.dono || l.nome).split(" ")[0]}! Aqui é da Mypeddi. Vi seu interesse no Cardápio 3D. Estamos preparando um piloto e queria entender quais pratos você gostaria de mostrar em 3D. Podemos conversar?`)}`} target="_blank" rel="noreferrer">Conversar no WhatsApp</a> : <span className="ct-mut">Sem WhatsApp cadastrado</span>}</div></div>)}
       {!interessados3d.length && <p className="ct-mut">Nenhuma loja inscrita ainda.</p>}
     </div>}
 
@@ -231,7 +243,7 @@ export default function Central() {
           <div className="ct-kv"><span>Este mês</span><span>{l.mes.n} pedidos · {formatBRL(l.mes.v)}</span></div>
           <div className="ct-row">
             {l.whatsapp && <a className="ct-btn" href={`tel:+${intl(l.whatsapp)}`}>Ligar</a>}
-            {c?.email && <a className="ct-btn" href={`mailto:${c.email}?subject=${encodeURIComponent("MINHAVIT – " + l.nome)}`}>E-mail</a>}
+            {c?.email && <a className="ct-btn" href={`mailto:${c.email}?subject=${encodeURIComponent("Mypeddi – " + l.nome)}`}>E-mail</a>}
             <button className="ct-btn" onClick={() => copiar(`${location.origin}/loja/${l.slug}`)}>Copiar link</button>
           </div>
           <div className="ct-row">
@@ -254,7 +266,7 @@ export default function Central() {
         <span className="ct-mut">{ls.length ? `Loja: ${ls.map((l) => l.nome).join(", ")}` : <b style={{ color: "#B54708" }}>Ainda não criou a loja</b>}</span>
         <div className="ct-row">
           {tel && <a className="ct-btn wa" href={`https://wa.me/${intl(tel)}?text=${encodeURIComponent(msgPara(ls[0] ?? null, c))}`} target="_blank" rel="noreferrer">WhatsApp</a>}
-          {c.email && <a className="ct-btn" href={`mailto:${c.email}?subject=${encodeURIComponent("Sua loja no MINHAVIT")}`}>E-mail</a>}
+          {c.email && <a className="ct-btn" href={`mailto:${c.email}?subject=${encodeURIComponent("Sua loja na Mypeddi")}`}>E-mail</a>}
           <button className="ct-btn red" disabled={busy === "x" + c.id} onClick={() => excluir(c)}>{busy === "x" + c.id ? "Excluindo…" : "Excluir conta"}</button>
         </div>
       </div>;

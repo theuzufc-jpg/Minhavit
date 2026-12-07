@@ -5,7 +5,7 @@ import {pickStore} from "@/lib/curStore";
 import {memberRows} from "@/lib/app/staff";
 import AccessChoice from "@/components/AccessChoice";
 
-export const metadata={title:"Escolha seu acesso | MINHAVIT",robots:{index:false,follow:false}};
+export const metadata={title:"Escolha seu acesso | Mypeddi",robots:{index:false,follow:false}};
 export const dynamic="force-dynamic";
 export default async function Acesso({searchParams}:{searchParams:Promise<{funcionario?:string;escolher?:string}>}) {
   const p=await searchParams;

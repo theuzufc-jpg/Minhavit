@@ -11,7 +11,7 @@ export async function criarAssinatura(store: any, email: string, anual: boolean)
   const per = anual ? "anual" : "mensal";
   const amount = (anual ? PLAN_PRICES_YEAR : PLAN_PRICES).essencial;
   const pre = await mpFetch("/preapproval", tok(), { body: {
-    reason: `MINHAVIT Essencial (${anual ? "anual" : "mensal"}) · ${store.name}`.slice(0, 120),
+    reason: `Mypeddi Essencial (${anual ? "anual" : "mensal"}) · ${store.name}`.slice(0, 120),
     external_reference: `sub:${store.id}:${per}`,
     payer_email: email,
     auto_recurring: { frequency: anual ? 12 : 1, frequency_type: "months", transaction_amount: amount / 100, currency_id: "BRL" },

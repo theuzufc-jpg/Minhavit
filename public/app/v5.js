@@ -1,7 +1,7 @@
 /* MINHAVIT v5 — app do entregador com a cara da loja:
    app do entregador no plano Essencial, com 11 modelos */
 var DTH = {
-  padrao: { n: 'Padrão MINHAVIT', d: 'Azul e branco, limpo e claro', dc: '#1D4ED8', dc2: '#1E3A8A', hd: '#0B1B4D', bg: '#F3F6FD', sf: '#FFFFFF', tx: '#0B1020', mt: '#5B6478', ln: '#E3E8F3', map: 'claro', free: 1 },
+  padrao: { n: 'Padrão Mypeddi', d: 'Azul e branco, limpo e claro', dc: '#1D4ED8', dc2: '#1E3A8A', hd: '#0B1B4D', bg: '#F3F6FD', sf: '#FFFFFF', tx: '#0B1020', mt: '#5B6478', ln: '#E3E8F3', map: 'claro', free: 1 },
   verde: { n: 'Verde Turbo', d: 'Verde de entrega, cara de app grande', dc: '#0E9F6E', dc2: '#0E7A55', hd: '#0B1020', bg: '#F4F6FB', sf: '#FFFFFF', tx: '#0B1020', mt: '#5B6478', ln: '#E3E7F0', map: 'claro' },
   noite: { n: 'Noite Neon', d: 'Tudo escuro com ciano. Ótimo para entregas à noite', dc: '#22D3EE', dc2: '#0E7490', hd: '#000000', bg: '#0B1020', sf: '#141A2E', tx: '#E8ECF7', mt: '#8A93A8', ln: '#263052', map: 'escuro' },
   brasa: { n: 'Brasa', d: 'Vermelho forte. Hamburgueria, churrasco', dc: '#E11D48', dc2: '#9F1239', hd: '#1A0B0F', bg: '#FFF5F6', sf: '#FFFFFF', tx: '#1A0B0F', mt: '#6B5257', ln: '#F3DDE1', map: 'claro' },

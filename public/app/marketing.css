@@ -123,3 +123,30 @@
   #app > .sf .mk-promo-card { grid-template-columns: minmax(0,2fr) minmax(220px,1fr); }
   #app > .sf .mk-promo-no-image { grid-template-columns: minmax(0,1fr); }
 }
+
+/* The native dialog traps focus and keeps the status available without alerts. */
+.mk-review-dialog { box-sizing: border-box; width: min(560px, calc(100% - 32px)); max-height: min(calc(100vh - 32px), 700px); max-height: min(calc(100dvh - 32px), 700px); padding: clamp(18px, 4vw, 28px); overflow: auto; border: 1px solid #d9e2f0; border-radius: 22px; background: #fff; color: #17243b; box-shadow: 0 25px 75px #08163148; overscroll-behavior: contain; }
+.mk-review-dialog::backdrop { background: #10192db8; }
+.mk-review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.mk-review-head > div { min-width: 0; }
+.mk-review-head span { color: #3148a6; font-size: 10px; font-weight: 800; letter-spacing: .13em; }
+.mk-review-head h2 { font-size: clamp(21px, 5vw, 28px); line-height: 1.1; margin: 7px 0 0; }
+.mk-review-close { width: 44px; height: 44px; border: 1px solid #e0e6f0; border-radius: 14px; color: #17243b; background: #f4f7fb; font-size: 25px; line-height: 1; flex: none; cursor: pointer; }
+.mk-review-dialog > p, .mk-review-steps { font-size: 14px; line-height: 1.45; color: #404d65; }
+.mk-review-dialog > p { margin: 12px 0; }
+.mk-review-steps { display: grid; gap: 8px; margin: 15px 0; padding: 13px 15px 13px 35px; background: #f5f7fd; border-radius: 15px; }
+.mk-review-steps li::marker { color: #3148a6; font-weight: 800; }
+.mk-review-dialog .mk-review-status { border-radius: 10px; padding: 9px 12px; background: #eef4ff; color: #254387; }
+.mk-review-dialog .mk-review-status.error { background: #fff0f1; color: #921a30; }
+.mk-review-form { margin: 16px 0 0; }
+.mk-review-form .inp { width: 100%; min-height: 44px; font-size: 16px; }
+.mk-review-form .inp[aria-invalid="true"] { border-color: #bd4054; }
+.mk-review-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.mk-review-actions .btn { min-height: 44px; justify-content: center; }
+.mk-review-link { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 2px; color: #254387; font-weight: 750; }
+.mk-review-dialog :is(button, input, a):focus-visible { outline: 2px solid #304cca; outline-offset: 2px; }
+@media (max-width:430px) {
+  .mk-review-dialog { width: calc(100% - 24px); padding: 16px; }
+  .mk-review-actions { justify-content: stretch; }
+  .mk-review-actions .btn { flex: 1 1 auto; }
+}

@@ -15,5 +15,5 @@ export async function GET(req: Request) {
     const member = (await memberRows(user).catch(() => [])).length > 0;
     return NextResponse.redirect(new URL(member ? "/equipe" : "/acesso?escolher=1", req.url));
   }
-  return html(appShell({ title: data.store ? `Painel · ${data.store.nome}` : "Criar minha loja · MINHAVIT", mode: "painel", data, hash: data.store ? "#painel" : "#cadastro", noindex: true }));
+  return html(appShell({ title: data.store ? `Painel · ${data.store.nome} | Mypeddi` : "Criar minha loja · Mypeddi", mode: "painel", data, hash: data.store ? "#painel" : "#cadastro", noindex: true }));
 }

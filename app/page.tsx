@@ -49,10 +49,10 @@ const PLANS = [
   { n: "Essencial", p: "R$ 39", s: "/mês", d: ["Produtos ilimitados", "Pedido na mesa com QR Code", "Mensagens prontas no WhatsApp", "Cupons, fidelidade e desconto no Pix", "Comanda impressa, relatórios e caixa", "Designs de cardápio"], top: true },
 ];
 const FAQ = [
-  ["Como funciona o teste grátis?", "Você usa a MINHAVIT por 18 dias sem pagar nada e sem cartão. Depois, assina o Essencial por R$ 39/mês no Pix para a loja continuar no ar. Se não assinar, a loja sai do ar, mas nada é apagado."],
+  ["Como funciona o teste grátis?", "Você usa a Mypeddi por 18 dias sem pagar nada e sem cartão. Depois, assina o Essencial por R$ 39/mês no Pix para a loja continuar no ar. Se não assinar, a loja sai do ar, mas nada é apagado."],
   ["Preciso de CNPJ?", "Não. Dá para vender com CPF e receber no Pix da sua chave."],
   ["Vocês cobram por pedido?", "No Pix na sua chave, dinheiro e cartão na entrega: não. Com o Mercado Pago automático, só a taxa dele e R$ 0,49 por pedido online acima de R$ 20."],
-  ["A MINHAVIT serve para quais negócios?", "A MinhaVit atende restaurantes, lanchonetes, pizzarias, açaíterias, cafeterias e outros negócios de comida e bebida."],
+  ["A Mypeddi serve para quais negócios?", "A Mypeddi atende restaurantes, lanchonetes, pizzarias, açaíterias, cafeterias e outros negócios de comida e bebida."],
   ["Posso mudar o design e as cores depois?", "Sim. Você pode trocar o design, as cores, a logo e a capa quando quiser."],
   ["O cliente precisa baixar aplicativo?", "Não. Ele abre o link no celular, escolhe e paga. Funciona em qualquer celular."],
 ];
@@ -70,7 +70,7 @@ export default async function Home() {
     <main className="lx">
       <header className="lxTop">
         <div className="lxIn">
-          <Link href="/" className="lxBrand"><Logo s={30} c="#3b63ff" />MINHAVIT</Link>
+          <Link href="/" className="lxBrand"><Logo s={30} c="#3b63ff" />Mypeddi</Link>
           <nav>
             <a href="#novidades">Novidades</a><a href="#exemplos">Exemplos</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a>
             <Link href="/entrar" className="lxGhost">Entrar</Link>
@@ -81,7 +81,7 @@ export default async function Home() {
       <section className="lxHero">
         <div className="lxIn lxHeroG">
           <div className="lxHeroT">
-            <span className="lxPill"><span className="lxLive" /> MinhaVit Cardápio</span>
+            <span className="lxPill"><span className="lxLive" /> Mypeddi Cardápio</span>
             <h1>Seu cardápio na internet. <em>Seu cliente escolhe e pede pelo link.</em></h1>
             <p>Venda comida e bebida em um cardápio com a sua marca. O cliente escolhe os pratos, monta o pedido e finaliza pelo link.</p>
             <div className="lxCtas">
@@ -128,13 +128,13 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="lxThreeD lxIn" aria-label="MinhaVit 3D em desenvolvimento">
+      <section className="lxThreeD lxIn" aria-label="Mypeddi 3D em desenvolvimento">
         <div className="lxThreeDContent">
-          <span className="lxThreeDKick"><span /> O PRÓXIMO CAPÍTULO · MINHAVIT 3D</span>
+          <span className="lxThreeDKick"><span /> O PRÓXIMO CAPÍTULO · Mypeddi 3D</span>
           <h2>Seus pratos vão sair do cardápio.</h2>
-          <p>Estamos preparando a criação de modelos 3D dentro da MinhaVit para o cliente explorar a comida na tela e, em aparelhos compatíveis, visualizar no ambiente.</p>
+          <p>Estamos preparando a criação de modelos 3D dentro da Mypeddi para o cliente explorar a comida na tela e, em aparelhos compatíveis, visualizar no ambiente.</p>
           <div className="lxThreeDStatus">Em desenvolvimento <span>·</span> Lista de interesse no painel Delivery</div>
-          <Link href="/entrar?criar=1" className="lxThreeDLink">Conhecer o MinhaVit Delivery <I n="arrow" s={18} /></Link>
+          <Link href="/entrar?criar=1" className="lxThreeDLink">Conhecer a Mypeddi Delivery <I n="arrow" s={18} /></Link>
           <small>A geração de 3D ainda não está disponível. Inscrição sem cobrança e sem promessa de data ou vaga.</small>
         </div>
         <div className="lxThreeDVisual">
@@ -233,7 +233,7 @@ export default async function Home() {
           <Link className="lxBtn wh" href="/entrar?criar=1">Testar 18 dias grátis <I n="arrow" s={18} /></Link>
         </div>
       </section>
-      <footer className="lxFoot"><span className="lxBrand sm"><Logo s={22} />MINHAVIT</span><span className="lxLegal"><a href="/termos">Termos</a><a href="/privacidade">Privacidade</a><a href="/suporte">Suporte</a></span><span>Feito na Bahia · © {new Date().getFullYear()}</span></footer>
+      <footer className="lxFoot"><span className="lxBrand sm"><Logo s={22} />Mypeddi</span><span className="lxLegal"><a href="/termos">Termos</a><a href="/privacidade">Privacidade</a><a href="/suporte">Suporte</a></span><span>Feito na Bahia · © {new Date().getFullYear()}</span></footer>
     </main>
   );
 }
