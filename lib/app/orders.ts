@@ -3,18 +3,18 @@ import "server-only";
 
 export const ETAPAS = (o: any, food: boolean) => {
   const t = o.entrega?.tipo;
-  const pay = o.pag?.status === "pago" ? "Pagamento confirmado" : o.pag?.metodo === "pixzap" ? "Pix pendente" : "Pagamento na entrega";
+  const pay = o.pag?.status === "pago" ? "Pagamento confirmado" : o.pag?.metodo === "comanda" ? "Na comanda · pague no fim" : o.pag?.metodo === "pixzap" ? "Pix pendente" : "Pagamento na entrega";
   if (o.entrega?.mesa) return ["Pedido recebido", pay, "Em preparo", "Pronto · levando à mesa", "Servido na mesa"];
   return ["Pedido recebido", pay, food ? "Em preparo" : "Separando", t === "retirada" ? "Pronto para retirar" : t === "local" ? "Saiu para entrega" : "Enviado", t === "retirada" ? "Retirado" : "Entregue"];
 };
 
-export const PAY_ENUM: Record<string, string> = { pix: "mp_pix", cartao: "mp_cartao", pixmanual: "pix_chave", pixzap: "pix_chave", dinheiro: "dinheiro", cartaoentrega: "cartao_entrega" };
+export const PAY_ENUM: Record<string, string> = { comanda: "dinheiro", pix: "mp_pix", cartao: "mp_cartao", pixmanual: "pix_chave", pixzap: "pix_chave", dinheiro: "dinheiro", cartaoentrega: "cartao_entrega" };
 
 /** Colunas espelhadas a partir do documento do pedido. */
 export function statusColumns(doc: any) {
   const status = doc.cancelado ? "cancelado" : doc.etapa >= 4 ? "concluido" : doc.etapa === 3 ? "saiu" : doc.etapa === 2 ? "preparando" : "novo";
   const ps = doc.pag?.status;
-  const pay_status = ps === "pago" ? "pago" : ps === "na entrega" ? (doc.etapa >= 4 ? "pago" : "na_entrega") : ps === "expirado" || ps === "cancelado" ? "expirado" : doc.comp?.ok ? "comprovante_enviado" : "aguardando";
+  const pay_status = ps === "pago" ? "pago" : ps === "na entrega" ? (doc.etapa >= 4 && doc.entrega?.tipo !== "local" ? "pago" : "na_entrega") : ps === "expirado" || ps === "cancelado" ? "expirado" : doc.comp?.ok ? "comprovante_enviado" : "aguardando";
   return { status, pay_status };
 }
 

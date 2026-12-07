@@ -3,13 +3,14 @@ import { lojaAtiva } from "@/lib/app/plano";
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { adminDb } from "@/lib/admin";
-import { requireStore, errorResponse } from "@/lib/auth";
+import { requireStore, errorResponse, HttpError } from "@/lib/auth";
 import { docOf, publicDocOf, expireOverdue, PAY_ENUM, restockCfg, statusColumns } from "@/lib/app/orders";
 import { priceOrder } from "@/lib/app/pricing";
 import { withServerFields } from "@/lib/app/store";
 import { pixBrCode } from "@/lib/pixBrCode";
 import { kmRota } from "@/lib/rota";
 import { mpConfigured, mpFetch, sellerToken, feeFor, appUrl } from "@/lib/mp";
+import { authorizeTable, validTable } from "@/lib/app/tableSessions";
 import { mutateConfig } from "@/lib/app/mutateConfig";
 
 // Painel: pedidos atualizados (consulta a cada poucos segundos)
@@ -54,10 +55,13 @@ export async function POST(req: Request) {
     cfg.me = row.config.me; // cotação real do Melhor Envio
     const mpOk = cfg.receb.modo === "mp" && cfg.receb.mpOk && mpConfigured();
     const ck = { ...(b.ck ?? {}) }; delete ck.kmRua; // a distância pelas ruas só o servidor calcula
+    const table = ck.mesa ? validTable(cfg, ck.mesa) : null;
+    if (ck.mesa && (table === null || ck.modo !== "mesa")) return fail("Abra o cardápio pelo QR da mesa.", 400);
+    const session = table === null ? null : await authorizeTable(db,row.id,table,b.tableToken,true);
     if (ck.modo === "local" && cfg.entrega?.local?.taxaModo === "distancia" && cfg.geo && isFinite(Number(ck.lat)) && isFinite(Number(ck.lng)))
       ck.kmRua = await kmRota(cfg.geo, { lat: Number(ck.lat), lng: Number(ck.lng) });
     let P: any;
-    try { P = priceOrder(cfg, b.cart, ck, { mpOk }); } catch (e) { return fail((e as Error).message); }
+    try { P = priceOrder(cfg, b.cart, ck, { mpOk, table: table ?? undefined }); } catch (e) { return fail((e as Error).message); }
     if (P.error) return fail(P.error);
 
     // encomendas: limite por dia e um pedido por horário
@@ -68,7 +72,7 @@ export async function POST(req: Request) {
       if (cfg.enc.umPorHora && P.enc.hora && doDia.some((o: any) => o.doc?.enc?.hora === P.enc.hora)) return fail("Esse horário já foi reservado. Escolha outro.");
     }
     const online = ["pix", "cartao", "pixmanual"].includes(P.pag);
-    const zap = cfg.fechar === "whats" || cfg.fechar === "ambos" || P.pag === "pixzap";
+    const zap = !session && P.entrega.tipo !== "local" && (cfg.fechar === "whats" || cfg.fechar === "ambos" || P.pag === "pixzap");
     // número do pedido do dia (#0001), contado no horário da Bahia
     const ini = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Bahia" })); ini.setHours(0, 0, 0, 0);
     const iniUtc = new Date(ini.getTime() + 3 * 3600e3).toISOString();
@@ -89,9 +93,9 @@ export async function POST(req: Request) {
         return Number(product?.custoCentavos)>0;
       }),
       ...(P.desc ? { desconto: P.desc } : {}), ...(P.cupom ? { cupom: P.cupom } : {}), entrega: P.entrega,
-      pag: { metodo: P.pag, status: online || P.pag === "pixzap" ? "aguardando" : "na entrega", troco: P.troco },
+      pag: { metodo: P.pag, status: session ? "na comanda" : online || P.pag === "pixzap" ? "aguardando" : "na entrega", troco: P.troco },
       etapa: online ? 0 : 1, codigo: String(1000 + Math.floor(Math.random() * 9000)), criado: now, agendado: P.agendado,
-      hist: [{ t: now, s: "Pedido recebido" }, ...(online ? [] : [{ t: now, s: P.pag === "pixzap" ? "Pix pendente" : "Pagamento na entrega" }])],
+      hist: [{ t: now, s: "Pedido recebido" }, ...(online ? [] : [{ t: now, s: session ? "Adicionado à comanda da mesa" : P.pag === "pixzap" ? "Pix pendente" : "Pagamento na entrega" }])],
       ...(mins ? { pixExp: now + mins * 60000 } : {}),
       dn, ...(cfg.numDia ? { numDia: true } : {}), ...(zap ? { zap: true } : {}), ...(P.enc ? { enc: P.enc } : {}),
       ...(b.ck?.presente ? { presente: String(b.ck.presente).slice(0, 80) } : {}),
@@ -116,7 +120,7 @@ export async function POST(req: Request) {
         subtotal_cents: P.sub, delivery_fee_cents: P.fr, discount_cents: P.desc, total_cents: P.total, coupon_code: P.cupom,
         change_for_cents: P.troco || null, pay_method: PAY_ENUM[P.pag], ...statusColumns(doc),
         pix_expires_at: mins ? new Date(now + mins * 60000).toISOString() : null, platform_fee_cents: fee,
-        source: P.entrega.mesa ? "mesa" : String(b.source ?? "loja").slice(0, 20), doc, cart: P.stock,
+        source: session ? "mesa" : b.source === "balcao" ? "balcao" : "loja", table_session_id: session?.id ?? null, doc, cart: P.stock,
       }).select("*").single();
       if (data) order = data; else if (error && error.code !== "23505") throw error;
     }
@@ -168,6 +172,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ order: publicDocOf(completed ?? { ...order, ...patch }) });
   } catch (e) {
     if (reserved) { try { await restockCfg(reserved.db, reserved.storeId, reserved.cart); } catch (releaseError) { console.error("Falha ao devolver estoque", releaseError); } }
-    console.error(e); return fail(e instanceof Error ? e.message : "Erro ao criar pedido", 500);
+    if(e instanceof HttpError) return errorResponse(e);
+    if((e as {code?:string})?.code==="P0001"&&String((e as {message?:string}).message).includes("comanda"))return fail("A comanda não está recebendo pedidos.",409);
+    console.error(e); return fail("Erro ao criar pedido. Tente novamente.", 500);
   }
 }

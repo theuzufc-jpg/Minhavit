@@ -142,7 +142,7 @@ function avStats(s) { var l = recOf(s).aval.list.filter(function (a) { return a.
 var _closedNote = closedNote;
 closedNote = function (s) {
   var R = recOf(s), h = '';
-  if (UI.mesa && R.mesa.on && s.tipo === 'comida') h += '<div class="wrap"><div class="mesab">' + ic('qr', 22) + '<span><b>Você está na Mesa ' + UI.mesa + '</b>Peça por aqui. Vai direto para a cozinha, sem esperar o garçom.</span><button data-act="mesaexit" aria-label="Sair do modo mesa">×</button></div></div>';
+  if ((!window.MV_REAL || window.MV_IS_DEMO) && UI.mesa && R.mesa.on && s.tipo === 'comida') h += '<div class="wrap"><div class="mesab">' + ic('qr', 22) + '<span><b>Você está na Mesa ' + UI.mesa + '</b>Peça por aqui. Vai direto para a cozinha, sem esperar o garçom.</span><button data-act="mesaexit" aria-label="Sair do modo mesa">×</button></div></div>';
   var pub = R.cupons.on ? R.cupons.list.filter(function (c) { return c.on && c.pub; }) : [];
   if (pub.length) h += '<div class="wrap"><div class="cupstrip">' + pub.map(function (c) { return '<button class="cupt" data-act="cupcopy" data-v="' + esc(c.cod) + '"><span class="cuph">' + ic('ticket', 18) + '</span><span><b>' + esc(cupDesc(c)) + '</b><small>' + (c.min ? 'Acima de ' + brl(c.min) + ' · ' : '') + 'use ' + esc(c.cod) + '</small></span></button>'; }).join('') + '</div></div>';
   return h + _closedNote(s);

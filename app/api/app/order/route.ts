@@ -2,12 +2,13 @@
 import { NextResponse } from "next/server";
 import { requireStore, errorResponse, HttpError } from "@/lib/auth";
 import { closeOrder, docOf, statusColumns } from "@/lib/app/orders";
+import { deliveryOrderMode, deliveryStageError } from "@/lib/app/deliveryPayment";
 
 // O lojista muda etapa, cancela, confirma Pix, adiciona rastreio etc.
 export async function PATCH(req: Request) {
   try {
     const { store, db } = await requireStore();
-    const { id, doc } = await req.json();
+    const { id, doc, bankVerified, receivedAtHandover } = await req.json();
     const dbId = Number(String(id).replace(/^o/, ""));
     const { data: row } = await db.from("orders").select("*").eq("id", dbId).eq("store_id", store.id).maybeSingle();
     if (!row || !row.doc) throw new HttpError(404, "Pedido não encontrado.");
@@ -21,12 +22,44 @@ export async function PATCH(req: Request) {
     delete next.drvSet;
     if (!next.cancelado && (cur.etapa ?? 0) > (next.etapa ?? 0)) next.etapa = cur.etapa;
     next.pag = { ...cur.pag, status: doc?.pag?.status ?? cur.pag?.status };
+    next.entrega = cur.entrega;
+    if(row.table_session_id) {
+      if(row.pay_status==="pago"&&next.cancelado&&!cur.cancelado)throw new HttpError(409,"A comanda já foi paga. Confira o acerto no caixa.");
+      next.pag=cur.pag;
+    }
+    const deliveryMode = deliveryOrderMode(row);
+    if(deliveryMode && cur.cancelado && !next.cancelado) throw new HttpError(409,"Este delivery já foi encerrado.");
+    if(deliveryMode && !next.cancelado) {
+      const prevStage = Number(cur.etapa || 0), nextStage = Number(next.etapa || 0);
+      if(!Number.isInteger(nextStage) || nextStage < 0 || nextStage > 4) throw new HttpError(400,"Etapa inválida.");
+      if(row.pay_status === "pago") next.pag.status = "pago";
+      else if(next.pag.status === "pago" && deliveryMode === "manual-pix" && bankVerified === true && prevStage <= 1 && nextStage === 1) {
+        const err = deliveryStageError(row, 1, { bankVerified });
+        if(err) throw new HttpError(409, err);
+      } else if(deliveryMode === "handover" && prevStage === 3 && nextStage === 4) {
+        const err = deliveryStageError(row, 4, { receivedAtHandover });
+        if(err) throw new HttpError(409,err);
+        next.pag.status="pago";
+      } else {
+        if(next.pag.status === "pago") throw new HttpError(409,"Use a confirmação de pagamento deste delivery.");
+        if(nextStage > prevStage) {
+          const err = deliveryStageError(row, nextStage);
+          if(err) throw new HttpError(409,err);
+        }
+        next.pag.status=cur.pag?.status;
+      }
+    }
+    if(deliveryMode && next.cancelado && next.pag.status === "pago" && row.pay_status !== "pago") {
+      if(!(cur.cancelado && row.pay_status === "expirado" && deliveryMode === "manual-pix" && bankVerified === true))
+        throw new HttpError(409, "Esta entrega não tem pagamento confirmado.");
+    }
     if (cur.cancelado && row.pay_status === "expirado" && next.pag.status === "pago") {
       next.cancelado = true; next.naoPago = cur.naoPago; next.tarde = true; next.etapa = cur.etapa;
     }
     delete next.token; delete next.dbId; delete next.pixCopy; delete next.checkoutUrl; next.id = cur.id;
     const cols = statusColumns(next);
     const patch: any = { doc: next, ...cols, updated_at: new Date().toISOString() };
+    if(deliveryMode && next.tarde && row.pay_status==="expirado" && cols.pay_status==="pago")patch.paid_late=true;
     if (cols.pay_status === "pago" && row.pay_status !== "pago") patch.paid_at = new Date().toISOString();
     if (cols.status === "cancelado" && row.status !== "cancelado") {
       const closed = await closeOrder(db, store.id, row, next);

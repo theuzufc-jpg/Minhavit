@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { meOn, lerCotacao } from "@/lib/melhorenvio";
 import { precoMontado } from "@/lib/app/montar";
+import { deliveryPaymentDecision } from "@/lib/app/deliveryPayment";
 // Recalcula no servidor tudo o que o cliente montou na vitrine (preço, adicionais, frete, cupom).
 // Espelha a lógica do app (loja.js / v3.js / v6.js) para o total nunca depender do navegador.
 
@@ -76,11 +77,11 @@ export function findCoupon(s: any, cod?: string) {
   return (R.list || []).find((c: any) => c.on && c.cod === String(cod).trim().toUpperCase()) || null;
 }
 
-export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boolean }) {
+export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boolean; table?: number }) {
   const fail = (m: string) => ({ error: m }) as const;
   if (!Array.isArray(cart) || !cart.length || cart.length > 60) return fail("Sua sacola está vazia.");
-  const nome = String(ck.nome ?? "").trim().slice(0, 80), tel = String(ck.tel ?? "").trim().slice(0, 30);
-  if (nome.length < 2 || tel.replace(/\D/g, "").length < 10) return fail("Preencha seu nome e WhatsApp.");
+  const nome = String(ck.nome ?? (opts.table ? "Mesa " + opts.table : "")).trim().slice(0, 80), tel = String(ck.tel ?? "").trim().slice(0, 30);
+  if (!opts.table && (nome.length < 2 || tel.replace(/\D/g, "").length < 10)) return fail("Preencha seu nome e WhatsApp.");
   const prods: any[] = s.prods || [];
   const itens: any[] = []; const stock: { pid: string; v: number; qtd: number }[] = [];
   for (const line of cart) {
@@ -145,7 +146,8 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
   }
   const sub = itens.reduce((a, i) => a + (i.preco + i.extra) * i.qtd, 0);
   const e = s.entrega || {}; const food = s.tipo === "comida";
-  const mesaOn = !!(ck.mesa && s.rec?.mesa?.on && food);
+  const mesaOn = !!(opts.table && s.rec?.mesa?.on && food);
+  if ((ck.mesa || ck.pag === "comanda") && !mesaOn) return fail("Confirme a comanda da mesa.");
   let modo = mesaOn ? "retirada" : String(ck.modo || "");
   let fr = 0; let entrega: any;
   if (modo === "local") {
@@ -181,9 +183,9 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
     const units=Array.isArray(s.unidades)?s.unidades.filter((u:any)=>u.ativa!==false):[];
     const unit=units.find((u:any)=>u.id===ck.unidade);
     if(!mesaOn&&units.length&&!unit)return fail("Escolha o local de retirada.");
-    entrega=mesaOn?{tipo:"retirada",mesa:Math.floor(Number(ck.mesa))}:unit?{tipo:"retirada",unidade:unit.id,nomeUnidade:unit.nome,enderecoUnidade:unit.endereco}:{tipo:"retirada"};
+    entrega=mesaOn?{tipo:"retirada",mesa:opts.table}:unit?{tipo:"retirada",unidade:unit.id,nomeUnidade:unit.nome,enderecoUnidade:unit.endereco}:{tipo:"retirada"};
   } else return fail("Escolha como quer receber.");
-  if (food && !isOpenCfg(s) && !ck.agendar) return fail("A loja está fechada. Escolha um horário para agendar.");
+  if (food && !mesaOn && !isOpenCfg(s) && !ck.agendar) return fail("A loja está fechada. Escolha um horário para agendar.");
 
   const ess = s.plano === "Essencial"; /* cupom e desconto no Pix são do plano Essencial */
   const cp = ess ? findCoupon(s, ck.cupom) : null; let desc = 0;
@@ -192,7 +194,7 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
     else if (cp.tipo === "valor") desc = Math.min(cp.v, sub);
     else if (modo !== "retirada") fr = 0;
   }
-  const pag = String(ck.pag || "");
+  const pag = mesaOn ? "comanda" : String(ck.pag || "");
   /* desconto no Pix (configurado pela loja) */
   const pixOff = ess ? Math.max(0, Math.min(30, Math.floor(Number(s.lp?.pixOff) || 0))) : 0;
   const pixDesc = pixOff && (pag === "pix" || pag === "pixmanual" || pag === "pixzap") ? Math.round((sub - desc) * pixOff / 100) : 0;
@@ -201,16 +203,21 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
 
   const R = s.receb || {}; const offline = modo !== "brasil";
   const allowed: Record<string, boolean> = {
-    pix: opts.mpOk, cartao: opts.mpOk,
+    comanda: mesaOn, pix: opts.mpOk, cartao: opts.mpOk,
     pixmanual: R.modo === "chave" && !!String(R.chave?.v || "").trim(),
     dinheiro: !!s.pag?.dinheiro && offline, cartaoentrega: !!s.pag?.cartaoEntrega && offline,
     pixzap: (s.fechar === "whats" || s.fechar === "ambos") && !!String(R.chave?.v || "").trim(),
   };
-  if (s.fechar === "whats" && (pag === "pix" || pag === "cartao" || pag === "pixmanual")) return fail("Escolha uma forma de pagamento disponível.");
-  if (!allowed[pag]) return fail("Escolha uma forma de pagamento disponível.");
+  if (modo === "local") {
+    const policy = deliveryPaymentDecision(s, pag, opts.mpOk);
+    if ("error" in policy) return fail(policy.error);
+  } else {
+    if (s.fechar === "whats" && (pag === "pix" || pag === "cartao" || pag === "pixmanual")) return fail("Escolha uma forma de pagamento disponível.");
+    if (!allowed[pag]) return fail("Escolha uma forma de pagamento disponível.");
+  }
   const obs=String(ck.observacao||"").trim().slice(0,300), nascimento=/^\d{4}-\d{2}-\d{2}$/.test(String(ck.nascimento||""))?String(ck.nascimento):"";
   return { itens, sub, fr, desc, pixDesc, cupom: cp && sub >= (cp.min || 0) ? cp.cod : null, total, entrega, pag, nome, tel, stock,obs,nascimento,
     troco: pag === "dinheiro" && ck.troco ? Math.round(Number(String(ck.troco).replace(/[^\d,.]/g, "").replace(/\./g, "").replace(",", ".")) * 100) || 0 : 0,
-    agendado: String(ck.agendar || "").slice(0, 40),
-    enc: s.enc?.on && ck.encData ? { data: String(ck.encData).slice(0, 10), hora: String(ck.encHora || "").slice(0, 20) } : null };
+    agendado: mesaOn ? "" : String(ck.agendar || "").slice(0, 40),
+    enc: !mesaOn && s.enc?.on && ck.encData ? { data: String(ck.encData).slice(0, 10), hora: String(ck.encHora || "").slice(0, 20) } : null };
 }

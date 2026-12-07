@@ -1,3 +1,4 @@
+import { deliveryOrderMode, deliveryReadyForKitchen, deliveryStageError } from "@/lib/app/deliveryPayment";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/admin";
@@ -23,7 +24,7 @@ const view = (o: any, cfg: any) => {
     end: e.end || o.address || "", bairro: e.bairro || "", ref: e.ref || "", mapa: e.mapa || null, lat: e.lat ?? null, lng: e.lng ?? null, km: e.km ?? null,
     itens: (d.itens || []).map((i: any) => ({ n: i.n, q: i.qtd, ops: i.ops || [] })), obs: (d.itens || []).map((i: any) => i.obs).filter(Boolean).join(" · "),
     total: d.total ?? o.total_cents, frete: d.frete ?? o.delivery_fee_cents ?? 0, ganho: ganho(cfg, d.frete ?? o.delivery_fee_cents ?? 0),
-    pago: d.pag?.status === "pago", forma: d.pag?.metodo || "", troco: d.pag?.troco || 0,
+    pago: o.pay_status === "pago", forma: d.pag?.metodo || "", troco: d.pag?.troco || 0,
     criado: d.criado || new Date(o.created_at).getTime(), aceitoEm: d.drv?.t || null, entregueEm: d.entregueEm || null, ausente: d.ausente ? { motivo: d.ausente.motivo, t: d.ausente.t } : null,
     agendado: d.agendado || "", enc: d.enc || null,
   };
@@ -35,9 +36,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     const { db, row, me } = await loja(slug, new URL(req.url).searchParams.get("k"));
     const cfg = row.config || {};
     const since = new Date(Date.now() - 8 * 864e5).toISOString();
-    const { data } = await db.from("orders").select("id, code, doc, customer_name, customer_phone, address, total_cents, delivery_fee_cents, created_at, fulfillment")
+    const { data } = await db.from("orders").select("id, code, doc, customer_name, customer_phone, address, total_cents, delivery_fee_cents, created_at, fulfillment, pay_status, pay_method")
       .eq("store_id", row.id).eq("fulfillment", "entrega").gte("created_at", since).order("created_at", { ascending: true }).limit(500);
-    const all = (data ?? []).filter((o: any) => o.doc && !o.doc.cancelado);
+    const all = (data ?? []).filter((o: any) => o.doc && !o.doc.cancelado && deliveryReadyForKitchen(o));
     const livres = all.filter((o: any) => (o.doc.etapa >= 1 && o.doc.etapa <= 3) && !o.doc.drv).map((o: any) => view(o, cfg));
     const meus = all.filter((o: any) => o.doc.drv?.id === me.id && o.doc.etapa < 4).map((o: any) => view(o, cfg));
     const feitos = all.filter((o: any) => o.doc.drv?.id === me.id && o.doc.etapa >= 4).map((o: any) => view(o, cfg)).reverse();
@@ -60,6 +61,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ slug: 
     if (!o?.doc) throw new HttpError(404, "Pedido não encontrado.");
     const d = o.doc, now = Date.now(), act = String(b.act || "");
     if (d.cancelado) throw new HttpError(400, "Esse pedido foi cancelado pela loja.");
+    if (!deliveryReadyForKitchen(o) || (d.etapa ?? 0) < 1) throw new HttpError(409,"Este delivery ainda aguarda confirmação de pagamento.");
     const mine = d.drv?.id === me.id;
     d.hist = d.hist || [];
     const patch: any = {};
@@ -83,16 +85,21 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ slug: 
         d.hist.push({ t: now, s: "Não entregue: " + d.ausente.motivo });
       } else if (act === "entregar") {
         if (cfg.drv?.codigo !== false && d.codigo && String(b.codigo || "").trim() !== String(d.codigo)) throw new HttpError(400, "Código errado. Peça de novo ao cliente.");
+        if (d.etapa !== 3) throw new HttpError(409,"O pedido precisa estar em rota antes de concluir a entrega.");
+        const paymentError=deliveryStageError(o,4,{receivedAtHandover:b.recebido});
+        if(paymentError)throw new HttpError(409,paymentError);
         d.etapa = 4; d.drvEt = "fim"; d.entregueEm = now; delete d.drvPos;
-        if (b.recebido && d.pag?.status !== "pago") { d.pag = { ...(d.pag || {}), status: "pago" }; }
+        if (o.pay_status === "pago" || (deliveryOrderMode(o) === "handover" && b.recebido === true)) { d.pag = { ...(d.pag || {}), status: "pago" }; }
         d.hist.push({ t: now, s: "Entregue por " + me.nome });
         if (!o.cash_session_id) { const { data: c } = await db.from("cash_sessions").select("id").eq("store_id", row.id).is("closed_at", null).maybeSingle(); if (c) patch.cash_session_id = c.id; }
       } else throw new HttpError(400, "Ação inválida.");
     }
     const cols = statusColumns(d);
     if (cols.pay_status === "pago" && o.pay_status !== "pago") patch.paid_at = new Date().toISOString();
-    await db.from("orders").update({ doc: d, ...cols, ...patch, updated_at: new Date().toISOString() }).eq("id", o.id);
-    return NextResponse.json({ ok: true, o: view({ ...o, doc: d }, cfg) });
+    const {data: updated, error: updateError}=await db.from("orders").update({ doc: d, ...cols, ...patch, updated_at: new Date().toISOString() }).eq("id", o.id).eq("updated_at",o.updated_at).select("id").maybeSingle();
+    if(updateError)throw updateError;
+    if(!updated)throw new HttpError(409,"Este pedido mudou. Atualize e tente de novo.");
+    return NextResponse.json({ ok: true, o: view({ ...o, ...cols, doc: d }, cfg) });
   } catch (e) { return errorResponse(e); }
 }
 

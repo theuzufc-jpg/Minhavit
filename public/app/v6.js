@@ -98,6 +98,7 @@ orderCard = function (o, s) {
     h = h.replace('>Cancelado<', '>' + (o.naoPago === 'desistiu' ? 'Cliente desistiu' : 'Pix expirou') + '<');
     h = h.replace(/<\/div><\/article>$/, '<button class="btn sm" data-act="copy" data-v="' + esc(msg) + '">' + waIcon(16) + ' Chamar</button>' + (o.pag.metodo === 'pixmanual' ? '<button class="btn sm p" data-act="pxlate" data-id="' + o.id + '">Recebi o Pix</button>' : '<button class="btn sm" data-act="pxlate" data-id="' + o.id + '" title="Demonstração">Simular: Pix caiu depois</button>') + '</div></article>');
   }
+  if (o.entrega?.tipo === 'local' && o.pag.metodo === 'pixzap' && o.pag.status !== 'pago' && !o.cancelado) h = h.replace(/<button[^>]*data-act="adv"[^>]*>[\s\S]*?<\/button>/g, '<button class="btn p oc-go" data-act="adv" data-id="' + esc(o.id) + '">Conferir Pix no banco</button>');
   if (o.pag.metodo === 'pixmanual' && o.etapa === 0 && !o.cancelado) h = h.replace('<span class="oc-tags">', '<span class="oc-tags">' + (o.comp && o.comp.verdict ? '<span class="pill warn">Comprovante recebido · conferir no banco</span>' : '<span class="pill warn">Sem comprovante ainda</span>')).replace('Confirmar Pix recebido', 'Pix recebido ✓');
   if (o.tarde) h = h.replace('<span class="oc-tags">', '<span class="oc-tags"><span class="pill" style="background:#EDE7FF;color:#5B21B6">Pago depois do prazo</span>');
   if (o.pag.metodo === 'pix' && o.etapa === 0 && !o.cancelado && o.pixExp) h = h.replace('Simular pagamento aprovado', 'Aguardando Pix · ' + mmss(left6(o)));
@@ -116,8 +117,10 @@ function recebCard(s) {
   return '<div class="card rcard6"><h3>Como você recebe</h3><p class="mut" style="margin:2px 0 10px;font-size:14px">Todo pedido é registrado, com qualquer opção. Aqui você só escolhe como o pagamento online é confirmado.</p>' +
     rcv('mp', R, 'card', 'Mercado Pago', 'Pix e cartão confirmados sozinhos. O dinheiro cai na sua conta Mercado Pago.', A, mp) +
     rcv('auto', R, 'bank', 'Conta automática (sem Mercado Pago)', 'A MINHAVIT cria sua conta de recebimento. Tudo automático e o dinheiro vai para o seu banco.', A, au) +
-    rcv('chave', R, 'pix', 'Pix na minha chave (qualquer banco)', 'Nubank, Caixa, Inter… O cliente envia o comprovante e o app confere.', SA, ch) +
-    '<h3 style="margin-top:14px;font-size:15px">Também aceitar</h3>' + [['dinheiro', 'Dinheiro na entrega', 'Confirma sozinho quando o entregador fecha a entrega com o código'], ['cartaoEntrega', 'Cartão na entrega (maquininha)', 'Igual ao dinheiro']].map(function (x) { return '<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);flex-wrap:nowrap"><span><strong>' + x[1] + '</strong><br><span class="mut" style="font-size:13px">' + x[2] + '</span></span><button class="sw' + (s.pag[x[0]] ? ' on' : '') + '" data-act="pagsw" data-v="' + x[0] + '" aria-label="' + x[1] + '"></button></div>'; }).join('') + '</div>';
+    rcv('chave', R, 'pix', 'Pix na minha chave (qualquer banco)', 'Nubank, Caixa, Inter… O cliente envia o comprovante e você confere no banco.', SA, ch) +
+    '<h3 style="margin-top:14px;font-size:15px">Pagamento no delivery</h3><p class="mut" style="font-size:13px">Por padrão, o pedido só entra no preparo após a confirmação do pagamento. Se habilitar a opção abaixo, o cliente pode pagar no momento em que recebe o pedido, nunca depois de consumir.</p>' +
+    '<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);flex-wrap:nowrap"><span><strong>Permitir pagar na hora da entrega</strong><br><span class="mut" style="font-size:13px">Libera as formas presenciais marcadas abaixo para o delivery.</span></span><button type="button" class="sw' + (s.pag.entregaNaPorta === true ? ' on' : '') + '" data-act="pagsw" data-v="entregaNaPorta" aria-label="Permitir pagar na hora da entrega" aria-pressed="' + String(s.pag.entregaNaPorta === true) + '"></button></div>' +
+    '<h3 style="margin-top:14px;font-size:15px">Formas presenciais</h3>' + [['dinheiro', 'Dinheiro', 'Na retirada ou na hora da entrega, se habilitada'], ['cartaoEntrega', 'Cartão (maquininha)', 'Na retirada ou na hora da entrega, se habilitada']].map(function (x) { return '<div class="row" style="justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);flex-wrap:nowrap"><span><strong>' + x[1] + '</strong><br><span class="mut" style="font-size:13px">' + x[2] + '</span></span><button type="button" class="sw' + (s.pag[x[0]] ? ' on' : '') + '" data-act="pagsw" data-v="' + x[0] + '" aria-label="' + x[1] + '" aria-pressed="' + String(!!s.pag[x[0]]) + '"></button></div>'; }).join('') + '</div>';
 }
 var _pc6 = pConfig;
 pConfig = function (s) {
@@ -191,4 +194,38 @@ var _setIn6 = setIn;
 setIn = function (k, v, c) { var a = k.split('.'); if (a[0] === 'rc') { var s = store(), R = recebOf(s); if (['doc', 'nasc', 'saque'].indexOf(a[1]) >= 0) R.auto[a[1]] = v; else R.chave[a[1]] = v; syncPag(s); save(); return; } return _setIn6(k, v, c); };
 var _pagsw6 = ACT.pagsw;
 ACT.pagsw = function (d) { _pagsw6(d); syncPag(store()); };
+/* Ao confirmar uma entrega real, use uma ação explícita, sem avançar a tela antes da resposta do servidor. */
+(function () {
+  var originalAdvance = ACT.adv, originalLate = ACT.pxlate, pending = {};
+  function realLocal(d) {
+    return ST.orders.find(function (o) { return o.id === d.id && o.dbId && o.entrega?.tipo === 'local' && window.MV_MODE === 'painel'; });
+  }
+  function confirmDelivery(o, next, evidence, text) {
+    if (pending[o.id] || !window.mvApi) return 'nav';
+    pending[o.id] = true;
+    if (!window.confirm(text)) { delete pending[o.id]; return 'nav'; }
+    window.mvApi('/api/app/order', { method: 'PATCH', body: Object.assign({ id: o.id, doc: next }, evidence) }).then(function (r) {
+      var i = ST.orders.findIndex(function (x) { return x.id === o.id; });
+      if (i >= 0 && r.order) ST.orders[i] = r.order;
+      render(); toast(r.order?.tarde ? 'Pix anotado. O pedido segue encerrado: confira estoque ou reembolso.' : next.etapa === 4 ? 'Entrega concluída com pagamento confirmado.' : 'Pagamento confirmado. Pedido liberado para preparo.');
+    }).catch(function (e) { toast(e.message); }).finally(function () { delete pending[o.id]; });
+    return 'nav';
+  }
+  function paidDoc(o, stage, label) {
+    return Object.assign({}, o, { etapa: stage, pag: Object.assign({}, o.pag, { status: 'pago' }), hist: (o.hist || []).concat([{ t: Date.now(), s: label }]) });
+  }
+  ACT.adv = function (d) {
+    var o = realLocal(d), m = o?.pag?.metodo;
+    if (!o || o.cancelado || o.pag?.status === 'pago') return originalAdvance(d);
+    if ((m === 'pixmanual' || m === 'pixzap') && (o.etapa || 0) <= 1) return confirmDelivery(o, paidDoc(o, 1, 'Pix conferido no banco'), { bankVerified: true }, 'Você conferiu no banco que o Pix deste pedido caiu com o valor certo? Uma imagem do comprovante não confirma o crédito.');
+    if ((m === 'dinheiro' || m === 'cartaoentrega') && o.etapa === 3) return confirmDelivery(o, paidDoc(o, 4, 'Pagamento recebido na hora da entrega'), { receivedAtHandover: true }, 'O pagamento foi recebido no momento da entrega? Confirme só depois de receber o valor.');
+    if (m !== 'dinheiro' && m !== 'cartaoentrega') { toast('Este delivery precisa de pagamento confirmado antes de avançar.'); return 'nav'; }
+    return originalAdvance(d);
+  };
+  ACT.pxlate = function (d) {
+    var o = realLocal(d), m = o?.pag?.metodo;
+    if (o && o.cancelado && (m === 'pixmanual' || m === 'pixzap')) return confirmDelivery(o, paidDoc(o, o.etapa, 'Pix recebido após o prazo · conferir estoque ou reembolso'), { bankVerified: true }, 'O Pix caiu no banco depois do prazo? O pedido não vai voltar para o preparo.');
+    return originalLate(d);
+  };
+})();
 render();

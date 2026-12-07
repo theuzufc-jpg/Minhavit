@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { requireStore, errorResponse, HttpError } from "@/lib/auth";
+import { deliveryOrderMode, deliveryPaymentDecision, deliveryStageError } from "@/lib/app/deliveryPayment";
 
 export async function GET() {
   try {
@@ -35,6 +36,25 @@ export async function PATCH(req: Request) {
     const { data: o } = await db.from("orders").select("*").eq("id", Number(b.id)).eq("store_id", store.id).maybeSingle();
     if (!o) throw new HttpError(404, "Pedido não encontrado");
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    const mode=deliveryOrderMode(o);
+    const requestedStage: Record<string,number>={novo:1,preparando:2,saiu:3,concluido:4};
+    const status=String(b.status ?? ""), stage=Object.hasOwn(requestedStage,status)?requestedStage[status]:0;
+    if(mode && o.status==="cancelado" && (stage || b.markPaid))throw new HttpError(409,"O delivery já foi encerrado. Para Pix tardio, confira no painel da loja.");
+    if(mode && b.markPaid && b.markPaid!==true)throw new HttpError(400,"Informe a confirmação de pagamento corretamente.");
+    if(mode && b.markPaid && o.pay_status !== "pago") {
+      const verified=mode==="manual-pix"&&b.bankVerified===true, handover=mode==="handover"&&stage===4&&o.status==="saiu"&&b.receivedAtHandover===true;
+      if(!verified&&!handover)throw new HttpError(409, mode==="handover"?"Confirme o recebimento na hora da entrega.":mode==="provider"?"O pagamento precisa ser confirmado pelo provedor.":"Confira o Pix no banco antes de confirmar.");
+      const err=deliveryStageError(o,verified?1:4,{bankVerified:b.bankVerified,receivedAtHandover:b.receivedAtHandover});
+      if(err)throw new HttpError(409,err);
+      // A paid storefront order must have consistent relational and document fields.
+      if(o.doc)patch.doc={...o.doc,etapa:handover?4:Math.max(o.doc.etapa||0,1),pag:{...o.doc.pag,status:"pago"},hist:[...(o.doc.hist||[]),{t:Date.now(),s:handover?"Entregue · pagamento recebido":"Pix conferido no banco"}]};
+    }
+    if(mode && stage) {
+      const verified=b.markPaid===true&&mode==="manual-pix"&&b.bankVerified===true;
+      const err=deliveryStageError(verified?{...o,pay_status:"pago"}:o,stage,{receivedAtHandover:b.markPaid===true&&b.receivedAtHandover===true&&o.status==="saiu"});
+      if(err)throw new HttpError(409,err);
+      if(o.doc)patch.doc={...(patch.doc||o.doc),etapa:stage};
+    }
     if (b.markPaid && o.pay_status !== "pago") {
       patch.pay_status = "pago"; patch.paid_at = new Date().toISOString(); patch.paid_late = o.pay_status === "expirado";
       if (o.status === "cancelado") patch.status = "novo";
@@ -44,7 +64,12 @@ export async function PATCH(req: Request) {
       patch.status = b.status;
       if (b.status === "cancelado" && o.status !== "cancelado" && o.pay_status !== "expirado") await restock(db, store.id, o.items);
     }
-    await db.from("orders").update(patch).eq("id", o.id);
+    const update=db.from("orders").update(patch).eq("id", o.id).eq("store_id",store.id);
+    if(mode){
+      const {data:updated,error}=await update.eq("updated_at",o.updated_at).select("id").maybeSingle();
+      if(error)throw error;
+      if(!updated)throw new HttpError(409,"Este pedido mudou. Atualize e tente de novo.");
+    }else await update;
     return NextResponse.json({ ok: true });
   } catch (e) { return errorResponse(e); }
 }
@@ -78,7 +103,14 @@ export async function POST(req: Request) {
     const fee = ff === "entrega" ? Math.max(0, Math.round(Number(b.deliveryFeeCents ?? store.delivery_fee_cents) || 0)) : 0;
     const discount = Math.max(0, Math.min(subtotal, Math.round(Number(b.discountCents) || 0)));
     const total = subtotal + fee - discount;
-    const paid = !!b.paid;
+    const paid = ff === "entrega" ? b.paid===true : !!b.paid;
+    if(ff==="entrega"&&!paid) {
+      if(b.done)throw new HttpError(409,"Confirme o recebimento antes de concluir uma entrega.");
+      if(pay==="pix_chave")throw new HttpError(409,"Gere o Pix antecipado no checkout da loja ou registre somente um Pix já conferido no banco.");
+      const method=pay==="dinheiro"?"dinheiro":"cartaoentrega";
+      const policy=deliveryPaymentDecision(store.config||{},method,false);
+      if("error" in policy)throw new HttpError(409,policy.error);
+    }
     const { data: cash } = await db.from("cash_sessions").select("id").eq("store_id", store.id).is("closed_at", null).maybeSingle();
     let order = null;
     for (let attempt = 0; attempt < 5 && !order; attempt++) {

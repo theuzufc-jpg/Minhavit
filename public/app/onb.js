@@ -76,7 +76,7 @@
     r.onload = function () { var im = new Image(); im.onload = function () { var k = Math.min(1, 512 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); var png = c.toDataURL('image/png'); cb(png.length < 350000 ? png : c.toDataURL('image/jpeg', .88)); }; im.onerror = function () { toast('Não deu para abrir essa imagem'); }; im.src = r.result; };
     r.readAsDataURL(f);
   }
-  document.addEventListener('change', function (e) { var t = e.target; if (!t.getAttribute || !t.getAttribute('data-wlogo') || !t.files || !t.files[0] || !UI.wiz) return; shrinkLogo(t.files[0], function (u) { UI.wiz.logoImg = u; render(); toast('Logo pronta'); }); });
+  document.addEventListener('change', function (e) { var t = e.target; if (!t.getAttribute || !t.getAttribute('data-wlogo') || !t.files || !t.files[0] || !UI.wiz) return; var w = UI.wiz; shrinkLogo(t.files[0], function (u) { if (UI.wiz !== w) return; w.logoImg = u; render(); toast('Logo pronta'); }); });
   renderCadastro = function () {
     var w = UI.wiz || (UI.wiz = { i: 0, nome: '', wa: '', cidade: '', cq: '', sq: '', seg: '', ent: {}, taxa: 'bairro', gratis: '', me: '', hor: '', agenda: true, pag: { mp: false, pixManual: true }, tpl: '', pal: 0, exemplo: false, tall: false, fechar: 'whats', slug: '' });
     w.ramo = 'cardapio'; w.ent.brasil = false;
@@ -111,7 +111,9 @@
     var can = canGo(w, k);
     var out = html.slice(0, a >= 0 ? a : 0) + '<div class="obbody">' + head + body + '</div>' + html.slice(z);
     out = out.replace(/<button class="btn p" data-act="(wnext|wcreate)"[^>]*>/, '<button class="btn p obnext" data-act="$1"' + (can ? '' : ' disabled style="opacity:.45"') + '>');
-    return out.replace('<div class="wiz">', '<div class="wiz ob">');
+    return out.replace('<div class="wiz">', '<div class="wiz ob">')
+      .replace('<a class="logo" href="#inicio">', '<a class="logo" data-act="wcancel" href="' + cancelHref() + '">')
+      .replace('<a class="btn" href="#inicio">Cancelar</a>', '<button type="button" class="btn" data-act="wcancel">Cancelar</button>');
   };
   VIEWS.cadastro = function () { return renderCadastro(); };
   var _si = setIn;
@@ -123,7 +125,22 @@
     if (k === 'wiz.wa') { var dd = String(v).replace(/\D/g, ''); if (dd.length > 11 && dd.indexOf('55') === 0) dd = dd.slice(2); UI.wiz.wa = dd.slice(0, 11); var inp = document.querySelector('[data-in="wiz.wa"]'); if (inp && String(v).replace(/\D/g, '').length > 11) inp.value = fmtTel(UI.wiz.wa); var b = document.querySelector('.obnext'); if (b) { var c = waOk(UI.wiz.wa); b.disabled = !c; b.style.opacity = c ? '' : '.45'; } return; }
     return _si(k, v, ch);
   };
+  function cancelHref() {
+    if (window.MV_MODE !== 'painel') return '#inicio';
+    // The real router sends #inicio back to #cadastro if there is no store yet.
+    // Re-enter /painel without the criar flag to return to the appropriate role screen.
+    return ST.stores.length ? '#painel' : '/painel';
+  }
   Object.assign(ACT, {
+    wcancel: function () {
+      clearTimeout(chkT);
+      UI.wiz = null;
+      UI.novaLoja = false;
+      var href = cancelHref();
+      if (href.charAt(0) === '#') go(href.slice(1));
+      else location.replace(href);
+      return 'nav';
+    },
     wfechar: function (d) { var w = UI.wiz; w.fechar = d.v; if (d.v === 'whats') w.pag = Object.assign({}, w.pag, { pixManual: true, mp: false }); },
     wpagset: function () { UI.wiz._pagSet = 1; },
     whpre: function (d) { var w = UI.wiz, x = hgOf(w).p[+d.v]; if (!x) return; w.hA = x[1]; w.hF = x[2]; w.hor = 'custom'; },

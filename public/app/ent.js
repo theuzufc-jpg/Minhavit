@@ -77,14 +77,15 @@ function xEntHTML(s, c) {
   var _rc = renderCheckout;
   renderCheckout = function (s) {
     var c = UI.ck || {}, f = xFechar(s), want = c.pag;
-    if (f === 'whats' && ['pix', 'cartao', 'pixmanual'].indexOf(c.pag) >= 0) want = c.pag = 'pixzap';
-    if (c.modo === 'local') c.end = xEnd(c);
     var h = _rc(s);
     if (['pix', 'cartao', 'pixchave', 'pixexp', 'pixok'].indexOf(UI.ckStep) >= 0 || UI.ckStep !== 'form') return h;
     if (c.modo === 'local') {
+      c.end = xEnd(c);
       var a = h.indexOf('<label class="lbl">Bairro<select class="inp" data-in="ck.bairro">'), z = h.indexOf('Usar minha localização</button>', a);
       if (a >= 0 && z > a) h = h.slice(0, a) + xEntHTML(s, c) + h.slice(z + 'Usar minha localização</button>'.length);
+      return h; // delivery orders remain in the checkout and don't send an unpaid order to WhatsApp
     }
+    if (f === 'whats' && ['pix', 'cartao', 'pixmanual'].indexOf(want) >= 0) want = c.pag = 'pixzap';
     var R = s.receb || {}, chave = R.chave && String(R.chave.v || '').trim();
     if ((f === 'whats' || f === 'ambos') && chave) {
       if (want === 'pixzap') { c.pag = 'pixzap'; h = h.replace(/(<button class="opt) on(" data-act="pag")/g, '$1$2'); }
@@ -227,7 +228,7 @@ function xZapUrl(s, o) { var n = waNum(s.whatsapp); if (!n || !telOk(s.whatsapp)
 var _zapPedido = renderPedido;
 renderPedido = function () {
   var h = _zapPedido(), o = ST.orders.find(function (x) { return x.id === UI.orderId; });
-  if (!o || !o.zap || !o.token || o.cancelado) return h;
+  if (!o || !o.zap || !o.token || o.cancelado || o.entrega?.tipo === 'local') return h;
   var u = xZapUrl(store(o.storeId), o);
   if (!u) return h;
   var link = '<a class="btn" href="' + esc(u) + '" target="_blank" rel="noopener" style="background:#25D366;border-color:#25D366;color:#08361C;font-weight:800">' + waIcon(19) + ' Abrir WhatsApp com o pedido pronto</a><small style="color:var(--mt);text-align:center">Confira a conversa e toque em enviar no WhatsApp.</small>';
@@ -241,7 +242,7 @@ renderPedido = function () {
       if (window.MV_MODE !== 'loja') return;
       var o = UI.orderId && ST.orders.find(function (x) { return x.id === UI.orderId; });
       var old = document.getElementById('xzap'), k = o && o.token ? 'mv-zap-' + o.token : '';
-      var quer = !!(o && o.zap && o.token && !localStorage.getItem(k));
+      var quer = !!(o && o.zap && o.token && o.entrega?.tipo !== 'local' && !localStorage.getItem(k));
       if (old && (!quer || old.getAttribute('data-k') !== k)) { old.remove(); old = null; }
       if (!quer || old) return; /* já está na tela: não redesenha (não pisca) */
       var s = store(o.storeId), u = xZapUrl(s, o);
