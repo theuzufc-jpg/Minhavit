@@ -49,3 +49,9 @@ test("waiter and bill use authorized table session; bill freezes buttons without
  assert.doesNotMatch(c.renderCheckout({id:"s1"}),/Enviar para a cozinha/);
  assert.equal(calls.find(v=>v?.action==="bill").token,fakeToken);
 });
+test("a double tap on the comanda button sends only one kitchen order while the request is pending",async()=>{
+ const {context:c,calls,setState}=browserFixture(); await tick();setState("open");await c.poll();
+ c.ACT.checkout();c.pinInput({target:{id:"mv-table-pin",value:"543210"}});c.ACT.tablejoin();await tick();
+ c.ACT.tableplace();c.ACT.tableplace();await tick();
+ assert.equal(calls.filter(v=>v?.ck).length,1);
+});
