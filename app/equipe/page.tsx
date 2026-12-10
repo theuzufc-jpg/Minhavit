@@ -1,5 +1,6 @@
 "use client";
 import {useCallback,useEffect,useRef,useState} from "react";
+import Image from "next/image";
 import Comandas from "./Comandas";
 import "./equipe.css";
 import {hasNewTeamAlert,playTeamChime,readyTableNumbers,teamAlertIds} from "@/lib/app/teamAlerts";
@@ -9,9 +10,8 @@ type O={dbId:number;num:number|string;cliente?:{n?:string};entrega?:{tipo?:strin
 type D={memberships:{id:number;name:string;role:StaffRole}[];active:number;role:StaffRole;owner:boolean;tables:number[];orders:O[]};
 const money=(n:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(n/100);
 type Stage=0|1|2|3;
-type IconName="brand"|"receipt"|"tables"|"sound"|"mute"|"refresh"|"more"|"check"|"chevron"|"bag"|"spark";
+type IconName="receipt"|"tables"|"sound"|"mute"|"refresh"|"more"|"check"|"chevron"|"bag"|"spark";
 const shapes:Record<IconName,string>={
- brand:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM17.5 14l3.5 3.5-3.5 3.5-3.5-3.5z",
  receipt:"M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6",
  tables:"M3 9h18M5 9v10m14-10v10M5 5h14l2 4H3z",
  sound:"M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10",
@@ -127,7 +127,7 @@ export default function Equipe(){
  return <main className="eq">
   <header className="eq-header">
    <div className="eq-head-inner">
-    <a className="eq-brand" href={data?.owner?"/painel":"/equipe"}><span className="eq-brand-mark"><Icon n="brand"/></span><span><strong>Mypeddi</strong><small>Equipe</small></span></a>
+    <a className="eq-brand" href={data?.owner?"/painel":"/equipe"}><span className="eq-brand-mark"><Image src="/logo.svg" width={22} height={17} alt="" /></span><span><strong>Mypeddi</strong><small>Equipe</small></span></a>
     {data&&<div className="eq-utilities">
      <button className="eq-icon-btn" type="button" aria-label="Atualizar" title="Atualizar pedidos" onClick={()=>void refresh()} disabled={updating}><Icon n="refresh"/></button>
      <details className="eq-more" ref={menu} onKeyDown={e=>{if(e.key==="Escape"){e.currentTarget.open=false;e.currentTarget.querySelector("summary")?.focus();}}}>
