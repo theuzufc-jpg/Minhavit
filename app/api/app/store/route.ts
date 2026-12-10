@@ -6,6 +6,7 @@ import { adminDb } from "@/lib/admin";
 import { requireUser, requireStore, errorResponse, HttpError } from "@/lib/auth";
 import { columnsFromConfig, stripDataUrls, tipoNorm, withServerFields } from "@/lib/app/store";
 import { publicModelUrl } from "@/lib/app/model3d";
+import { normalizeItemHours } from "@/lib/app/itemHours";
 
 const slugify = (s: string) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "minha-loja";
 const RESERVED = new Set(["painel", "entrar", "loja", "pedido", "api", "app", "admin", "dono", "nova-senha", "img", "exemplo", "entregador", "caixa", "extrato"]);
@@ -23,8 +24,16 @@ function clean(cfg: any) {
       if(!/^[a-z0-9-]{2,30}$/i.test(id)||ids.has(id)||nome.length<2||endereco.length<8)throw new HttpError(400,"Confira os pontos de retirada.");
       ids.add(id);return{id,nome,endereco,ativa:u.ativa!==false};});
   }
+  if (Array.isArray(c.nicheProfiles) && c.tipo === "comida") {
+    c.nicheProfiles = [...new Set(c.nicheProfiles.filter((v: unknown) => typeof v === "string" && /^[a-z][a-z0-9-]{1,49}$/.test(v)))].slice(0, 4);
+  } else delete c.nicheProfiles;
   if (Array.isArray(c.prods)) for (const p of c.prods) {
     delete p.modelJob;
+    if (c.tipo === "comida" && p.itemHours?.on === true) {
+      const hours = normalizeItemHours(p.itemHours);
+      if (!hours) throw new HttpError(400, "Selecione os dias e dois horários diferentes para a disponibilidade do item.");
+      p.itemHours = hours;
+    } else delete p.itemHours;
     p.custoCentavos=Math.max(0,Math.min(100000000,Math.round(Number(p.custoCentavos)||0)));
     p.porPeso=!!p.porPeso&&c.tipo==="comida"&&!(p.vars||[]).length&&!p.mt&&!(p.pz||[]).length;
     p.passoGramas=[50,100,250,500].includes(Number(p.passoGramas))?Number(p.passoGramas):100;

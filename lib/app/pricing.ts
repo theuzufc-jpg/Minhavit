@@ -2,6 +2,7 @@
 import { meOn, lerCotacao } from "@/lib/melhorenvio";
 import { precoMontado } from "@/lib/app/montar";
 import { deliveryPaymentDecision } from "@/lib/app/deliveryPayment";
+import { itemOrderable } from "@/lib/app/itemHours";
 // Recalcula no servidor tudo o que o cliente montou na vitrine (preço, adicionais, frete, cupom).
 // Espelha a lógica do app (loja.js / v3.js / v6.js) para o total nunca depender do navegador.
 
@@ -83,10 +84,12 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
   const nome = String(ck.nome ?? (opts.table ? "Mesa " + opts.table : "")).trim().slice(0, 80), tel = String(ck.tel ?? "").trim().slice(0, 30);
   if (!opts.table && (nome.length < 2 || tel.replace(/\D/g, "").length < 10)) return fail("Preencha seu nome e WhatsApp.");
   const prods: any[] = s.prods || [];
+  const placedAt = new Date();
   const itens: any[] = []; const stock: { pid: string; v: number; qtd: number }[] = [];
   for (const line of cart) {
     const p = prods.find((x) => x.id === line.pid);
     if (!p || p.ativo === false) return fail("Um item da sacola não está mais disponível. Atualize a página.");
+    if (!itemOrderable(p.itemHours, placedAt)) return fail(`“${p.n}” está fora do horário para pedidos. Retire o item da sacola.`);
     const qtd = Math.max(1, Math.min(99, Math.floor(Number(line.qtd) || 1)));
     const Z = s.pz; const pzSel = (line.sel as any)?.pz;
     if (Z?.on && s.tipo === "comida" && Array.isArray(p.pz) && pzSel) {
@@ -97,6 +100,7 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
       const ids: string[] = [p.id].concat(Array.isArray(pzSel.s) ? pzSel.s.map(String) : []).slice(0, maxS);
       const sabs = ids.map((id) => prods.find((x) => x.id === id && x.ativo !== false && Array.isArray(x.pz)));
       if (sabs.some((x) => !x)) return fail("Um sabor da pizza não está mais disponível. Atualize a página.");
+      if (sabs.some((x) => !itemOrderable(x.itemHours, placedAt))) return fail("Um sabor da pizza está fora do horário para pedidos. Escolha outro sabor.");
       const precos = sabs.map((x: any) => Math.round(Number(x.pz[t]) || 0));
       if (precos.some((v) => v <= 0)) return fail(`Um dos sabores não tem o tamanho ${tam.n}.`);
       const preco = Z.cobra === "media" ? Math.round(precos.reduce((a, v) => a + v, 0) / precos.length) : Math.max(...precos);

@@ -2,22 +2,37 @@
 (function () {
   if (typeof editHTML !== 'function' || typeof sheetHTML !== 'function') return;
   var wait = null, sending = false;
+  function activeStoreId() { var s = typeof store === 'function' && store(); return s && s.id != null ? String(s.id) : null; }
+  function confirmed(r) { return !!(r && typeof r.requestedAt === 'string' && r.requestedAt.trim()); }
   function homeCard() {
-    var joined = wait && wait.requestedAt;
-    return '<section class="mv3d-hero" aria-label="Mypeddi 3D, lista de interesse"><div class="mv3d-photo" role="img" aria-label="Hambúrguer em um celular sobre a mesa"></div>' +
+    var joined = confirmed(wait) && wait.storeId === activeStoreId();
+    var position = joined && Number.isSafeInteger(wait.position) && wait.position > 0 ? wait.position : null;
+    return '<section class="mv3d-hero' + (joined ? ' mv3d-hero--joined' : '') + '" aria-label="Mypeddi 3D, lista de interesse"><div class="mv3d-photo" role="img" aria-label="Hambúrguer em um celular sobre a mesa"></div>' +
       '<div class="mv3d-copy"><span class="mv3d-eyebrow"><i></i> Mypeddi 3D <span>EM PREPARAÇÃO</span></span>' +
       '<h2>O cardápio que dá vontade de tocar.</h2><p>Imagine seus pratos ganhando vida na tela do cliente. A criação de modelos 3D dentro da Mypeddi está em desenvolvimento.</p>' +
-      (joined ? '<div class="mv3d-joined" role="status">✓ Sua loja está na lista de interesse' + (wait.position ? ' · posição ' + wait.position : '') + '</div>' : '<button type="button" class="mv3d-action" data-act="food3djoin">Quero entrar na lista <span aria-hidden="true">↗</span></button>') +
+      (joined ? '<div class="mv3d-joined" role="status">✓ Sua loja está na lista de interesse' + (position ? ' · posição ' + position : '') + '</div>' : '<button type="button" class="mv3d-action" data-act="food3djoin">Quero entrar na lista <span aria-hidden="true">↗</span></button>') +
       '<small>Inscrição gratuita. A geração ainda não está disponível; não há data ou vaga garantida.</small></div></section>';
   }
   if (window.MV_MODE === 'painel' && !window.MV_IS_DEMO && window.mvApi) {
-    window.mvApi('/api/painel/food3d/waitlist').then(function (r) { wait = r; render(); }).catch(function () {});
+    var loadedStoreId = activeStoreId();
+    if (loadedStoreId) window.mvApi('/api/painel/food3d/waitlist').then(function (r) {
+      if (loadedStoreId !== activeStoreId() || (wait && wait.storeId === loadedStoreId)) return;
+      if (confirmed(r)) wait = { storeId: loadedStoreId, requestedAt: r.requestedAt, position: r.position };
+      if (UI.tab === 'inicio') render();
+    }).catch(function () {});
   }
   ACT.food3djoin = function () {
-    if (sending || (wait && wait.requestedAt)) return 'nav';
-    if (!window.mvApi || window.MV_IS_DEMO) { toast('Entre na sua loja para participar da lista.'); return 'nav'; }
+    var requestedStoreId = activeStoreId();
+    if (sending || (confirmed(wait) && wait.storeId === requestedStoreId)) return 'nav';
+    if (!window.mvApi || window.MV_IS_DEMO || !requestedStoreId) { toast('Entre na sua loja para participar da lista.'); return 'nav'; }
     sending = true;
-    window.mvApi('/api/painel/food3d/waitlist', { body: {} }).then(function (r) { wait = r; render(); toast('Sua loja entrou na lista de interesse.'); })
+    window.mvApi('/api/painel/food3d/waitlist', { body: {} }).then(function (r) {
+      if (requestedStoreId !== activeStoreId()) return;
+      if (!confirmed(r)) throw new Error('A inscrição ainda não foi confirmada. Tente novamente.');
+      wait = { storeId: requestedStoreId, requestedAt: r.requestedAt, position: r.position };
+      if (UI.tab === 'inicio') render();
+      toast('Sua loja entrou na lista de interesse.');
+    })
       .catch(function (e) { toast(e.message || 'Não foi possível entrar na lista.'); }).finally(function () { sending = false; });
     return 'nav';
   };
@@ -51,6 +66,10 @@
   var oldRender = render;
   render = function () {
     oldRender();
+    if (window.MV_MODE === 'painel' && UI.tab === 'inicio') {
+      var card = document.querySelector('.pn .main > .mv3d-hero--joined');
+      if (card && card !== card.parentNode.lastElementChild) card.parentNode.appendChild(card);
+    }
     var sh = UI.sheet, s = sh && sh.sid && store(sh.sid), p = s && s.prods.find(function (x) { return x.id === sh.pid; });
     if (UI.food3d && p && valid(p.model3d)) {
       document.getElementById('ov').insertAdjacentHTML('beforeend', '<div class="food3d-scrim"><div class="food3d-dialog" role="dialog" aria-modal="true" aria-label="Visualização 3D de ' + esc(p.n) + '"><div class="food3d-title"><div><b>' + esc(p.n) + '</b><small>Arraste para girar · aproxime com dois dedos</small></div><button data-act="food3dclose" aria-label="Fechar">×</button></div>' + viewer(p) + (p.modelWidthCm && p.modelHeightCm ? '<p>Medidas informadas pela loja: ' + esc(p.modelWidthCm) + ' cm de largura × ' + esc(p.modelHeightCm) + ' cm de altura.</p>' : '') + '<p>A RA depende do aparelho e do navegador. O tamanho mostrado é aproximado. Feito com Mypeddi 3D.</p>' + (p.model3d === '/models/coke_can.glb' ? '<small>Modelo de exemplo: simalmaii no Sketchfab, CC BY 4.0.</small>' : '') + '</div></div>');

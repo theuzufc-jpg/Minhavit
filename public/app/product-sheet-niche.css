@@ -1,0 +1,50 @@
+/* The original desktop panel and all other overlays retain their layout. */
+@media (max-width:759px) {
+  #ov > .mv-full-product-scrim { align-items: stretch; background: var(--bg,#fff); }
+  #ov .mv-full-product {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: calc(60px + env(safe-area-inset-top,0px)) calc(94px + env(safe-area-inset-bottom,0px));
+    padding-inline: env(safe-area-inset-left,0px) env(safe-area-inset-right,0px);
+  }
+  #ov .mv-full-product > * { flex-shrink: 0; }
+  #ov .mv-full-product > .x {
+    position: sticky;
+    top: calc(10px + env(safe-area-inset-top,0px));
+    right: auto;
+    margin: calc(10px + env(safe-area-inset-top,0px)) 12px calc(-54px - env(safe-area-inset-top,0px)) auto;
+    z-index: 45;
+  }
+  #ov .mv-full-product > .gal,
+  #ov .mv-full-product > .pzimg { background: var(--sfc,var(--bg)); }
+  #ov .mv-full-product .gslide {
+    height: clamp(155px,39vh,340px);
+    height: clamp(155px,39dvh,340px);
+    background: var(--sfc,var(--bg));
+  }
+  #ov .mv-full-product > .pzimg {
+    min-height: 148px;
+    max-height: min(39vh,310px);
+    max-height: min(39dvh,310px);
+  }
+  #ov .mv-full-product .mth { top: calc(58px + env(safe-area-inset-top,0px)); z-index: 4; }
+  #ov .mv-full-product > :is(.bar,.pzfoot,.mtfoot) {
+    position: sticky;
+    bottom: 0;
+    flex-shrink: 0;
+    margin-top: auto;
+    z-index: 40;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom,0px));
+  }
+  #ov .mv-full-product > .x:focus-visible,
+  #ov .mv-full-product .go:focus-visible { outline: 2px solid var(--tx); outline-offset: -4px; }
+}
