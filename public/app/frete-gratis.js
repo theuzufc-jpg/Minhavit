@@ -1,3 +1,4 @@
+var freteAppearance;
 /* Faixas de frete grátis: copy dinâmica sobre regras reais, sem imagem com texto. */
 (function () {
   if (typeof HERO === 'undefined' || typeof TPL === 'undefined') return;
@@ -71,24 +72,33 @@
     var original = HERO[key];
     HERO[key] = function (s) { return original(s) + faixa(s); };
   });
+  freteAppearance = function (s) {
+    var tipo = templateType(s), selected = Number(s.freteBanner) || 0, v = styleOf(s), offer = oferta(s);
+    return '<section class="card fg-styles" aria-label="Banner de frete grátis"><header><h3>Banner de frete grátis</h3><p>Escolha como a faixa aparece no seu cardápio. Isso não muda o valor nem as condições do frete.</p></header>' +
+      '<div class="fg-panel-preview"><small>' + (offer ? 'PRÉVIA DO BANNER' : 'EXEMPLO DE COMO FICA') + '</small><div class="fg-banner fg-' + tipo + '-' + v + (v <= 3 ? ' fg-classic' : '') + '">' +
+        art(tipo, v) + '<div class="fg-copy"><strong>' + esc(offer ? offer.titulo : 'Frete grátis a partir de R$ 30,00') + '</strong><span>' + esc(offer ? offer.detalhe : 'O valor real vem das suas regras de entrega.') + '</span></div></div></div>' +
+      '<div class="fg-gallery"><button type="button" data-act="fgtheme" data-v="0" aria-pressed="' + (selected === 0) + '"><span class="fg-thumb fg-auto">' + ic('brush', 26) + '</span><b>Automático</b></button>' +
+      themes[tipo].map(function (label, i) {
+        var v = i + 1;
+        return '<button type="button" data-act="fgtheme" data-v="' + v + '" aria-pressed="' + (v === selected) + '"><span class="fg-thumb fg-' + tipo + '-' + v + (v <= 3 ? ' fg-classic' : '') + '">' + art(tipo, v) + '<small>Frete grátis</small></span><b>' + esc(label) + '</b></button>';
+      }).join('') + '</div><div class="fg-editor-note"><p>' + (offer ? 'As condições continuam no painel de Entregas.' : 'Sem uma condição de frete grátis ativa, o cliente não vê essa faixa.') + '</p><button type="button" class="btn sm" data-act="tab" data-v="entregas">Configurar entrega</button></div></section>';
+  };
+  ACT.fgtheme = function (d) {
+    var n = Number(d.v);
+    if (!Number.isInteger(n) || n < 0 || n > 6) return;
+    if (n === 0) delete store().freteBanner;
+    else store().freteBanner = n;
+    save();
+    toast('Modelo do banner atualizado.');
+  };
+  ACT.fgappearance = function () {
+    UI.apsub = 'frete';
+    return ACT.tab({v:'aparencia'});
+  };
   if (typeof pEntregas === 'function') {
     var old = pEntregas;
     pEntregas = function (s) {
-      var tipo = templateType(s), selected = Number(s.freteBanner) || 0;
-      return old(s) + '<section class="card fg-styles"><header><h3>Banner de frete grátis</h3><p>Escolha uma arte. O valor e a disponibilidade mudam de acordo com a regra real de entrega e o carrinho.</p></header>' +
-        '<div class="fg-gallery"><button type="button" data-act="fgtheme" data-v="0" aria-pressed="' + (selected === 0) + '"><span class="fg-thumb fg-auto">' + ic('brush', 26) + '</span><b>Automático</b></button>' +
-        themes[tipo].map(function (label, i) {
-          var v = i + 1;
-          return '<button type="button" data-act="fgtheme" data-v="' + v + '" aria-pressed="' + (v === selected) + '"><span class="fg-thumb fg-' + tipo + '-' + v + (v <= 3 ? ' fg-classic' : '') + '">' + art(tipo, v) + '<small>Frete grátis</small></span><b>' + esc(label) + '</b></button>';
-        }).join('') + '</div></section>';
-    };
-    ACT.fgtheme = function (d) {
-      var n = Number(d.v);
-      if (!Number.isInteger(n) || n < 0 || n > 6) return;
-      if (n === 0) delete store().freteBanner;
-      else store().freteBanner = n;
-      save();
-      toast('Modelo do banner atualizado.');
+      return old(s) + '<section class="card fg-shortcut"><h3>Banner de frete grátis</h3><p>Escolha o visual em Aparência. As taxas continuam aqui em Entregas.</p><button type="button" class="btn sm" data-act="fgappearance">Editar em Aparência</button></section>';
     };
   }
   document.addEventListener('change', function (e) {

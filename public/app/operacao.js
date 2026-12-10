@@ -140,11 +140,19 @@
   w.document.write('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Pedido #'+esc(o.num)+'</title><style>@page{size:'+width+'mm auto;margin:2mm}body{font:12px/1.35 monospace;width:'+(width-4)+'mm;color:#000}h1{text-align:center;font-size:16px}p{margin:8px 0}hr{border:0;border-top:1px dashed #000}div{overflow-wrap:anywhere}</style><body><h1>'+esc(s.nome)+' · '+(kitchen?"COZINHA":"CAIXA")+'</h1><b>PEDIDO #'+esc(o.num)+'</b><p>'+(o.entrega.mesa?"MESA "+esc(o.entrega.mesa):o.entrega.tipo==="local"?"ENTREGA":"RETIRADA")+(o.entrega.nomeUnidade?" · "+esc(o.entrega.nomeUnidade):"")+'</p><p>'+esc(o.cliente.n)+'</p><hr>'+rows+(o.observacao?'<p><b>OBS. DO PEDIDO: '+esc(o.observacao)+'</b></p>':"")+(kitchen?"":'<hr><p>TOTAL '+brl(o.total)+'</p><p>'+esc(pagNome(o.pag.metodo))+(o.pag.troco?" · troco para "+brl(o.pag.troco):"")+'</p>'+(o.entrega.end?'<p>'+esc(o.entrega.end)+'</p>':""))+'<script>setTimeout(function(){print()},300)<\/script></body></html>');w.document.close();return "nav";
  };
  var checkout=renderCheckout;renderCheckout=function(s){var h=checkout(s),c=UI.ck||{};if(UI.ckStep!=="form")return h;
-  var extra='<div class="bx"><h3>Mais detalhes</h3><label class="lbl">Observação (opcional)<textarea class="inp" data-in="ck.observacao" maxlength="300" rows="2">'+esc(c.observacao||"")+'</textarea></label><label class="lbl">Data de nascimento (opcional)<input class="inp" type="date" data-in="ck.nascimento" value="'+esc(c.nascimento||"")+'"></label></div>';
+  var bg=s.pal&&s.pal.bg,tone=typeof bg==="string"&&lum(bg)<.25?"dark":"light";
+  var birth=/^\d{4}-\d{2}-\d{2}$/.test(String(c.nascimento||""))?String(c.nascimento):"";
+  var extra='<div class="bx ck-details" data-tone="'+tone+'"><h3>Mais detalhes</h3><label class="lbl ck-detail-field" for="mv-ck-observacao">Observação (opcional)<textarea id="mv-ck-observacao" class="inp" data-in="ck.observacao" maxlength="300" rows="2" placeholder="Ex.: sem cebola ou tocar a campainha">'+esc(c.observacao||"")+'</textarea></label><label class="lbl ck-detail-field" for="mv-ck-nascimento">Data de nascimento (opcional)<span class="ck-detail-date'+(birth?"":" is-empty")+'"><input id="mv-ck-nascimento" class="inp" type="date" autocomplete="bday" data-in="ck.nascimento" aria-describedby="mv-ck-birth-hint" value="'+esc(birth)+'"><span class="ck-detail-date-mask" aria-hidden="true">DD/MM/AAAA</span></span><small id="mv-ck-birth-hint">Toque no campo para selecionar a data.</small></label></div>';
   h=h.replace('<div class="bx"><h3>Pagamento</h3>',extra+'<div class="bx"><h3>Pagamento</h3>');
   var units=(s.unidades||[]).filter(function(u){return u.ativa!==false;});
   if(c.modo==="retirada"&&units.length){if(!c.unidade&&units.length===1)c.unidade=units[0].id;var sel='<div class="bx"><h3>Onde retirar?</h3><select class="inp" data-in="ck.unidade"><option value="">Escolha um local</option>'+units.map(function(u){return '<option value="'+esc(u.id)+'"'+(u.id===c.unidade?" selected":"")+'>'+esc(u.nome)+' · '+esc(u.endereco)+'</option>';}).join("")+'</select></div>';h=h.replace('<div class="bx"><h3>Pagamento</h3>',sel+'<div class="bx"><h3>Pagamento</h3>');}
   return h;};
+ function syncBirthPrompt(e){
+  var input=e.target;
+  if(input&&input.id==="mv-ck-nascimento"&&input.parentElement)input.parentElement.classList.toggle("is-empty",!input.value);
+ }
+ document.addEventListener("input",syncBirthPrompt,true);
+ document.addEventListener("change",syncBirthPrompt,true);
  var place=placeOrder;placeOrder=function(){var s=store(),units=(s.unidades||[]).filter(function(u){return u.ativa!==false;});if(UI.ck.modo==="retirada"&&units.length&&!units.some(function(u){return u.id===UI.ck.unidade;})){UI.ck.err="Escolha o ponto de retirada.";return;}return place();};
  var sheet=sheetHTML;sheetHTML=function(){var sh=UI.sheet,p=sh&&store(sh.sid).prods.find(function(x){return x.id===sh.pid;}),h=sheet();if(!p||!p.porPeso||!h)return h;
   var step=Number(p.passoGramas)||100,grams=Number(sh.gramas)||500,base=p.promo||p.preco,value=Math.round(base*grams/1000);
