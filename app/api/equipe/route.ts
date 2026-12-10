@@ -5,6 +5,7 @@ import { errorResponse, HttpError } from "@/lib/auth";
 import { docOf, statusColumns } from "@/lib/app/orders";
 import { deliveryReadyForKitchen, deliveryStageError } from "@/lib/app/deliveryPayment";
 import type { StaffRole } from "@/lib/app/staffRules";
+import { enqueueOrderEvent } from "@/lib/whatsapp/server";
 
 const noStore={headers:{"Cache-Control":"no-store"}};
 async function chosen(req: Request) {
@@ -49,7 +50,7 @@ export async function PATCH(req: Request) {
   try {
     const {db,membership}=await chosen(req),b=await req.json(),id=Number(b.id),next=Number(b.etapa);
     if(!Number.isSafeInteger(id)||![2,3,4].includes(next)) throw new HttpError(400,"Etapa inválida.");
-    let q=db.from("orders").select("id,store_id,doc,updated_at,code,fulfillment,table_label,pay_status,pay_method").eq("id",id).eq("store_id",membership.store_id);
+    let q=db.from("orders").select("id,store_id,doc,updated_at,code,fulfillment,table_label,pay_status,pay_method,customer_name,customer_phone,total_cents,public_token,items").eq("id",id).eq("store_id",membership.store_id);
     if(membership.role==="garcom"){
       if(!membership.tables.length) throw new HttpError(403,"Nenhuma mesa atribuída à sua conta.");
       q=q.eq("fulfillment","mesa").in("table_label",membership.tables.map(String));
@@ -70,8 +71,9 @@ export async function PATCH(req: Request) {
     let update=db.from("orders").update({doc,...statusColumns(doc),updated_at:new Date().toISOString()})
       .eq("id",id).eq("store_id",membership.store_id).eq("updated_at",row.updated_at);
     if(membership.role==="garcom") update=update.eq("fulfillment","mesa").in("table_label",membership.tables.map(String));
-    const {data:updated,error}=await update.select("id,store_id,doc,updated_at,code,fulfillment,table_label,pay_status,pay_method").maybeSingle();
+    const {data:updated,error}=await update.select("id,store_id,doc,updated_at,code,fulfillment,table_label,pay_status,pay_method,customer_name,customer_phone,total_cents,public_token,items").maybeSingle();
     if(error) throw error;if(!updated) throw new HttpError(409,"Pedido mudou. Atualize a tela.");
+    if(!ready) await enqueueOrderEvent(db, updated, next===2?"preparando":next===3?"saiu":"concluido");
     return NextResponse.json({order:teamOrder(updated,membership.role)},noStore);
   }catch(e){return errorResponse(e);}
 }

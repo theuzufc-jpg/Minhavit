@@ -5,6 +5,7 @@ import { adminDb } from "@/lib/admin";
 import { errorResponse, HttpError } from "@/lib/auth";
 import { findDriver, ganho } from "@/lib/entregador";
 import { statusColumns } from "@/lib/app/orders";
+import { enqueueOrderEvent } from "@/lib/whatsapp/server";
 
 export const dynamic = "force-dynamic";
 
@@ -99,6 +100,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ slug: 
     const {data: updated, error: updateError}=await db.from("orders").update({ doc: d, ...cols, ...patch, updated_at: new Date().toISOString() }).eq("id", o.id).eq("updated_at",o.updated_at).select("id").maybeSingle();
     if(updateError)throw updateError;
     if(!updated)throw new HttpError(409,"Este pedido mudou. Atualize e tente de novo.");
+    if(act==="peguei") await enqueueOrderEvent(db, { ...o, ...cols, doc: d }, "saiu");
+    if(act==="entregar") await enqueueOrderEvent(db, { ...o, ...cols, doc: d }, "concluido");
     return NextResponse.json({ ok: true, o: view({ ...o, ...cols, doc: d }, cfg) });
   } catch (e) { return errorResponse(e); }
 }

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireStore, errorResponse, HttpError } from "@/lib/auth";
 import { closeOrder, docOf, statusColumns } from "@/lib/app/orders";
 import { deliveryOrderMode, deliveryStageError } from "@/lib/app/deliveryPayment";
+import { enqueueOrderEvent } from "@/lib/whatsapp/server";
 
 // O lojista muda etapa, cancela, confirma Pix, adiciona rastreio etc.
 export async function PATCH(req: Request) {
@@ -64,11 +65,15 @@ export async function PATCH(req: Request) {
     if (cols.status === "cancelado" && row.status !== "cancelado") {
       const closed = await closeOrder(db, store.id, row, next);
       if (!closed) throw new HttpError(409, "Pedido já encerrado. Atualize o painel.");
+      await enqueueOrderEvent(db, { ...row, ...patch }, "cancelado");
       return NextResponse.json({ order: docOf({ ...row, ...patch }) });
     }
     const { data: updated } = await db.from("orders").update(patch).eq("id", row.id)
       .eq("updated_at", row.updated_at).select("id").maybeSingle();
     if (!updated) throw new HttpError(409, "Este pedido mudou em outra tela. Atualize o painel.");
+    if (cols.status !== row.status && ["preparando", "saiu", "concluido", "cancelado"].includes(cols.status)) {
+      await enqueueOrderEvent(db, { ...row, ...patch }, cols.status as "preparando" | "saiu" | "concluido" | "cancelado");
+    }
     return NextResponse.json({ order: docOf({ ...row, ...patch }) });
   } catch (e) { return errorResponse(e); }
 }

@@ -12,6 +12,7 @@ import { kmRota } from "@/lib/rota";
 import { mpConfigured, mpFetch, sellerToken, feeFor, appUrl } from "@/lib/mp";
 import { authorizeTable, validTable } from "@/lib/app/tableSessions";
 import { mutateConfig } from "@/lib/app/mutateConfig";
+import { enqueueOrderEvent } from "@/lib/whatsapp/server";
 
 // Painel: pedidos atualizados (consulta a cada poucos segundos)
 export async function GET(req: Request) {
@@ -165,11 +166,9 @@ export async function POST(req: Request) {
     const { data: completed, error: patchError } = await db.from("orders").update(patch).eq("id", order.id)
       .eq("pay_status", "aguardando").select("*").maybeSingle();
     if (patchError) throw patchError;
-    if (!completed) {
-      const { data: fresh } = await db.from("orders").select("*").eq("id", order.id).single();
-      if (fresh) return NextResponse.json({ order: publicDocOf(fresh) });
-    }
-    return NextResponse.json({ order: publicDocOf(completed ?? { ...order, ...patch }) });
+    const finalOrder = completed ?? (await db.from("orders").select("*").eq("id", order.id).single()).data ?? { ...order, ...patch };
+    await enqueueOrderEvent(db, finalOrder, "created");
+    return NextResponse.json({ order: publicDocOf(finalOrder) });
   } catch (e) {
     if (reserved) { try { await restockCfg(reserved.db, reserved.storeId, reserved.cart); } catch (releaseError) { console.error("Falha ao devolver estoque", releaseError); } }
     if(e instanceof HttpError) return errorResponse(e);

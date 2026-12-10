@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { requireStore, errorResponse, HttpError } from "@/lib/auth";
 import { deliveryOrderMode, deliveryPaymentDecision, deliveryStageError } from "@/lib/app/deliveryPayment";
+import { enqueueOrderEvent } from "@/lib/whatsapp/server";
 
 export async function GET() {
   try {
@@ -70,6 +71,10 @@ export async function PATCH(req: Request) {
       if(error)throw error;
       if(!updated)throw new HttpError(409,"Este pedido mudou. Atualize e tente de novo.");
     }else await update;
+    const finalStatus = String(patch.status ?? o.status);
+    if (finalStatus !== o.status && ["preparando", "saiu", "concluido", "cancelado"].includes(finalStatus)) {
+      await enqueueOrderEvent(db, { ...o, ...patch, status: finalStatus }, finalStatus as "preparando" | "saiu" | "concluido" | "cancelado");
+    }
     return NextResponse.json({ ok: true });
   } catch (e) { return errorResponse(e); }
 }
@@ -130,6 +135,7 @@ export async function POST(req: Request) {
       const p = byId.get(it.productId);
       if (p && p.stock !== null) await db.from("products").update({ stock: Math.max(0, p.stock - it.quantity) }).eq("id", p.id);
     }
+    await enqueueOrderEvent(db, order, "created");
     return NextResponse.json({ order });
   } catch (e) { return errorResponse(e); }
 }
