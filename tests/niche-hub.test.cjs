@@ -19,6 +19,9 @@ test('using two profiles combines groups without changing the store visual, deli
  const {s,t}=setup();
  assert.equal(t.XT.nichos,undefined);
  assert.doesNotMatch(t.pMenu(s),/Explorar nichos/);
+ assert.match(t.pConfig(s),/aria-checked="false"/);
+ assert.equal(t.gprList(s).length,0);
+ t.ACT.nhtoggle();
  t.ACT.nhopen({v:'profiles'});
  assert.match(t.pConfig(s),/Tipo de negócio/);
  assert.match(t.pConfig(s),/Outro cardápio/);
@@ -26,18 +29,19 @@ test('using two profiles combines groups without changing the store visual, deli
  t.setIn('niche.extra','padaria');t.ACT.nhadd();t.ACT.nhapply({v:'profiles'});await micro();
  assert.deepEqual(Array.from(s.nicheProfiles),['cafeteria','padaria']);assert.equal(t.gprList(s)[0][1].g.ops[0].p,350);
  assert.equal(s.template,'old');assert.equal(s.prods.length,1);assert.equal(s.entrega.a,true);assert.equal(s.receb.a,true);
- t.ACT.nhopen({v:'appearance'});
- assert.match(t.pAparencia(s),/Modelos recomendados/);
- assert.doesNotMatch(t.pAparencia(s),/Categorias e exemplos/);
- t.ACT.nhdesign({v:'cafe'});t.ACT.nhapply({v:'design'});await micro();
- assert.equal(s.template,'cafe');assert.equal(s.pal.p,'#222222');assert.equal(s.prods.length,1);
+ assert.doesNotMatch(t.pAparencia(s),/Modelos recomendados/);
+ assert.doesNotMatch(t.pCatalogo(s),/Categorias e exemplos/);
+ t.ACT.nhtoggle();
+ assert.match(t.pConfig(s),/aria-checked="false"/);
+ assert.equal(t.gprList(s).length,0);
+ assert.deepEqual(Array.from(s.nicheProfiles),['cafeteria','padaria']);
 });
-test('draft import reuses the existing category and is idempotent for equal item names',async()=>{
- const {s,t,getSaved}=setup();t.ACT.nhopen({v:'catalog'});
- assert.match(t.pCatalogo(s),/Categorias e exemplos/);
- assert.doesNotMatch(t.pCatalogo(s),/Explorar nichos|Salvar tipos de negócio|Aplicar modelo e cores/);
- t.ACT.nhapply({v:'drafts'});await micro();
- assert.equal(s.prods[1].ativo,false);assert.equal(s.prods[1].cat,'c1');assert.equal(s.prods[1].nicheDraft,'cafeteria');assert.equal(s.prods[1].grupos[0].ops[0].p,350);
- t.ACT.nhapply({v:'drafts'});await micro();
- assert.equal(s.prods.length,2);assert.equal(s.cats.length,1);assert.equal(getSaved(),1);
+test('old import and design actions are inert and cannot change the menu',()=>{
+ const {s,t}=setup();
+ t.ACT.nhtoggle();
+ assert.equal(t.ACT.nhapply({v:'drafts'}),'nav');
+ assert.equal(t.ACT.nhapply({v:'design'}),'nav');
+ assert.equal(s.prods.length,1);
+ assert.equal(s.cats.length,1);
+ assert.equal(s.template,'old');
 });

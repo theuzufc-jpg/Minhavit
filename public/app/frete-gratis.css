@@ -47,3 +47,14 @@
   .apsub.apsub-editor { position: static; }
   .apsub.apsub-editor button { font-size: 13px; }
 }
+
+/* Modelos compactos: sem arte, acompanhando a paleta da loja. */
+.fg-banner.fg-simple,.fg-thumb.fg-simple{background:var(--fg-shop-bg,#fff);color:var(--fg-shop-text,#172032);min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 14px;border-radius:10px;border:1px solid transparent;box-shadow:none}
+.fg-banner.fg-simple-8,.fg-thumb.fg-simple-8{background:color-mix(in srgb,var(--fg-shop-color,#1d3fe0) 22%,var(--fg-shop-bg,#fff))}
+.fg-banner.fg-simple-9,.fg-thumb.fg-simple-9{border-color:currentColor}
+.fg-banner.fg-simple-10,.fg-thumb.fg-simple-10{background:color-mix(in srgb,var(--fg-shop-text,#172032) 10%,var(--fg-shop-bg,#fff))}
+.fg-banner.fg-simple-11,.fg-thumb.fg-simple-11{width:fit-content;max-width:100%;margin-inline:auto;border-radius:16px;background:color-mix(in srgb,var(--fg-shop-color,#1d3fe0) 16%,var(--fg-shop-bg,#fff))}
+.fg-banner.fg-simple .fg-copy{padding:0;max-width:100%;width:auto}
+.fg-banner.fg-simple .fg-copy strong{font-size:1rem;color:inherit}
+.fg-banner.fg-simple .fg-copy span{font-size:.8rem;color:inherit}
+.fg-banner.fg-simple .fg-link{font-size:.75rem;color:inherit}

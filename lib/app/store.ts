@@ -83,6 +83,7 @@ export function publicConfig(cfg: any) {
   delete c.operacao;
   delete c.food3dUsage;
   delete c.food3dWait;
+  delete c.nicheSuggestions;
   delete c.nicheProfiles; // Preferências de configuração são apenas do painel.
   if (Array.isArray(c.prods)) {
     c.prods = c.prods.filter((p: any) => !p.nicheDraft || p.ativo !== false);

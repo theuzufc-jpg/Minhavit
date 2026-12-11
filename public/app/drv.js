@@ -36,7 +36,7 @@ if (typeof drvMini === 'function') drvMini = function (s, k) {
     }
     var grid = '<h4 class="drvh">Modelo do app</h4>' + (ok ? '' : '<div class="dplan">' + ic('lock', 18) + '<span>No teste grátis o app usa o modelo <b>Padrão</b>. Os outros modelos são do <b>Essencial</b>, por R$ 39/mês.</span><button class="btn sm p" data-act="tab" data-v="plano">Ver plano</button></div>') + '<div class="dthg">' + keys.map(function (k) { var on = cur === k, lk = !ok && k !== 'padrao'; return '<button class="dth' + (on ? ' on' : '') + (lk ? ' lock' : '') + '" data-act="drvth2" data-v="' + k + '">' + drvMini(s, k) + '<span class="dtn">' + esc(DTH[k].n) + (on ? ' ' + ic('check', 14, 3) : '') + (lk ? ' ' + ic('lock', 13) : '') + '</span><span class="dtd">' + esc(DTH[k].d) + '</span></button>'; }).join('') + '</div>';
     var card = '<section class="card ecard" id="drvthemes"><div class="ehead"><span class="eic" style="background:#0B1020;color:#FFB020">' + ic('moto', 24) + '</span><div class="etx"><h3>App do entregador</h3><p>Você passa as entregas para o seu motoboy. Ele vê a rota, cobra, confirma com o código, e o cliente acompanha ele no mapa.</p></div></div><div class="ebody">' + body + grid + '</div></section>';
-    return h.replace(/<section class="card ecard" id="drvthemes">[\s\S]*<\/section>\s*$/, '') + card;
+    return h.replace(/<section class="card ecard" id="drvthemes">[\s\S]*<\/section>\s*$/, '') + (L.length ? '<details class="card"><summary>Entregadores já cadastrados</summary>'+card+'</details>' : '');
   };
   function setDrv(j) { var s = store(); s.drv = j.drv; render(); }
   Object.assign(ACT, {

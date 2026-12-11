@@ -171,7 +171,18 @@ function setIn(k, v, isChange) {
 document.addEventListener('input', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-in'); if (!k || e.target.tagName === 'SELECT') return; if (k.indexOf('pal.') === 0) { var s = store(); s.pal[k.slice(4)] = e.target.value; document.querySelectorAll('.phone .sf').forEach(function (el) { el.setAttribute('style', vars(s)); }); return; } setIn(k, e.target.value, false); });
 document.addEventListener('change', function (e) {
   var k = e.target.getAttribute && e.target.getAttribute('data-in'); if (k && (e.target.tagName === 'SELECT' || e.target.type === 'time' || e.target.type === 'color')) setIn(k, e.target.value, true);
-  var f = e.target.getAttribute && e.target.getAttribute('data-file'); if (f && e.target.files[0]) resizeFile(e.target.files[0], function (url) { var s = store(); if (f === 'prod') UI.edit.img = url; else if (f === 'logo') s.logo.img = url; else { s.banner.img = url; s.banner.tipo = 'foto'; } save(); render(); toast('Imagem enviada'); });
+  var f = e.target.getAttribute && e.target.getAttribute('data-file');
+  if (f && e.target.files[0]) {
+    var opened = store(), draft = UI.edit, started = opened && opened.id;
+    resizeFile(e.target.files[0], function (url) {
+      var s = store();
+      if (!s || s.id !== started || (f === 'prod' && (!draft || UI.edit !== draft))) { toast('A tela mudou antes de salvar. Envie a foto de novo.'); return; }
+      if (f === 'prod') draft.img = url;
+      else if (f === 'logo') s.logo.img = url;
+      else { s.banner.img = url; s.banner.tipo = 'foto'; }
+      save(); render(); toast('Imagem enviada');
+    }, f);
+  }
 });
 setInterval(function () { var v = view(), a = document.activeElement; if ((v === 'pedido') && !(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) render(); }, 1500);
 /* o primeiro desenho acontece no fim de v2.js */

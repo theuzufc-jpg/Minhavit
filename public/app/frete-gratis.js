@@ -6,6 +6,7 @@ var freteAppearance;
     cardapio: ['Motoboy verde', 'Entrega artesanal', 'Entrega roxa', 'Scooter menta', 'Hambúrguer coral', 'Pizza dourada'],
     vitrine: ['Rota azul', 'Entrega areia', 'Rota dourada', 'Van lavanda', 'Pacote rosé', 'Rota menta']
   };
+  var simple = ['Texto discreto', 'Faixa na cor da loja', 'Contorno fino', 'Fundo suave', 'Etiqueta compacta'];
   function oferta(s) {
     var local = s && s.entrega && s.entrega.local;
     if (!local || local.on !== true) return null;
@@ -51,19 +52,25 @@ var freteAppearance;
   function templateType(s) { return s.tipo === 'comida' ? 'cardapio' : 'vitrine'; }
   function styleOf(s) {
     var chosen = Number(s.freteBanner);
-    if (Number.isInteger(chosen) && chosen >= 1 && chosen <= 6) return chosen;
+    if (Number.isInteger(chosen) && chosen >= 1 && chosen <= 11) return chosen;
     var key = String(s.template || ''), seed = 0;
     for (var i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) >>> 0;
     return seed % 3 + 1;
   }
   function art(tipo, v) {
+    if (v > 6) return '';
     return '<img class="fg-art" src="/img/frete-gratis/' + tipo + '-' + v + (v <= 3 ? '-lado' : '') + '.svg" alt="" width="300" height="300">';
+  }
+  function simpleClass(v) { return v > 6 ? ' fg-simple fg-simple-'+v : ''; }
+  function simplePalette(s) {
+    var p=s.pal||{}, hex=function(k,f){return /^#[0-9a-f]{6}$/i.test(p[k])?p[k]:f;};
+    return ' style="--fg-shop-bg:'+hex('bg','#ffffff')+';--fg-shop-text:'+hex('tx','#172032')+';--fg-shop-color:'+hex('p','#1d3fe0')+'"';
   }
   function faixa(s) {
     var o = oferta(s);
     if (!o) return '';
     var tipo = templateType(s), variant = styleOf(s);
-    return '<div class="fg-wrap wrap"><div class="fg-banner fg-' + tipo + '-' + variant + (variant <= 3 ? ' fg-classic' : '') + '" role="note" aria-label="' + esc(o.titulo + '. ' + o.detalhe) + '">' +
+    return '<div class="fg-wrap wrap"><div class="fg-banner fg-' + tipo + '-' + variant + (variant <= 3 ? ' fg-classic' : simpleClass(variant)) + '"' + (variant>6?simplePalette(s):'') + ' role="note" aria-label="' + esc(o.titulo + '. ' + o.detalhe) + '">' +
       art(tipo, variant) + '<div class="fg-copy"><strong>' + esc(o.titulo) + '</strong><span>' + esc(o.detalhe) + '</span><button type="button" class="fg-link" data-act="info">Ver condições de entrega →</button></div></div>' +
       (o.bairros.length ? '<label class="fg-region">Seu bairro <select data-in="ck.bairro" data-fg-bairro="1" aria-label="Seu bairro para calcular o frete"><option value="">Escolha o bairro</option>' + o.bairros.map(function (b, i) { return b && String(b.n || '').trim() ? '<option value="' + i + '"' + (o.selected === i ? ' selected' : '') + '>' + esc(b.n) + '</option>' : ''; }).join('') + '</select></label>' : '') + '</div>';
   }
@@ -74,18 +81,18 @@ var freteAppearance;
   });
   freteAppearance = function (s) {
     var tipo = templateType(s), selected = Number(s.freteBanner) || 0, v = styleOf(s), offer = oferta(s);
-    return '<section class="card fg-styles" aria-label="Banner de frete grátis"><header><h3>Banner de frete grátis</h3><p>Escolha como a faixa aparece no seu cardápio. Isso não muda o valor nem as condições do frete.</p></header>' +
-      '<div class="fg-panel-preview"><small>' + (offer ? 'PRÉVIA DO BANNER' : 'EXEMPLO DE COMO FICA') + '</small><div class="fg-banner fg-' + tipo + '-' + v + (v <= 3 ? ' fg-classic' : '') + '">' +
+    return '<section class="card fg-styles" aria-label="Banner de frete grátis"' + simplePalette(s) + '><header><h3>Banner de frete grátis</h3><p>Escolha como a faixa aparece no seu cardápio. Isso não muda o valor nem as condições do frete.</p></header>' +
+      '<div class="fg-panel-preview"><small>' + (offer ? 'PRÉVIA DO BANNER' : 'EXEMPLO DE COMO FICA') + '</small><div class="fg-banner fg-' + tipo + '-' + v + (v <= 3 ? ' fg-classic' : simpleClass(v)) + '">' +
         art(tipo, v) + '<div class="fg-copy"><strong>' + esc(offer ? offer.titulo : 'Frete grátis a partir de R$ 30,00') + '</strong><span>' + esc(offer ? offer.detalhe : 'O valor real vem das suas regras de entrega.') + '</span></div></div></div>' +
       '<div class="fg-gallery"><button type="button" data-act="fgtheme" data-v="0" aria-pressed="' + (selected === 0) + '"><span class="fg-thumb fg-auto">' + ic('brush', 26) + '</span><b>Automático</b></button>' +
-      themes[tipo].map(function (label, i) {
+      themes[tipo].concat(simple).map(function (label, i) {
         var v = i + 1;
-        return '<button type="button" data-act="fgtheme" data-v="' + v + '" aria-pressed="' + (v === selected) + '"><span class="fg-thumb fg-' + tipo + '-' + v + (v <= 3 ? ' fg-classic' : '') + '">' + art(tipo, v) + '<small>Frete grátis</small></span><b>' + esc(label) + '</b></button>';
+        return '<button type="button" data-act="fgtheme" data-v="' + v + '" aria-pressed="' + (v === selected) + '"><span class="fg-thumb fg-' + tipo + '-' + v + (v <= 3 ? ' fg-classic' : simpleClass(v)) + '">' + art(tipo, v) + '<small>Frete grátis</small></span><b>' + esc(label) + '</b></button>';
       }).join('') + '</div><div class="fg-editor-note"><p>' + (offer ? 'As condições continuam no painel de Entregas.' : 'Sem uma condição de frete grátis ativa, o cliente não vê essa faixa.') + '</p><button type="button" class="btn sm" data-act="tab" data-v="entregas">Configurar entrega</button></div></section>';
   };
   ACT.fgtheme = function (d) {
     var n = Number(d.v);
-    if (!Number.isInteger(n) || n < 0 || n > 6) return;
+    if (!Number.isInteger(n) || n < 0 || n > 11) return;
     if (n === 0) delete store().freteBanner;
     else store().freteBanner = n;
     save();
