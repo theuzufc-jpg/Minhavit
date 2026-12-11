@@ -3,9 +3,9 @@ export function iniciarApresentacao(root: HTMLElement) {
 'use strict';
 const $=s=>root.querySelector(s), $$=s=>Array.from(root.querySelectorAll(s));
 const menus={
- brasa:['Brasa Smash','Escolha o hambúrguer e personalize os adicionais.','/exemplo/brasa-smash'],
- pizza:['Forno Napoli','Explore as pizzas e escolha tamanho e sabores.','/exemplo/forno-napoli'],
- acai:['Açaí da Vila','Escolha o tamanho do açaí e monte com teus complementos.','/exemplo/acai-da-vila']
+ brasa:['Minha hamburgueria','Escolha o hambúrguer e personalize os adicionais.','/exemplo/estudio-hamburgueria'],
+ pizza:['Minha pizzaria','Explore as pizzas e escolha tamanho e sabores.','/exemplo/estudio-pizzaria'],
+ acai:['Meu açaí','Escolha o tamanho do açaí e monte com teus complementos.','/exemplo/estudio-acai']
 };
 const features={
  delivery:{tag:'PEDIDOS NO SEU LINK',title:'Delivery próprio, sem anotar tudo de novo.',text:'O cliente monta o pedido no teu cardápio, com tamanho, adicionais e observações. A loja acompanha pelo painel e configura as regras de entrega.',checks:['Entrega e retirada no mesmo cardápio','Taxa, mínimo e frete grátis conforme as regras da loja'],path:'/apresentacao/simulacao.html?tela=delivery',cta:'Abrir simulação do delivery',steps:[['Cliente escolhe','Produto, adicionais e observação'],['Pedido entra no painel','Equipe confere os dados'],['Loja acompanha','Preparo, retirada ou entrega']]},
