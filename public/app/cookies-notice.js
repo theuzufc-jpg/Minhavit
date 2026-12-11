@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  if (window.top !== window.self && /^\/exemplo\//.test(location.pathname) && new URLSearchParams(location.search).get("vitrine") === "1") return;
   var key = "mv_cookie_notice";
   var seen = false;
   try { seen = localStorage.getItem(key) === "1"; } catch (_) {}
