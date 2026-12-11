@@ -25,32 +25,6 @@
     return seen;
   }
   function designKeys(r) {return (r.templates||[]).filter(function(t){return TPL[t]&&(!window.mvTplOk||window.mvTplOk(t,'comida'));}).slice(0,3);}
-  function swatches(p){return p?[p.bg,p.p,p.a].map(function(h){return /^#[0-9a-f]{6}$/i.test(h)?'<i style="background:'+esc(h)+'"></i>':'';}).join(''):'';}
-  function addCats(s,names){
-    var cats=s.cats||(s.cats=[]), mapped=Object.create(null), added=0;
-    cats.forEach(function(c){if(key(c.n)&&!mapped[key(c.n)])mapped[key(c.n)]=c.id;});
-    names.forEach(function(name){
-      var k=key(name);if(!k||mapped[k])return;
-      var c={id:'c'+uid(),n:name};cats.push(c);mapped[k]=c.id;added++;
-    });
-    return {map:mapped,added:added};
-  }
-  function product(s,r,d,cat,preview){
-    var icon=typeof ART !== 'undefined'&&ART.copo?'copo':'tag';
-    var p={id:'p'+uid(),n:d.name,d:d.description||'',preco:d.price,img:'svg:'+icon+':'+s.pal.p,cat:cat,ativo:preview===true,grupos:JSON.parse(JSON.stringify(d.groups||[]))};
-    if(d.weight){p.porPeso=true;p.passoGramas=[50,100,250,500].indexOf(d.step)>=0?d.step:100;}
-    if(!preview)p.nicheDraft=r.id;
-    return p;
-  }
-  function sampleStore(s,r,t) {
-    var b=JSON.parse(JSON.stringify(s));b.template=t||b.template;b.pal=Object.assign({},(t&&TPL[t]&&TPL[t].pal)||r.pal||s.pal);
-    b.cats=[];b.prods=[];b.nichoPreview=true;
-    b.pag=Object.assign({},b.pag);b.banner={tipo:'padrao'};b.bio=r.description;
-    var cats=addCats(b,(r.categories||[]).concat((r.drafts||[]).map(function(d){return d.category;})));
-    b.prods=(r.drafts||[]).map(function(d){return product(b,r,d,cats.map[key(d.category)],true);});
-    return b;
-  }
-
   /* Extend the existing wizard; retain historical IDs so existing hooks keep working. */
   if(typeof SEGS!=='undefined'){
     C.concat(other).forEach(function(r){
@@ -91,7 +65,7 @@
     var oldGpr=gprList;gprList=function(s){
       var out=oldGpr(s),used=Object.create(null);
       out.forEach(function(entry){used[key(entry[1].g.n)]=true;});
-      choices(s).forEach(function(id){(groupsByNiche[id]||[]).forEach(function(entry){
+      (s.nicheSuggestions === true ? choices(s) : []).forEach(function(id){(groupsByNiche[id]||[]).forEach(function(entry){
         var name=key(entry[1].g.n);if(!used[name]){used[name]=true;out.push(entry);}
       });});
       return out;
@@ -104,8 +78,7 @@
   function state(s){
     if(!UI.nicheHub||UI.nicheHub.shop!==s.id){
       var active=choices(s);
-      var preset=active[0]||C[0].id;
-      UI.nicheHub={shop:s.id,ids:active,menuProfile:preset,lookProfile:preset,extra:'',template:'',preview:false,open:{},busy:false};
+      UI.nicheHub={shop:s.id,ids:active,extra:'',open:{},busy:false};
     }
     return UI.nicheHub;
   }
@@ -131,96 +104,40 @@
         '<p>Combine até '+NL+' tipos. O painel sugere opções pros seus itens sem mexer nos produtos publicados.</p><button type="button" class="btn p" data-act="nhapply" data-v="profiles"'+(!h.ids.length||h.busy?' disabled':'')+'>Salvar tipos de negócio</button>';
     });
   }
-  function extrasPanel(s){
-    var h=state(s);
-    return folded(s,'catalog','Categorias e exemplos','Itens de exemplo ficam desativados até você publicar.',function(){
-      var r=by[h.menuProfile]||C[0], pending=h.busy?' disabled':'';
-      var examples=(r.drafts||[]).map(function(d){
-        return '<li><span><b>'+esc(d.name)+'</b><small>'+esc((d.groups||[]).map(function(g){return g.n;}).join(' · ')||d.category)+'</small></span><b>'+esc(brl(d.price))+(d.weight?' / kg':'')+'</b></li>';
-      }).join('');
-      return '<label class="lbl">Tipo de negócio<select class="inp" data-in="niche.catalog" aria-label="Tipo de negócio"'+pending+'>'+menuOptions(r.id)+'</select></label>'+
-        '<div class="nh-chips">'+r.categories.map(function(c){return '<span>'+esc(c)+'</span>';}).join('')+'</div>'+
-        '<button type="button" class="btn sm" data-act="nhapply" data-v="cats"'+pending+'>Adicionar categorias</button>'+
-        (examples?'<ul class="nh-examples">'+examples+'</ul><button type="button" class="btn sm" data-act="nhapply" data-v="drafts"'+pending+'>Adicionar exemplos como rascunho</button>':'')+
-        '<p>Complementos e horários podem ser ajustados ao editar cada item.</p>';
-    });
-  }
-  function designsPanel(s){
-    var h=state(s);
-    return folded(s,'appearance','Modelos recomendados','Veja designs que combinam com o seu tipo de negócio.',function(){
-      var r=by[h.lookProfile]||C[0],ts=designKeys(r),pending=h.busy?' disabled':'';
-      return '<label class="lbl">Tipo de negócio<select class="inp" data-in="niche.look" aria-label="Tipo de negócio"'+pending+'>'+menuOptions(r.id)+'</select></label>'+
-       (ts.length?'<div class="nh-designs" aria-label="Sugestões de design">'+ts.map(function(t){
-        var p=TPL[t];return '<button type="button" class="nh-design" data-act="nhdesign" data-v="'+esc(t)+'" aria-pressed="'+(h.template===t)+'"'+pending+'><span>'+swatches(p.pal||r.pal)+'</span><b>'+esc(p.nome||'Modelo')+'</b></button>';
-       }).join('')+'</div><div class="nh-actions"><button type="button" class="btn sm" data-act="nhpreview" aria-expanded="'+!!h.preview+'"'+pending+'>'+(h.preview?'Fechar prévia':'Ver prévia com exemplos')+'</button><button type="button" class="btn p sm" data-act="nhapply" data-v="design"'+(!h.template||h.busy?' disabled':'')+'>Aplicar modelo e cores</button></div>':'<p>Para este tipo, escolha qualquer design na lista de modelos abaixo.</p>')+
-       (h.preview&&ts.length?'<div class="nh-preview"><b>Prévia com produtos fictícios</b><div class="phone">'+renderLoja(sampleStore(s,r,h.template||ts[0]),true)+'</div></div>':'');
-    });
-  }
-
   function insertAfter(html,pattern,content) {
     if(!content)return html;
     return pattern.test(html)?html.replace(pattern,function(hit){return hit+content;}):content+html;
   }
-  var oldCatalog=pCatalogo;
-  pCatalogo=function(s){
-    var h=oldCatalog(s);return s.tipo==='comida'?
-      insertAfter(h, /data-act="newprod"[^>]*>[\s\S]*?<\/button>\s*<\/div>\s*<\/div>/,extrasPanel(s)):h;
-  };
   var oldConfig=pConfig;
   pConfig=function(s){
-    var h=oldConfig(s);return s.tipo==='comida'?
-      insertAfter(h, /<h2[^>]*>Ajustes<\/h2>/,profilesPanel(s)):h;
+    var html=oldConfig(s), on=s.nicheSuggestions===true;
+    if(s.tipo!=='comida')return html;
+    var controls='<section class="card"><div class="row" style="justify-content:space-between"><div><h3>Sugestões por tipo de negócio</h3><p class="mut">Quando ligadas, você recebe sugestões de adicionais ao editar um produto. Nenhum item ou design é alterado.</p></div><button type="button" class="sw'+(on?' on':'')+'" role="switch" aria-label="Sugestões por tipo de negócio" aria-checked="'+on+'" data-act="nhtoggle"></button></div>'+ (on?profilesPanel(s):'')+'</section>';
+    return insertAfter(html, /<h2[^>]*>Ajustes<\/h2>/, controls);
   };
-  var oldAppearance=pAparencia;
-  pAparencia=function(s){
-    var h=oldAppearance(s);return s.tipo==='comida'&&(!UI.apsub||UI.apsub==='modelo')?
-      insertAfter(h, /<div class="apsub apsub-editor"[^>]*>[\s\S]*?<\/div>/,designsPanel(s)):h;
-  };
+  ACT.nhtoggle=function(){var s=store();s.nicheSuggestions=s.nicheSuggestions!==true;save();};
   var oldSet=setIn;setIn=function(k,v,ch){
-    if(/^niche\.(primary|extra|catalog|look)$/.test(k)){
-      var h=state(store());if(h.busy)return;
+    if(/^niche\.(primary|extra)$/.test(k)){
+      var h=state(store());if(h.busy||store().nicheSuggestions!==true)return;
       if(k==='niche.primary'&&by[v]){
         h.ids=[v].concat((h.ids.indexOf(v)>0?h.ids:h.ids.slice(1)).filter(function(id){return id!==v;})).slice(0,NL);
       }
       if(k==='niche.extra')h.extra=by[v]?v:'';
-      if(k==='niche.catalog'&&by[v])h.menuProfile=v;
-      if(k==='niche.look'&&by[v]){h.lookProfile=v;h.template='';h.preview=false;}
       render();return;
     }
     return oldSet(k,v,ch);
   };
   Object.assign(ACT,{
-    nhopen:function(d){var h=state(store());if(['profiles','catalog','appearance'].indexOf(d.v)>=0)h.open[d.v]=!h.open[d.v];},
+    nhopen:function(d){var h=state(store());if(d.v==='profiles')h.open.profiles=!h.open.profiles;},
     nhadd:function(){var h=state(store());if(h.busy||!by[h.extra])return;if(h.ids.indexOf(h.extra)>=0){toast('Esse tipo já foi escolhido.');return;}if(h.ids.length<NL)h.ids.push(h.extra);h.extra='';},
     nhremove:function(d){var h=state(store()),i=h.ids.indexOf(d.v);if(!h.busy&&i>0)h.ids.splice(i,1);},
-    nhdesign:function(d){var h=state(store());if(!h.busy&&designKeys(by[h.lookProfile]).indexOf(d.v)>=0)h.template=d.v;},
-    nhpreview:function(){var h=state(store());h.preview=!h.preview;},
     nhapply:function(d){
-      var s=store(),h=state(s),mode=d.v;
-      var r=by[mode==='design'?h.lookProfile:h.menuProfile];
-      if(h.busy||s.tipo!=='comida'||!r)return 'nav';
-      var msg;
-      if(mode==='profiles'){if(!h.ids.length)return 'nav';s.nicheProfiles=h.ids.slice();h.menuProfile=h.lookProfile=h.ids[0];h.template='';h.preview=false;msg='Perfis atualizados. Os grupos sugeridos já aparecem ao editar um item.';}
-      if(mode==='cats'){var c=addCats(s,r.categories);if(!c.added){toast('Essas categorias já estão no seu cardápio.');return 'nav';}msg='Categorias adicionadas ao cardápio.';}
-      if(mode==='design'){
-        if(designKeys(r).indexOf(h.template)<0)return 'nav';
-        s.template=h.template;
-        var t=TPL[h.template];if(t.pal)s.pal={p:t.pal.p,a:t.pal.a,bg:t.pal.bg,tx:t.pal.tx};
-        msg='Visual atualizado. Produtos, pedidos, QR Codes e entrega não mudaram.';
-      }
-      if(mode==='drafts'){
-        var ps=s.prods||[],ds=(r.drafts||[]).filter(function(d){return !ps.some(function(p){return key(p.n)===key(d.name);});});
-        if(!ds.length){toast('Os exemplos deste perfil já existem no cardápio.');return 'nav';}
-        if(s.plano!=='Essencial'&&ps.length+ds.length>15){toast('No teste grátis há espaço para 15 produtos, incluindo rascunhos.');return 'nav';}
-        var map=addCats(s,ds.map(function(d){return d.category;})).map;
-        s.prods=ps.concat(ds.map(function(d){return product(s,r,d,map[key(d.category)],false);}));
-        msg=ds.length+' '+(ds.length===1?'item adicionado':'itens adicionados')+' como rascunho no Cardápio.';
-      }
-      if(!msg)return 'nav';
-      h.busy=true;save();render();
-      Promise.resolve(window.mvSync?window.mvSync():true).then(function(ok){if(ok===true)toast(msg);})
+      var s=store(),h=state(s);
+      if(d.v!=='profiles'||h.busy||s.tipo!=='comida'||s.nicheSuggestions!==true||!h.ids.length)return 'nav';
+      s.nicheProfiles=h.ids.slice();h.busy=true;save();render();
+      Promise.resolve(window.mvSync?window.mvSync():true).then(function(ok){if(ok===true)toast('Tipos salvos. Os adicionais sugeridos aparecem ao editar o item.');})
         .catch(function(){toast('Não foi possível salvar. Atualize a loja e tente novamente.');})
-        .finally(function(){h.busy=false;if(['catalogo','aparencia','config'].indexOf(UI.tab)>=0)render();});
+        .finally(function(){h.busy=false;if(UI.tab==='config')render();});
       return 'nav';
     }
   });

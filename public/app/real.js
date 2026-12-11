@@ -93,16 +93,23 @@
     r.onload = function () { var im = new Image(); im.onload = function () { var k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c); }; im.onerror = function () { toast('Não deu para abrir essa imagem'); }; im.src = r.result; };
     r.readAsDataURL(f);
   }
-  resizeFile = function (f, cb) {
+  resizeFile = function (f, cb, kind) {
     if (M !== 'painel') { shrink(f, 1400, function (c) { cb(c.toDataURL('image/jpeg', .82)); }); return; }
-    shrink(f, 1400, function (c) {
-      c.toBlob(function (blob) {
-        api('/api/painel/upload', { body: { contentType: 'image/jpeg' } }).then(function (u) {
-          return fetch(R.supabaseUrl + '/storage/v1/object/upload/sign/public/' + u.path + '?token=' + encodeURIComponent(u.token), { method: 'PUT', headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'false' }, body: blob })
-            .then(function (r) { if (!r.ok) throw new Error('Não deu para enviar a foto.'); cb(u.url); });
-        }).catch(function (e) { toast(e.message); });
-      }, 'image/jpeg', .85);
-    });
+    function send(blob) {
+      if(!blob){toast('Não foi possível preparar a foto.');return;}
+      var ct = blob.type;
+      api('/api/painel/upload', { body: { contentType: ct } }).then(function (u) {
+        return fetch(R.supabaseUrl + '/storage/v1/object/upload/sign/public/' + u.path + '?token=' + encodeURIComponent(u.token), { method: 'PUT', headers: { 'Content-Type': ct, 'x-upsert': 'false' }, body: blob })
+          .then(function (r) { if (!r.ok) throw new Error('Não deu para enviar a foto.'); cb(u.url); });
+      }).catch(function (e) { toast(e.message); });
+    }
+    if(kind==='logo'||kind==='banner'){
+      if(!['image/jpeg','image/png','image/webp'].includes(f.type)){toast('Use uma foto JPG, PNG ou WebP.');return;}
+      if(f.size<=6*1024*1024){send(f);return;} // Preserve pixels and transparency on typical uploads.
+      shrink(f, 2560, function(c){c.toBlob(function(b){if(b&&b.size>6*1024*1024){toast('A foto é grande demais. Use um arquivo de até 6 MB.');return;}send(b);}, f.type, .95);});
+      return;
+    }
+    shrink(f, 1800, function(c){c.toBlob(send,'image/jpeg',.9);});
   };
 
   if (M === 'painel') painel(); else cliente();

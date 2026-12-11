@@ -11,11 +11,52 @@ import { normalizeItemHours } from "@/lib/app/itemHours";
 const slugify = (s: string) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "minha-loja";
 const RESERVED = new Set(["painel", "entrar", "loja", "pedido", "api", "app", "admin", "dono", "nova-senha", "img", "exemplo", "entregador", "caixa", "extrato"]);
 
-function clean(cfg: any) {
+const numberOrCenter = (value: unknown) => value == null || !Number.isFinite(Number(value))
+  ? 50 : Math.max(0, Math.min(100, Math.round(Number(value))));
+function frame(raw: any) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  return {
+    x: numberOrCenter(raw.x), y: numberOrCenter(raw.y),
+    fit: raw.fit === "contain" ? "contain" : "cover",
+    shape: ["square", "round", "wide", "portrait"].includes(raw.shape) ? raw.shape : "",
+  };
+}
+function storeCoverVideo(url: unknown, id: number): boolean {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!base || typeof url !== "string" || url.length > 500) return false;
+  try {
+    const u = new URL(url);
+    return u.origin === new URL(base).origin && !u.username && !u.password && !u.search && !u.hash &&
+      new RegExp(String.raw`^/storage/v1/object/public/public/lojas/${id}/[0-9]+-[a-f0-9]{8}\.(mp4|webm)$`).test(u.pathname);
+  } catch { return false; }
+}
+
+function clean(cfg: any, storeId?: number) {
   if (!cfg || typeof cfg !== "object") throw new HttpError(400, "Dados inválidos.");
   const c = tipoNorm(stripDataUrls(cfg));
   delete c.id; delete c.assin; delete c.revision; delete c.food3dUsage; delete c.food3dWait;
   delete c.operacao;
+  if (c.nicheSuggestions !== true || c.tipo !== "comida") delete c.nicheSuggestions;
+  if (c.logo?.frame) c.logo.frame = frame(c.logo.frame);
+  if (c.banner && typeof c.banner === "object") {
+    if (c.banner.frame) c.banner.frame = frame(c.banner.frame);
+    if (c.banner.video && (!storeId || !storeCoverVideo(c.banner.video, storeId))) throw new HttpError(400, "Envie um vídeo pelo painel desta loja.");
+    if (c.banner.tipo === "video" && !c.banner.video) c.banner.tipo = c.banner.img ? "foto" : "padrao";
+  }
+  if (c.rec?.fid && typeof c.rec.fid === "object") {
+    for (const key of ["sealImage", "rewardImage"]) {
+      const raw = c.rec.fid[key];
+      if (raw === undefined) continue;
+      let allowed = false;
+      if (typeof raw === "string" && raw.length <= 500 && process.env.NEXT_PUBLIC_SUPABASE_URL) {
+        try {
+          const url = new URL(raw);
+          allowed = url.protocol === "https:" && url.origin === new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin && !url.username && !url.password && !url.hash && !url.search && !!storeId && new RegExp(String.raw`^/storage/v1/object/public/public/lojas/${storeId}/[0-9]+-[a-f0-9]{8}\.(jpg|png|webp)$`).test(url.pathname);
+        } catch {}
+      }
+      if (!allowed) delete c.rec.fid[key];
+    }
+  }
   delete c.pushSubs; // inscrições antigas; avisos agora são só internos
   if(c.unidades!==undefined){
     if(!Array.isArray(c.unidades)||c.unidades.length>10)throw new HttpError(400,"Cadastre até 10 pontos de retirada.");
@@ -29,6 +70,11 @@ function clean(cfg: any) {
   } else delete c.nicheProfiles;
   if (Array.isArray(c.prods)) for (const p of c.prods) {
     delete p.modelJob;
+    if (p.mediaFrames && typeof p.mediaFrames === "object") {
+      const card = frame(p.mediaFrames.card), detail = frame(p.mediaFrames.detail);
+      if (card || detail) p.mediaFrames = { card, detail };
+      else delete p.mediaFrames;
+    } else delete p.mediaFrames;
     if (c.tipo === "comida" && p.itemHours?.on === true) {
       const hours = normalizeItemHours(p.itemHours);
       if (!hours) throw new HttpError(400, "Selecione os dias e dois horários diferentes para a disponibilidade do item.");
@@ -69,7 +115,7 @@ function clean(cfg: any) {
       delete c.marketing.promo;
     } else delete c.marketing.promos;
   } else delete c.marketing;
-  if (!Number.isInteger(c.freteBanner) || c.freteBanner < 1 || c.freteBanner > 6) delete c.freteBanner;
+  if (!Number.isInteger(c.freteBanner) || c.freteBanner < 1 || c.freteBanner > 11) delete c.freteBanner;
   if (JSON.stringify(c).length > 900_000) throw new HttpError(400, "A loja ficou grande demais. Use menos fotos.");
   return c;
 }
@@ -111,7 +157,7 @@ export async function PUT(req: Request) {
     const { store: row, db } = await requireStore();
     const { config } = await req.json();
     if (!config?.revision || config.revision !== row.updated_at) throw new HttpError(409, "A loja mudou em outra tela ou recebeu pedidos. Atualize o painel e confira antes de salvar.");
-    const c = clean(config);
+    const c = clean(config, row.id);
     for (const p of c.prods || []) if (p.model3d) {
       if (!publicModelUrl(p.model3d, row.id)) throw new HttpError(400, "Modelo 3D inválido.");
       const previous = row.config?.prods?.find((x: any) => x.id === p.id);

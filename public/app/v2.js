@@ -410,8 +410,14 @@ editHTML = function () {
 };
 document.addEventListener('change', function (e) {
   var f = e.target.getAttribute && e.target.getAttribute('data-files'); if (!f || !UI.edit) return;
-  var fl = Array.prototype.slice.call(e.target.files || []).slice(0, 8 - (UI.edit.imgs || []).length), left = fl.length;
-  fl.forEach(function (file) { resizeFile(file, function (url) { UI.edit.imgs.push(url); if (--left === 0) { UI.edit.img = UI.edit.imgs[0]; render(); toast(fl.length > 1 ? fl.length + ' fotos enviadas' : 'Foto enviada'); } }); });
+  var editing=UI.edit, owner=store().id;
+  var fl = Array.prototype.slice.call(e.target.files || []).slice(0, 8 - (editing.imgs || []).length), received=[];
+  fl.forEach(function (file,index) {resizeFile(file,function(url){
+    if(UI.edit!==editing||store().id!==owner){toast('O item mudou antes de salvar. Envie as fotos novamente.');return;}
+    received[index]=url;
+    editing.imgs=(editing.imgs||[]).filter(function(x){return !received.includes(x);}).concat(received.filter(Boolean));
+    editing.img=editing.imgs[0];render();toast('Foto enviada');
+  });});
 });
 
 /* ---------- painel: entregas organizadas ---------- */
