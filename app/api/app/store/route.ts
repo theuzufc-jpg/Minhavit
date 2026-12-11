@@ -16,6 +16,20 @@ function clean(cfg: any) {
   const c = tipoNorm(stripDataUrls(cfg));
   delete c.id; delete c.assin; delete c.revision; delete c.food3dUsage; delete c.food3dWait;
   delete c.operacao;
+  if (c.rec?.fid && typeof c.rec.fid === "object") {
+    for (const key of ["sealImage", "rewardImage"]) {
+      const raw = c.rec.fid[key];
+      if (raw === undefined) continue;
+      let allowed = false;
+      if (typeof raw === "string" && raw.length <= 500 && process.env.NEXT_PUBLIC_SUPABASE_URL) {
+        try {
+          const url = new URL(raw);
+          allowed = url.protocol === "https:" && url.origin === new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin && !url.username && !url.password && !url.hash && !url.search && /^\/storage\/v1\/object\/public\/public\/lojas\/[a-z0-9-]+\/\d+-[a-f0-9]+\.(jpg|png|webp)$/i.test(url.pathname);
+        } catch {}
+      }
+      if (!allowed) delete c.rec.fid[key];
+    }
+  }
   delete c.pushSubs; // inscrições antigas; avisos agora são só internos
   if(c.unidades!==undefined){
     if(!Array.isArray(c.unidades)||c.unidades.length>10)throw new HttpError(400,"Cadastre até 10 pontos de retirada.");
