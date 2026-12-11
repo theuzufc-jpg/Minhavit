@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Teste um pedido fictício no cardápio, na cozinha, na entrega e no caixa da Mypeddi.">
+<title>Um pedido do começo ao fim · Mypeddi</title>
+<link rel="icon" href="/logo.svg"><link rel="stylesheet" href="./jornada.css"><script src="./jornada.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="wrap topbar"><a class="brand" href="/"><img src="/logo.svg" alt="" width="28" height="24">Mypeddi</a><a href="/#recursos">Voltar aos recursos</a></div></header>
+<main class="wrap">
+<div class="intro"><p class="label">● DEMONSTRAÇÃO INTERATIVA</p><h1>Um pedido.<br><em>Do começo ao fim.</em></h1><p>Monte o lanche no celular e veja o mesmo pedido chegar à cozinha, sair para entrega e entrar no relatório.</p><span class="notice">Dados fictícios · sem cobrança ou mensagens reais</span></div>
+<ol class="steps" aria-label="Etapas da demonstração">
+<li aria-current="step"><span></span> Cardápio</li><li><span></span> Cozinha</li><li><span></span> Delivery</li><li><span></span> Caixa</li><li><span></span> Relatório</li>
+</ol>
+<div class="stage">
+<article id="scene" class="scene" aria-labelledby="scene-title">
+<div class="scene-head"><span id="screen-label">01 / VISÃO DO CLIENTE</span><h2 id="scene-title" tabindex="-1">Faça teu pedido</h2><p id="scene-help">Escolha os adicionais e envie o pedido para a cozinha.</p></div>
+<div id="panel" class="panel">
+<div class="product"><img src="/midia-demonstracao/caa2aa5148cf3a06c06ddde5.webp" width="112" height="112" alt="Foto do Duplo Cheddar"><div><p class="label">MINHA HAMBURGUERIA</p><h3>Duplo Cheddar</h3><p>Duas carnes, cheddar e cebola caramelizada.</p><b>R$ 32,90</b></div></div>
+<fieldset><legend>Deixa do teu jeito</legend><label class="choice"><input type="checkbox" id="no-onion" checked> Sem cebola</label><label class="choice"><input type="checkbox" id="bacon"> Bacon extra <span>+ R$ 4,00</span></label></fieldset>
+</div>
+<div class="scene-action"><button id="next" type="button" disabled>Enviar pedido de teste</button></div>
+<noscript><p>Ative o JavaScript para interagir ou volte à <a href="/#recursos">página de recursos</a>.</p></noscript>
+</article>
+<aside class="receipt" aria-label="Resumo do pedido">
+<p class="label">MESMO PEDIDO EM TODAS AS TELAS</p><div class="receipt-head"><strong>Pedido #104</strong><span id="badge">Rascunho</span></div>
+<div class="ticket"><b>1× Duplo Cheddar</b><p id="ticket-options">Sem cebola</p><p>Entrega de demonstração</p></div>
+<dl><div><dt>Subtotal</dt><dd id="subtotal">R$ 32,90</dd></div><div><dt>Entrega</dt><dd>R$ 5,00</dd></div><div class="total"><dt>Total</dt><dd id="total">R$ 37,90</dd></div></dl>
+<p id="update" class="sr" role="status" aria-live="polite"></p>
+<button class="reset" id="reset" type="button" disabled>Reiniciar simulação</button>
+</aside>
+</div>
+<section class="end"><div><p class="label">EXPLORE TAMBÉM</p><h2>Veja os cardápios de exemplo</h2><p>Três lojas com identidades e opções diferentes. Nenhuma recebe pedidos reais.</p></div><a href="/#cardapio">Escolher um cardápio <span aria-hidden="true">→</span></a></section>
+</main>
+</body></html>
