@@ -94,3 +94,13 @@
 .sumc b{display:block;font-size:15px}.sumc small{font-size:12.5px}
 .sumc .btn{flex:none;gap:6px}
 @media(max-width:700px){.cpa{width:100%;justify-content:flex-end}}
+
+/* Imagens personalizadas do cartão fidelidade */
+.fid-custom-img{width:82%;height:82%;object-fit:contain;display:block;margin:auto;border-radius:5px}
+.fid-image-editor{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start;padding:12px;border:1px solid var(--ln);border-radius:12px}
+.fid-image-preview{width:48px;height:48px;display:grid;place-items:center;background:var(--soft);color:var(--b);font-size:22px;font-weight:800;border-radius:10px}
+.fid-image-editor small{display:block;font-size:13px;margin-top:2px;color:var(--mut)}
+.fid-image-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.fid-image-upload{position:relative;cursor:pointer;overflow:hidden}
+.fid-image-upload:focus-within{outline:2px solid var(--b);outline-offset:2px}
+.fid-image-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}

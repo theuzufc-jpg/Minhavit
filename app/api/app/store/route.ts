@@ -43,6 +43,20 @@ function clean(cfg: any, storeId?: number) {
     if (c.banner.video && (!storeId || !storeCoverVideo(c.banner.video, storeId))) throw new HttpError(400, "Envie um vídeo pelo painel desta loja.");
     if (c.banner.tipo === "video" && !c.banner.video) c.banner.tipo = c.banner.img ? "foto" : "padrao";
   }
+  if (c.rec?.fid && typeof c.rec.fid === "object") {
+    for (const key of ["sealImage", "rewardImage"]) {
+      const raw = c.rec.fid[key];
+      if (raw === undefined) continue;
+      let allowed = false;
+      if (typeof raw === "string" && raw.length <= 500 && process.env.NEXT_PUBLIC_SUPABASE_URL) {
+        try {
+          const url = new URL(raw);
+          allowed = url.protocol === "https:" && url.origin === new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin && !url.username && !url.password && !url.hash && !url.search && !!storeId && new RegExp(String.raw`^/storage/v1/object/public/public/lojas/${storeId}/[0-9]+-[a-f0-9]{8}\.(jpg|png|webp)$`).test(url.pathname);
+        } catch {}
+      }
+      if (!allowed) delete c.rec.fid[key];
+    }
+  }
   delete c.pushSubs; // inscrições antigas; avisos agora são só internos
   if(c.unidades!==undefined){
     if(!Array.isArray(c.unidades)||c.unidades.length>10)throw new HttpError(400,"Cadastre até 10 pontos de retirada.");
