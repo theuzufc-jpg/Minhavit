@@ -1,0 +1,1248 @@
+[
+  {
+    "id": "pub-estudio-brasa",
+    "tipo": "comida",
+    "segmento": "Hamburgueria",
+    "nome": "Minha hamburgueria",
+    "bio": "Carne na chapa, pão brioche e molho da casa. Só burgers.",
+    "template": "nc-vidro-1",
+    "pal": {
+      "p": "#F68D31",
+      "a": "#F5D247",
+      "bg": "#0C0C0E",
+      "tx": "#F4F4F5"
+    },
+    "logo": {
+      "img": "/midia-demonstracao/563e5c62971f0f236b189d6a.jpg"
+    },
+    "banner": {
+      "tipo": "foto",
+      "img": "/midia-demonstracao/56dd3f81c3fadd7c35bd572e.jpg",
+      "oldimg": "/midia-demonstracao/ef6322183f86909cc8813272.webp"
+    },
+    "horarios": {
+      "abre": "00:00",
+      "fecha": "23:59",
+      "dias": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "pausada": false,
+    "preparo": "30–45 min",
+    "agendamento": true,
+    "cats": [
+      {
+        "id": "burg",
+        "n": "Burgers"
+      }
+    ],
+    "prods": [
+      {
+        "id": "p20",
+        "n": "Smash Clássico",
+        "d": "Blend 90 g, queijo prato, picles e molho da casa no brioche.",
+        "preco": 2290,
+        "img": "/midia-demonstracao/ef6322183f86909cc8813272.webp",
+        "imgs": [
+          "/midia-demonstracao/ef6322183f86909cc8813272.webp"
+        ],
+        "cat": "burg",
+        "dest": false,
+        "grupos": [
+          {
+            "n": "Ponto da carne",
+            "obrig": true,
+            "min": 1,
+            "max": 1,
+            "ops": [
+              {
+                "n": "Mal passado",
+                "p": 0
+              },
+              {
+                "n": "Ao ponto",
+                "p": 0
+              },
+              {
+                "n": "Bem passado",
+                "p": 0
+              }
+            ]
+          },
+          {
+            "n": "Adicionais",
+            "obrig": false,
+            "min": 0,
+            "max": 5,
+            "ops": [
+              {
+                "n": "Bacon",
+                "p": 400,
+                "img": "ing:bacon"
+              },
+              {
+                "n": "Cheddar",
+                "p": 300,
+                "img": "ing:cheddar"
+              },
+              {
+                "n": "Ovo",
+                "p": 250,
+                "img": "ing:ovo"
+              },
+              {
+                "n": "Cebola caramelizada",
+                "p": 300,
+                "img": "ing:cebola-caramelizada"
+              },
+              {
+                "n": "Picles",
+                "p": 200,
+                "img": "ing:picles"
+              },
+              {
+                "n": "Carne extra 120 g",
+                "p": 700,
+                "img": "ing:carne-hamburguer"
+              }
+            ]
+          },
+          {
+            "n": "Molhos",
+            "obrig": false,
+            "min": 0,
+            "max": 3,
+            "ops": [
+              {
+                "n": "Maionese da casa",
+                "p": 0,
+                "img": "ing:maionese"
+              },
+              {
+                "n": "Ketchup",
+                "p": 0,
+                "img": "ing:ketchup"
+              },
+              {
+                "n": "Mostarda",
+                "p": 0,
+                "img": "ing:mostarda"
+              },
+              {
+                "n": "Barbecue",
+                "p": 0,
+                "img": "ing:barbecue"
+              },
+              {
+                "n": "Maionese verde",
+                "p": 0,
+                "img": "ing:maionese-verde"
+              }
+            ]
+          }
+        ],
+        "ativo": true,
+        "serve": 1
+      },
+      {
+        "id": "p21",
+        "n": "Duplo Cheddar",
+        "d": "Duas carnes, muito cheddar e cebola caramelizada.",
+        "preco": 3290,
+        "img": "/midia-demonstracao/caa2aa5148cf3a06c06ddde5.webp",
+        "imgs": [
+          "/midia-demonstracao/caa2aa5148cf3a06c06ddde5.webp"
+        ],
+        "cat": "burg",
+        "dest": false,
+        "grupos": [
+          {
+            "n": "Ponto da carne",
+            "obrig": true,
+            "min": 1,
+            "max": 1,
+            "ops": [
+              {
+                "n": "Mal passado",
+                "p": 0
+              },
+              {
+                "n": "Ao ponto",
+                "p": 0
+              },
+              {
+                "n": "Bem passado",
+                "p": 0
+              }
+            ]
+          },
+          {
+            "n": "Adicionais",
+            "obrig": false,
+            "min": 0,
+            "max": 5,
+            "ops": [
+              {
+                "n": "Bacon",
+                "p": 400,
+                "img": "ing:bacon"
+              },
+              {
+                "n": "Cheddar",
+                "p": 300,
+                "img": "ing:cheddar"
+              },
+              {
+                "n": "Ovo",
+                "p": 250,
+                "img": "ing:ovo"
+              },
+              {
+                "n": "Cebola caramelizada",
+                "p": 300,
+                "img": "ing:cebola-caramelizada"
+              },
+              {
+                "n": "Picles",
+                "p": 200,
+                "img": "ing:picles"
+              },
+              {
+                "n": "Carne extra 120 g",
+                "p": 700,
+                "img": "ing:carne-hamburguer"
+              }
+            ]
+          },
+          {
+            "n": "Molhos",
+            "obrig": false,
+            "min": 0,
+            "max": 3,
+            "ops": [
+              {
+                "n": "Maionese da casa",
+                "p": 0,
+                "img": "ing:maionese"
+              },
+              {
+                "n": "Ketchup",
+                "p": 0,
+                "img": "ing:ketchup"
+              },
+              {
+                "n": "Mostarda",
+                "p": 0,
+                "img": "ing:mostarda"
+              },
+              {
+                "n": "Barbecue",
+                "p": 0,
+                "img": "ing:barbecue"
+              },
+              {
+                "n": "Maionese verde",
+                "p": 0,
+                "img": "ing:maionese-verde"
+              }
+            ]
+          }
+        ],
+        "ativo": true,
+        "serve": 1
+      },
+      {
+        "id": "p22",
+        "n": "Bacon Supremo",
+        "d": "Carne 150 g, bacon crocante, queijo e barbecue.",
+        "preco": 3190,
+        "img": "/midia-demonstracao/892fb7063c11d5dfa18a92fa.webp",
+        "imgs": [
+          "/midia-demonstracao/892fb7063c11d5dfa18a92fa.webp"
+        ],
+        "cat": "burg",
+        "dest": false,
+        "grupos": [
+          {
+            "n": "Ponto da carne",
+            "obrig": true,
+            "min": 1,
+            "max": 1,
+            "ops": [
+              {
+                "n": "Mal passado",
+                "p": 0
+              },
+              {
+                "n": "Ao ponto",
+                "p": 0
+              },
+              {
+                "n": "Bem passado",
+                "p": 0
+              }
+            ]
+          },
+          {
+            "n": "Adicionais",
+            "obrig": false,
+            "min": 0,
+            "max": 5,
+            "ops": [
+              {
+                "n": "Bacon",
+                "p": 400,
+                "img": "ing:bacon"
+              },
+              {
+                "n": "Cheddar",
+                "p": 300,
+                "img": "ing:cheddar"
+              },
+              {
+                "n": "Ovo",
+                "p": 250,
+                "img": "ing:ovo"
+              },
+              {
+                "n": "Cebola caramelizada",
+                "p": 300,
+                "img": "ing:cebola-caramelizada"
+              },
+              {
+                "n": "Picles",
+                "p": 200,
+                "img": "ing:picles"
+              },
+              {
+                "n": "Carne extra 120 g",
+                "p": 700,
+                "img": "ing:carne-hamburguer"
+              }
+            ]
+          },
+          {
+            "n": "Molhos",
+            "obrig": false,
+            "min": 0,
+            "max": 3,
+            "ops": [
+              {
+                "n": "Maionese da casa",
+                "p": 0,
+                "img": "ing:maionese"
+              },
+              {
+                "n": "Ketchup",
+                "p": 0,
+                "img": "ing:ketchup"
+              },
+              {
+                "n": "Mostarda",
+                "p": 0,
+                "img": "ing:mostarda"
+              },
+              {
+                "n": "Barbecue",
+                "p": 0,
+                "img": "ing:barbecue"
+              },
+              {
+                "n": "Maionese verde",
+                "p": 0,
+                "img": "ing:maionese-verde"
+              }
+            ]
+          }
+        ],
+        "ativo": true,
+        "serve": 1
+      }
+    ],
+    "marketing": {
+      "videos": [],
+      "promo": {}
+    },
+    "entrega": {
+      "local": {
+        "on": true,
+        "minimo": 2000,
+        "gratisAcima": 0,
+        "bairros": []
+      },
+      "retirada": {
+        "on": true,
+        "endereco": "Somente demonstração",
+        "tempo": "20 min"
+      },
+      "brasil": {
+        "on": false,
+        "conectado": false,
+        "transp": []
+      }
+    },
+    "slug": "estudio-hamburgueria",
+    "whatsapp": "",
+    "cidade": "Demonstração",
+    "pag": {},
+    "receb": {
+      "modo": "chave",
+      "mpOk": false,
+      "auto": {},
+      "chave": {
+        "v": "",
+        "nome": "Minha hamburgueria"
+      }
+    },
+    "rec": {
+      "aval": {
+        "on": false,
+        "list": []
+      },
+      "mesa": {
+        "on": false
+      },
+      "fid": {
+        "on": false
+      },
+      "cupons": {
+        "on": false,
+        "list": []
+      },
+      "comanda": {
+        "on": false,
+        "auto": false
+      },
+      "som": {
+        "on": false
+      }
+    },
+    "plano": "Profissional"
+  },
+  {
+    "id": "pub-estudio-pizza",
+    "tipo": "comida",
+    "segmento": "Pizzaria",
+    "nome": "Minha pizzaria",
+    "bio": "Pizza artesanal, massa de fermentação lenta e borda bem tostada.",
+    "template": "comida-app2",
+    "pal": {
+      "p": "#B3261E",
+      "a": "#2E6B3A",
+      "bg": "#ffffff",
+      "tx": "#2A1B14"
+    },
+    "logo": {
+      "img": "/midia-demonstracao/33c2bc187fa5cbe6a57f018c.jpg"
+    },
+    "banner": {
+      "tipo": "foto",
+      "img": "/midia-demonstracao/1dcb962c14dc4b39491ba26e.jpg"
+    },
+    "horarios": {
+      "abre": "00:00",
+      "fecha": "23:59",
+      "dias": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "pausada": false,
+    "preparo": "30–45 min",
+    "agendamento": true,
+    "cats": [
+      {
+        "id": "pz",
+        "n": "Pizzas salgadas"
+      }
+    ],
+    "prods": [
+      {
+        "id": "p33",
+        "n": "Margherita",
+        "d": "Molho de tomate, mussarela, manjericão fresco e azeite.",
+        "preco": 3990,
+        "img": "/midia-demonstracao/1262851ac031a1d5f5434e47.webp",
+        "imgs": [
+          "/midia-demonstracao/1262851ac031a1d5f5434e47.webp"
+        ],
+        "cat": "pz",
+        "dest": false,
+        "grupos": [
+          {
+            "n": "Tamanho",
+            "obrig": true,
+            "min": 1,
+            "max": 1,
+            "ops": [
+              {
+                "n": "Broto (4 fatias)",
+                "p": 0
+              },
+              {
+                "n": "Média (6 fatias)",
+                "p": 1000
+              },
+              {
+                "n": "Grande (8 fatias)",
+                "p": 2000
+              }
+            ]
+          },
+          {
+            "n": "Borda",
+            "obrig": false,
+            "min": 0,
+            "max": 1,
+            "ops": [
+              {
+                "n": "Borda de requeijão",
+                "p": 800,
+                "img": "ing:catupiry-borda"
+              },
+              {
+                "n": "Borda de cheddar",
+                "p": 800,
+                "img": "ing:cheddar-cremoso"
+              },
+              {
+                "n": "Borda de chocolate",
+                "p": 900,
+                "img": "ing:chocolate"
+              }
+            ]
+          }
+        ],
+        "ativo": true,
+        "serve": 2
+      },
+      {
+        "id": "p35",
+        "n": "Pepperoni",
+        "d": "Pepperoni em fatias e mussarela.",
+        "preco": 4490,
+        "img": "/midia-demonstracao/ce2a4e8178d6956997089362.webp",
+        "imgs": [
+          "/midia-demonstracao/ce2a4e8178d6956997089362.webp"
+        ],
+        "cat": "pz",
+        "dest": false,
+        "grupos": [
+          {
+            "n": "Tamanho",
+            "obrig": true,
+            "min": 1,
+            "max": 1,
+            "ops": [
+              {
+                "n": "Broto (4 fatias)",
+                "p": 0
+              },
+              {
+                "n": "Média (6 fatias)",
+                "p": 1000
+              },
+              {
+                "n": "Grande (8 fatias)",
+                "p": 2000
+              }
+            ]
+          },
+          {
+            "n": "Borda",
+            "obrig": false,
+            "min": 0,
+            "max": 1,
+            "ops": [
+              {
+                "n": "Borda de requeijão",
+                "p": 800,
+                "img": "ing:catupiry-borda"
+              },
+              {
+                "n": "Borda de cheddar",
+                "p": 800,
+                "img": "ing:cheddar-cremoso"
+              },
+              {
+                "n": "Borda de chocolate",
+                "p": 900,
+                "img": "ing:chocolate"
+              }
+            ]
+          }
+        ],
+        "ativo": true,
+        "serve": 2
+      },
+      {
+        "id": "p36",
+        "n": "Quatro queijos",
+        "d": "Mussarela, parmesão, provolone e requeijão.",
+        "preco": 4290,
+        "img": "/midia-demonstracao/50a903793ac03f6fdc4c0de7.webp",
+        "imgs": [
+          "/midia-demonstracao/50a903793ac03f6fdc4c0de7.webp"
+        ],
+        "cat": "pz",
+        "dest": false,
+        "grupos": [
+          {
+            "n": "Tamanho",
+            "obrig": true,
+            "min": 1,
+            "max": 1,
+            "ops": [
+              {
+                "n": "Broto (4 fatias)",
+                "p": 0
+              },
+              {
+                "n": "Média (6 fatias)",
+                "p": 1000
+              },
+              {
+                "n": "Grande (8 fatias)",
+                "p": 2000
+              }
+            ]
+          },
+          {
+            "n": "Borda",
+            "obrig": false,
+            "min": 0,
+            "max": 1,
+            "ops": [
+              {
+                "n": "Borda de requeijão",
+                "p": 800,
+                "img": "ing:catupiry-borda"
+              },
+              {
+                "n": "Borda de cheddar",
+                "p": 800,
+                "img": "ing:cheddar-cremoso"
+              },
+              {
+                "n": "Borda de chocolate",
+                "p": 900,
+                "img": "ing:chocolate"
+              }
+            ]
+          }
+        ],
+        "ativo": true,
+        "serve": 2
+      }
+    ],
+    "freteBanner": 6,
+    "marketing": {
+      "videos": [],
+      "promo": {}
+    },
+    "entrega": {
+      "local": {
+        "on": true,
+        "minimo": 2000,
+        "gratisAcima": 8000,
+        "bairros": []
+      },
+      "retirada": {
+        "on": true,
+        "endereco": "Somente demonstração",
+        "tempo": "20 min"
+      },
+      "brasil": {
+        "on": false,
+        "conectado": false,
+        "transp": []
+      }
+    },
+    "slug": "estudio-pizzaria",
+    "whatsapp": "",
+    "cidade": "Demonstração",
+    "pag": {},
+    "receb": {
+      "modo": "chave",
+      "mpOk": false,
+      "auto": {},
+      "chave": {
+        "v": "",
+        "nome": "Minha pizzaria"
+      }
+    },
+    "rec": {
+      "aval": {
+        "on": false,
+        "list": []
+      },
+      "mesa": {
+        "on": false
+      },
+      "fid": {
+        "on": false
+      },
+      "cupons": {
+        "on": false,
+        "list": []
+      },
+      "comanda": {
+        "on": false,
+        "auto": false
+      },
+      "som": {
+        "on": false
+      }
+    },
+    "plano": "Profissional"
+  },
+  {
+    "id": "pub-estudio-acai",
+    "tipo": "comida",
+    "segmento": "Açaíteria",
+    "nome": "Meu açaí",
+    "bio": "Escolha o tamanho, a base e os seus complementos.",
+    "template": "limpo-roxo",
+    "pal": {
+      "p": "#7C3AED",
+      "a": "#FFB800",
+      "bg": "#F5F6F8",
+      "tx": "#111827"
+    },
+    "logo": {
+      "img": "/midia-demonstracao/9427a7d69d383d331f1a16c4.jpg"
+    },
+    "banner": {
+      "tipo": "foto",
+      "img": "/midia-demonstracao/f95833d0d870d2799e57d39f.jpg"
+    },
+    "horarios": {
+      "abre": "00:00",
+      "fecha": "23:59",
+      "dias": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "pausada": false,
+    "preparo": "30–45 min",
+    "agendamento": true,
+    "cats": [
+      {
+        "id": "copo",
+        "n": "Monte seu açaí"
+      },
+      {
+        "id": "tig",
+        "n": "Tigelas"
+      }
+    ],
+    "prods": [
+      {
+        "id": "p6",
+        "n": "Açaí clássico 300 ml",
+        "d": "Monte do seu jeito: escolha o açaí, 4 acompanhamentos e 2 caldas.",
+        "preco": 1200,
+        "img": "/midia-demonstracao/93c6488b6c50de95661c2d76.webp",
+        "imgs": [
+          "/midia-demonstracao/93c6488b6c50de95661c2d76.webp"
+        ],
+        "cat": "copo",
+        "dest": false,
+        "grupos": [
+          {
+            "n": "Escolha o açaí",
+            "obrig": true,
+            "min": 1,
+            "max": 1,
+            "ops": [
+              {
+                "n": "Açaí tradicional",
+                "p": 0,
+                "img": "ing:acai"
+              },
+              {
+                "n": "Açaí com morango",
+                "p": 0,
+                "img": "ing:acai-morango"
+              },
+              {
+                "n": "Açaí com banana",
+                "p": 0,
+                "img": "ing:acai-banana"
+              },
+              {
+                "n": "Açaí zero açúcar",
+                "p": 200,
+                "img": "ing:acai-zero"
+              }
+            ]
+          },
+          {
+            "n": "Acompanhamentos grátis",
+            "obrig": false,
+            "min": 0,
+            "max": 4,
+            "ops": [
+              {
+                "n": "Granola",
+                "p": 0,
+                "img": "ing:granola"
+              },
+              {
+                "n": "Leite em pó",
+                "p": 0,
+                "img": "ing:leite-em-po"
+              },
+              {
+                "n": "Farofa de paçoca",
+                "p": 0,
+                "img": "ing:pacoca-farofa"
+              },
+              {
+                "n": "Banana",
+                "p": 0,
+                "img": "ing:banana"
+              },
+              {
+                "n": "Morango",
+                "p": 0,
+                "img": "ing:morango"
+              },
+              {
+                "n": "Kiwi",
+                "p": 0,
+                "img": "ing:kiwi"
+              },
+              {
+                "n": "Manga",
+                "p": 0,
+                "img": "ing:manga"
+              },
+              {
+                "n": "Confeitos coloridos",
+                "p": 0,
+                "img": "ing:confeitos-coloridos"
+              },
+              {
+                "n": "Jujuba",
+                "p": 0,
+                "img": "ing:jujuba"
+              },
+              {
+                "n": "Cereal de milho",
+                "p": 0,
+                "img": "ing:cereal-milho"
+              },
+              {
+                "n": "Coco ralado",
+                "p": 0,
+                "img": "ing:coco-ralado"
+              },
+              {
+                "n": "Amendoim",
+                "p": 0,
+                "img": "ing:amendoim"
+              },
+              {
+                "n": "Gotas de chocolate",
+                "p": 0,
+                "img": "ing:gotas-chocolate"
+              },
+              {
+                "n": "Flocos crocantes de malte",
+                "p": 0,
+                "img": "ing:flocos-malte"
+              },
+              {
+                "n": "Marshmallow",
+                "p": 0,
+                "img": "ing:marshmallow"
+              },
+              {
+                "n": "Granulado",
+                "p": 0,
+                "img": "ing:granulado"
+              }
+            ]
+          },
+          {
+            "n": "Caldas",
+            "obrig": false,
+            "min": 0,
+            "max": 2,
+            "ops": [
+              {
+                "n": "Calda de chocolate",
+                "p": 0,
+                "img": "ing:calda-chocolate"
+              },
+              {
+                "n": "Calda de morango",
+                "p": 0,
+                "img": "ing:calda-morango"
+              },
+              {
+                "n": "Leite condensado",
+                "p": 0,
+                "img": "ing:leite-condensado"
+              },
+              {
+                "n": "Calda de caramelo",
+                "p": 0,
+                "img": "ing:calda-caramelo"
+              },
+              {
+                "n": "Mel",
+                "p": 0,
+                "img": "ing:mel"
+              }
+            ]
+          },
+          {
+            "n": "Turbine seu açaí",
+            "obrig": false,
+            "min": 0,
+            "max": 6,
+            "ops": [
+              {
+                "n": "Creme de avelã",
+                "p": 400,
+                "img": "ing:creme-avela"
+              },
+              {
+                "n": "Creme de pistache",
+                "p": 500,
+                "img": "ing:creme-pistache"
+              },
+              {
+                "n": "Creme de leite em pó",
+                "p": 300,
+                "img": "ing:creme-leite-po"
+              },
+              {
+                "n": "Brigadeiro",
+                "p": 300,
+                "img": "ing:brigadeiro"
+              },
+              {
+                "n": "Bombom",
+                "p": 350,
+                "img": "ing:bombom"
+              },
+              {
+                "n": "Chantilly",
+                "p": 250,
+                "img": "ing:chantilly"
+              },
+              {
+                "n": "Creme de cookies",
+                "p": 300,
+                "img": "ing:creme-cookies"
+              }
+            ]
+          }
+        ],
+        "ativo": true,
+        "serve": 1
+      },
+      {
+        "id": "p7",
+        "n": "Açaí morango 500 ml",
+        "d": "O mais pedido da casa. 4 acompanhamentos e 2 caldas grátis.",
+        "preco": 1700,
+        "img": "/midia-demonstracao/0f9233e917a1fe2ebf60f36b.webp",
+        "imgs": [
+          "/midia-demonstracao/0f9233e917a1fe2ebf60f36b.webp"
+        ],
+        "cat": "copo",
+        "dest": false,
+        "grupos": [
+          {
+            "n": "Escolha o açaí",
+            "obrig": true,
+            "min": 1,
+            "max": 1,
+            "ops": [
+              {
+                "n": "Açaí tradicional",
+                "p": 0,
+                "img": "ing:acai"
+              },
+              {
+                "n": "Açaí com morango",
+                "p": 0,
+                "img": "ing:acai-morango"
+              },
+              {
+                "n": "Açaí com banana",
+                "p": 0,
+                "img": "ing:acai-banana"
+              },
+              {
+                "n": "Açaí zero açúcar",
+                "p": 200,
+                "img": "ing:acai-zero"
+              }
+            ]
+          },
+          {
+            "n": "Acompanhamentos grátis",
+            "obrig": false,
+            "min": 0,
+            "max": 4,
+            "ops": [
+              {
+                "n": "Granola",
+                "p": 0,
+                "img": "ing:granola"
+              },
+              {
+                "n": "Leite em pó",
+                "p": 0,
+                "img": "ing:leite-em-po"
+              },
+              {
+                "n": "Farofa de paçoca",
+                "p": 0,
+                "img": "ing:pacoca-farofa"
+              },
+              {
+                "n": "Banana",
+                "p": 0,
+                "img": "ing:banana"
+              },
+              {
+                "n": "Morango",
+                "p": 0,
+                "img": "ing:morango"
+              },
+              {
+                "n": "Kiwi",
+                "p": 0,
+                "img": "ing:kiwi"
+              },
+              {
+                "n": "Manga",
+                "p": 0,
+                "img": "ing:manga"
+              },
+              {
+                "n": "Confeitos coloridos",
+                "p": 0,
+                "img": "ing:confeitos-coloridos"
+              },
+              {
+                "n": "Jujuba",
+                "p": 0,
+                "img": "ing:jujuba"
+              },
+              {
+                "n": "Cereal de milho",
+                "p": 0,
+                "img": "ing:cereal-milho"
+              },
+              {
+                "n": "Coco ralado",
+                "p": 0,
+                "img": "ing:coco-ralado"
+              },
+              {
+                "n": "Amendoim",
+                "p": 0,
+                "img": "ing:amendoim"
+              },
+              {
+                "n": "Gotas de chocolate",
+                "p": 0,
+                "img": "ing:gotas-chocolate"
+              },
+              {
+                "n": "Flocos crocantes de malte",
+                "p": 0,
+                "img": "ing:flocos-malte"
+              },
+              {
+                "n": "Marshmallow",
+                "p": 0,
+                "img": "ing:marshmallow"
+              },
+              {
+                "n": "Granulado",
+                "p": 0,
+                "img": "ing:granulado"
+              }
+            ]
+          },
+          {
+            "n": "Caldas",
+            "obrig": false,
+            "min": 0,
+            "max": 2,
+            "ops": [
+              {
+                "n": "Calda de chocolate",
+                "p": 0,
+                "img": "ing:calda-chocolate"
+              },
+              {
+                "n": "Calda de morango",
+                "p": 0,
+                "img": "ing:calda-morango"
+              },
+              {
+                "n": "Leite condensado",
+                "p": 0,
+                "img": "ing:leite-condensado"
+              },
+              {
+                "n": "Calda de caramelo",
+                "p": 0,
+                "img": "ing:calda-caramelo"
+              },
+              {
+                "n": "Mel",
+                "p": 0,
+                "img": "ing:mel"
+              }
+            ]
+          },
+          {
+            "n": "Turbine seu açaí",
+            "obrig": false,
+            "min": 0,
+            "max": 6,
+            "ops": [
+              {
+                "n": "Creme de avelã",
+                "p": 400,
+                "img": "ing:creme-avela"
+              },
+              {
+                "n": "Creme de pistache",
+                "p": 500,
+                "img": "ing:creme-pistache"
+              },
+              {
+                "n": "Creme de leite em pó",
+                "p": 300,
+                "img": "ing:creme-leite-po"
+              },
+              {
+                "n": "Brigadeiro",
+                "p": 300,
+                "img": "ing:brigadeiro"
+              },
+              {
+                "n": "Bombom",
+                "p": 350,
+                "img": "ing:bombom"
+              },
+              {
+                "n": "Chantilly",
+                "p": 250,
+                "img": "ing:chantilly"
+              },
+              {
+                "n": "Creme de cookies",
+                "p": 300,
+                "img": "ing:creme-cookies"
+              }
+            ]
+          }
+        ],
+        "ativo": true,
+        "serve": 1
+      },
+      {
+        "id": "p9",
+        "n": "Tigela tropical",
+        "d": "Açaí, banana, morango, kiwi, granola e mel.",
+        "preco": 2490,
+        "img": "/midia-demonstracao/033dbd04e005d8804d73a760.webp",
+        "imgs": [
+          "/midia-demonstracao/033dbd04e005d8804d73a760.webp"
+        ],
+        "cat": "tig",
+        "dest": false,
+        "grupos": [],
+        "ativo": true
+      }
+    ],
+    "marketing": {
+      "videos": [],
+      "promo": {}
+    },
+    "entrega": {
+      "local": {
+        "on": true,
+        "minimo": 2000,
+        "gratisAcima": 0,
+        "bairros": []
+      },
+      "retirada": {
+        "on": true,
+        "endereco": "Somente demonstração",
+        "tempo": "20 min"
+      },
+      "brasil": {
+        "on": false,
+        "conectado": false,
+        "transp": []
+      }
+    },
+    "slug": "estudio-acai",
+    "whatsapp": "",
+    "cidade": "Demonstração",
+    "pag": {},
+    "receb": {
+      "modo": "chave",
+      "mpOk": false,
+      "auto": {},
+      "chave": {
+        "v": "",
+        "nome": "Meu açaí"
+      }
+    },
+    "rec": {
+      "aval": {
+        "on": false,
+        "list": []
+      },
+      "mesa": {
+        "on": false
+      },
+      "fid": {
+        "on": false
+      },
+      "cupons": {
+        "on": false,
+        "list": []
+      },
+      "comanda": {
+        "on": false,
+        "auto": false
+      },
+      "som": {
+        "on": false
+      }
+    },
+    "plano": "Profissional"
+  }
+]

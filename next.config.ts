@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: { "/midia-demonstracao/*": ["./lib/midiaEstudio.bin"] },
   images: { unoptimized: true },
   async redirects() {
     const oldHost = [{ type: "host" as const, value: "minhavit.vercel.app" }];
