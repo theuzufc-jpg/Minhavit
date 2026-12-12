@@ -57,5 +57,42 @@
 
   .pn .main { width: min(100%, 1500px); margin-inline: auto; padding-bottom: 48px; }
   .pn .kb { grid-auto-columns: minmax(280px, 1fr); }
+
+  /* The app-style menus need a desktop composition, not a scaled phone view. */
+  #app > .sf.foodmenu.apn .wrap { width: min(calc(100% - 64px), 1160px); max-width: 1160px; padding-inline: 0; }
+  #app > .sf.foodmenu.apn .aph { max-width: 1280px; margin: 0 auto; }
+  #app > .sf.foodmenu.apn .apbg { height: 330px; border-radius: 0 0 28px 28px; }
+  #app > .sf.foodmenu.apn .aph > .wrap { margin-top: -80px; position: relative; }
+  #app > .sf.foodmenu.apn .apcard {
+    width: 100%; margin: 0; min-height: 156px; padding: 29px 36px 26px 150px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+    text-align: left; gap: 8px 26px; border: 1px solid var(--ln);
+    border-radius: 28px; box-shadow: 0 20px 52px rgba(0,0,0,.13);
+  }
+  #app > .sf.foodmenu.apn .aplogo { left: 34px; top: 31px; transform: none; width: 90px; height: 90px; }
+  #app > .sf.foodmenu.apn .apcard h1 { grid-column: 1; margin: 0; font-size: 30px; }
+  #app > .sf.foodmenu.apn .apsub { grid-column: 1; justify-content: flex-start; font-size: 14px; }
+  #app > .sf.foodmenu.apn .apopen { grid-column: 1; margin: 0; justify-self: start; font-size: 13px; padding: 6px 12px; border-radius: 999px; background: #dcfce7; }
+  #app > .sf.foodmenu.apn .apopen.off { background: #fee2e2; }
+  #app > .sf.foodmenu.apn .apstats { grid-column: 2; grid-row: 1 / span 3; margin: 0; min-width: 330px; background: color-mix(in srgb,var(--bg) 88%,var(--tx) 12%); }
+  #app > .sf.foodmenu.apn .apstats > div { padding: 13px 18px; }
+  #app > .sf.foodmenu.apn .apst { padding-block: 22px 12px; gap: 18px; }
+  #app > .sf.foodmenu.apn .apsti { width: 112px; }
+  #app > .sf.foodmenu.apn .apstr { width: 84px; height: 84px; }
+  #app > .sf.foodmenu.apn .apstn { max-width: 112px; font-size: 14px; }
+  #app > .sf.foodmenu.apn .apbn { margin-top: 8px; }
+  #app > .sf.foodmenu.apn .apsl { height: 220px; }
+  #app > .sf.foodmenu.apn .apmp { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; overflow: visible; }
+  #app > .sf.foodmenu.apn .apmpi { min-width: 0; display: grid; grid-template-columns: 116px minmax(0,1fr); grid-template-rows: auto 1fr auto; gap: 4px 16px; align-items: start; padding: 12px; border: 1px solid var(--ln); border-radius: 20px; background: var(--bg); }
+  #app > .sf.foodmenu.apn .apmpim { grid-row: 1 / span 3; width: 116px; height: 116px; aspect-ratio: 1; border-radius: 14px; }
+  #app > .sf.foodmenu.apn .apmpi b { font-size: 17px; margin-top: 5px; }
+  #app > .sf.foodmenu.apn .apmpp strong { font-size: 18px; color: var(--p); }
+  #app > .sf.foodmenu.apn .aprows { gap: 14px 22px; }
+  #app > .sf.foodmenu.apn .aprow { padding: 18px; border: 1px solid var(--ln); border-radius: 18px; background: var(--bg); }
+  #app > .sf.foodmenu.apn .apim { width: 120px; height: 120px; }
+  #app > .sf.foodmenu.apn .apnav { width: 480px; position: fixed; top: 42px; bottom: auto; left: 50%; transform: translateX(-50%); margin: 0; border: 0; border-radius: 16px; padding: 6px; box-shadow: none; background: var(--bg); }
+  #app > .sf.foodmenu.apn .apnav button { flex-direction: row; justify-content: center; gap: 9px; font-size: 14px; }
+  #app > .sf.foodmenu.apn .apnb { top: -6px; left: 25px; }
+  #app > .sf.foodmenu.apn .cbar { bottom: 24px; }
 }
 
