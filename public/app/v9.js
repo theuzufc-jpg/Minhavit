@@ -17,7 +17,11 @@ function fdTag(p) { return p.promo && p.promo < p.preco ? '<em class="fdoff">-' 
 function fdMeta(s) {
   var e = s.entrega, t = fdTempo(s), n = fdNota(s), it = [];
   if (n) it.push('<span>' + ic('star', 15) + ' ' + n + '</span>'); if (t) it.push('<span>' + ic('clock', 15) + ' ' + esc(t) + '</span>');
-  if (e.local.on) it.push('<span>' + ic('moto', 15) + ' ' + (e.local.gratisAcima ? 'Grátis acima de ' + brl(e.local.gratisAcima) : 'a partir de ' + brl(Math.min.apply(null, (e.local.bairros || [{ taxa: 0 }]).map(function (b) { return b.taxa || 0; })))) + '</span>');
+  if (e.local.on) {
+    var taxas = (e.local.bairros || []).map(function (b) { return Number(b.taxa) || 0; });
+    if (e.local.gratisAcima) it.push('<span>' + ic('moto', 15) + ' Grátis acima de ' + brl(e.local.gratisAcima) + '</span>');
+    else if (taxas.length) it.push('<span>' + ic('moto', 15) + ' a partir de ' + brl(Math.min.apply(null, taxas)) + '</span>');
+  }
   if (e.local.on && e.local.minimo) it.push('<span>Mínimo ' + brl(e.local.minimo) + '</span>');
   return it.join('');
 }
