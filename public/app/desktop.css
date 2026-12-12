@@ -1,0 +1,61 @@
+/* Desktop-only composition for the public menus and merchant panel. */
+@media (min-width: 1024px) {
+  .sf.foodmenu { overflow-x: clip; }
+  .sf.foodmenu > .banner,
+  .sf.foodmenu > .hero,
+  .sf.foodmenu > .lh,
+  .sf.foodmenu > .vjhero,
+  .sf.foodmenu > .fdhero {
+    width: min(100% - 48px, 1180px);
+    margin-inline: auto;
+    border-radius: 0 0 28px 28px;
+    overflow: hidden;
+  }
+  .sf.foodmenu > .banner { height: clamp(250px, 26vw, 370px); }
+  .sf.foodmenu > .banner img,
+  .sf.foodmenu > .banner picture,
+  .sf.foodmenu > .banner svg { width: 100%; height: 100%; object-fit: cover; }
+  .sf.foodmenu .wrap { width: min(100% - 48px, 1120px); max-width: 1120px; padding-inline: 0; }
+  .sf.foodmenu.t-cardapio > .info {
+    width: min(100% - 112px, 1060px);
+    margin: -66px auto 28px;
+    padding: 24px 32px;
+    grid-template-columns: auto minmax(0, 1fr);
+    box-shadow: 0 18px 48px rgba(0,0,0,.13);
+  }
+  .sf.foodmenu.t-cardapio .info h1 { font-size: clamp(27px, 2.6vw, 38px) !important; }
+  .sf.foodmenu.t-noturno > .hero { height: clamp(360px, 38vw, 530px); }
+  .sf.foodmenu.t-noturno .ht { left: clamp(28px, 5vw, 72px); bottom: 42px; }
+  .sf.foodmenu.t-noturno .ht h1 { font-size: clamp(54px, 5vw, 82px); max-width: 800px; }
+  .sf.foodmenu .sec { margin-top: 34px; }
+  .sf.foodmenu .pg { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+  .sf.foodmenu .pc .im { aspect-ratio: 4 / 3; }
+  .sf.foodmenu .car { grid-auto-columns: minmax(220px, 24%); }
+  .sf.foodmenu .apcard { width: min(100% - 112px, 1060px); margin: -55px auto 18px; padding: 65px 32px 26px; }
+  .sf.foodmenu .apbn { max-width: 1120px; margin-inline: auto; }
+  .sf.foodmenu .apsl { height: clamp(220px, 26vw, 310px); }
+  .sf.foodmenu .apst { gap: 22px; }
+  .sf.foodmenu .apmpi { flex-basis: 190px; }
+  .sf.foodmenu .apmpim { aspect-ratio: 4 / 3; }
+  .sf.foodmenu .aprows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .sf.foodmenu .aprow { min-width: 0; }
+  .sf.foodmenu.t-limpo > .lmh { width: min(100% - 48px, 1180px); margin-inline: auto; }
+  .sf.foodmenu.t-limpo .lmcv { height: clamp(260px, 26vw, 390px); border-radius: 0 0 26px 26px; }
+  .sf.foodmenu.t-limpo .lmhc { width: min(100% - 72px, 1080px); margin: -64px auto 12px; padding: 70px 30px 28px; }
+  .sf.foodmenu.t-limpo .lmht h1 { font-size: clamp(28px, 2.6vw, 38px); }
+  .sf.foodmenu.t-limpo .lmnav { width: min(100% - 48px, 1180px); margin-inline: auto; }
+  .sf.foodmenu.t-limpo .lmchips { margin-inline: 0; padding-inline: 0; }
+  .sf.foodmenu.t-limpo .lmgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+  .sf.foodmenu.t-limpo .lmcar { margin-inline: 0; padding-inline: 0; gap: 16px; }
+  .sf.foodmenu.t-limpo .lmcar .lmc { flex-basis: 210px; max-width: 210px; }
+  .sf.foodmenu.t-limpo .lmci { aspect-ratio: 4 / 3; }
+  .sf.foodmenu.t-limpo .lmlg { left: 30px; }
+  .sf.foodmenu.t-limpo .lmrows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+  .sf.foodmenu .apnav { width: min(100% - 48px, 1120px); margin-inline: auto; border: 1px solid var(--ln); border-radius: 18px 18px 0 0; padding: 8px 16px; }
+  .sf.foodmenu .cbar { width: min(100% - 48px, 720px); margin-inline: auto; left: 0; right: 0; }
+  .sf.foodmenu .ck { max-width: 880px; margin-inline: auto; }
+
+  .pn .main { width: min(100%, 1500px); margin-inline: auto; padding-bottom: 48px; }
+  .pn .kb { grid-auto-columns: minmax(280px, 1fr); }
+}
+
