@@ -72,7 +72,7 @@
   function mtCalc(s, p, sel) {
     var M = s.mt[p.mt], extra = 0, ops = [], falta = null;
     (M.etapas || []).forEach(function (E, i) {
-      var repeat = p.mt === 'sushi' && E.repeat === true && M.classic !== true && (s.max === true || preview);
+      var repeat = (p.mt === 'sushi' || (p.mt === 'burger' && M.bancada === true)) && E.repeat === true && M.classic !== true && (s.max === true || preview);
       var idx = (sel[i] || []).filter(function (n, at, list) { return E.ops[n] && E.ops[n].off !== true && (repeat || list.indexOf(n) === at); }), free = +E.free || 0, nomes = [];
       idx.forEach(function (n, j) { var o = E.ops[n], v = j < free ? 0 : (+o.p || 0); extra += v; nomes.push(o.n + (v ? ' (+' + (typeof brl === 'function' ? brl(v) : 'R$ ' + money(v)) + ')' : '')); });
       if (nomes.length) ops.push(E.n + ': ' + nomes.join(', '));
@@ -158,12 +158,21 @@
           (on ? '<button class="btn sm" data-act="mtedit" data-v="' + k + '" style="align-self:flex-start;margin-top:8px">' + (aberto === k ? 'Fechar etapas' : 'Editar etapas e preços') + '</button>' : '') + (on && aberto === k ? editor(s, k) : '') + '</div>';
       }).join('') + '</section>';
   }
+  function bancadaEditor(s,k,M) {
+    if(s.max!==true || !window.MP_SCENE_PRESETS?.[k]) return '';
+    var picks=function(k,values,cur){return '<select class="inp" data-in="mtscene.'+k+'" >'+values.map(function(v){return '<option value="'+esc(String(v[0]))+'"'+(String(cur)===String(v[0])?' selected':'')+'>'+esc(v[1])+'</option>'}).join('')+'</select>'};
+    var themes={burger:['Dona Chapa','Smash House','Retro Grill','Chapa escura'],pizza:['Forno a lenha','Cantina italiana','Brasa urbana','Jardim toscano'],sushi:['Japonês urbano','Madeira','Bambu','Mármore','Pedra vulcânica','Minimalista','Sakura','Neon']};
+    return '<section class="mp-scene-editor" aria-label="Bancada visual"><strong>Bancada visual</strong><span class="mt-hint">O cliente monta no cardápio e usa a mesma sacola. O visual e os preços são salvos aqui na sua loja.</span>'+
+      '<div><button class="btn sm '+(M.bancada?'':'p')+'" data-act="mtbancada" data-v="'+k+'">'+(M.bancada?'Voltar ao montador anterior':'Ativar bancada visual')+'</button></div>'+
+      (M.bancada?'<div class="mp-scene-fields"><label>Estilo '+picks(k+'.bancadaTema',themes[k].map(function(n,i){return[i,n]}),M.bancadaTema||0)+'</label>'+
+      (k==='sushi'?'<label>Bandeja '+picks(k+'.bancadaBandeja',[['r0','Bentô vermelha'],['t0','Retangular preta'],['t1','Retangular branca'],['t2','Barca'],['t3','Kraft'],['t4','Caixa estampada'],['t5','Bandeja dupla']],M.bancadaBandeja||'r0')+'</label><label>Limite de peças '+picks(k+'.bancadaPecas',[4,8,12,16,20,24].map(function(n){return[n,n+' peças']}),M.bancadaPecas||8)+'</label><label>Venda '+picks(k+'.bancadaModo',[['combo','Combinado fechado'],['unit','Por unidade'],['group','Grupos de 4']],M.bancadaModo||'combo')+'</label>':'')+
+      '</div><small>'+ (k==='pizza'?'Nos ingredientes, o preço de cada etapa é por quarto; o tamanho é somado ao preço do produto.':'O preço do produto é somado às opções habilitadas.')+'</small>':'')+'</section>';
+  }
   function editor(s, k) {
     var useMax = visualMode(s,k), M = s.mt[k], active = Math.min(M.etapas.length - 1, (UI.mxStage || {})[k] || 0);
-    return '<div class="mted">' + (useMax ? '<div class="mx-view"><strong>Como o cliente monta?</strong><div>' +
+    return '<div class="mted">' + bancadaEditor(s,k,M) + (useMax && !M.bancada ? '<div class="mx-view"><strong>Como o cliente monta?</strong><div>' +
       ['Visual', 'Clássico'].map(function (label, i) { return '<button data-act="mxview" data-v="' + k + '" data-classic="' + i + '" aria-pressed="' + ((M.classic === true) === !!i) + '">' + label + '</button>'; }).join('') +
-      '</div><small>Use fotos de cada opção. PNG ou WebP sem fundo facilita a montagem visual.</small></div>' +
-      '<div class="mx-stages" role="group" aria-label="Escolha uma etapa para editar">' + M.etapas.map(function (E, i) {
+      '</div><small>Use fotos de cada opção. PNG ou WebP sem fundo facilita a montagem visual.</small></div>' : '') + (useMax ? '<div class="mx-stages" role="group" aria-label="Escolha uma etapa para editar">' + M.etapas.map(function (E, i) {
         return '<button data-act="mxstage" data-v="' + k + '.' + i + '" aria-pressed="' + (active === i) + '">' + (i + 1) + '. ' + esc(E.n || 'Etapa') + '</button>';
       }).join('') + '</div>' : '') + M.etapas.map(function (E, i) {
       if (useMax && i !== active) return '';
@@ -319,10 +328,28 @@
     mtodel: function (d) { var g = get(d.v), E = g.M.etapas[g.i]; if (E.ops.length < 2) { toast('Deixe pelo menos uma opção'); return; } E.ops.splice(g.j, 1); save(); },
     mtreset: function (d) { if (!confirm('Voltar as etapas e preços para o padrão?')) return; store().mt[d.v].etapas = clone(preset(store(),d.v).etapas); selectStage(d.v, 0); save(); }
   });
+  ACT.mtbancada = function(d) {
+    var s=store(), M=s?.mt?.[d.v], e=window.MP_SCENE_PRESETS?.[d.v];
+    if(s?.max!==true||!M?.on||!e)return;
+    if(M.bancada){
+      if(M.bancadaBackup){M.etapas=M.bancadaBackup.etapas;M.classic=M.bancadaBackup.classic;}
+      delete M.bancadaBackup;M.bancada=false;
+    }else{
+      if(!confirm('Trocar as etapas deste montador pelo catálogo da bancada visual? A configuração anterior fica salva para voltar.'))return;
+      M.bancadaBackup={etapas:clone(M.etapas),classic:M.classic===true};M.etapas=clone(e);M.classic=false;M.bancada=true;
+    }
+    selectStage(d.v,0);save();
+  };
+  ['mteadd','mtedel','mtoadd','mtodel','mxlib','mtreset'].forEach(function(k){
+    var a=ACT[k];if(!a)return;
+    ACT[k]=function(d){var type=String(d.v||'').split('.')[0];if(store()?.mt?.[type]?.bancada){toast('Nesta bancada, edite disponibilidade e preço das opções existentes.');return;}return a.apply(this,arguments);};
+  });
   var _si = setIn;
   setIn = function (k, v, ch) {
+    var scene=/^mtscene\.(burger|pizza|sushi)\.(bancadaTema|bancadaBandeja|bancadaPecas|bancadaModo)$/.exec(k);
+    if(scene){var model=store()?.mt?.[scene[1]];if(model?.bancada){model[scene[2]]=String(v).slice(0,12);save();}return;}
     var m = /^mte\.(\w+)\.(\d+)\.(n|min|max|free)$/.exec(k);
-    if (m) { var E = store().mt[m[1]].etapas[+m[2]]; if (!E) return; if (m[3] === 'n') E.n = String(v).slice(0, 40); else E[m[3]] = Math.max(m[3] === 'max' ? 1 : 0, Math.min(20, parseInt(v, 10) || 0)); if (E.min > E.max) E.min = E.max; save(); return; }
+    if (m) { var E = store().mt[m[1]].etapas[+m[2]]; if (!E) return; if (store().mt[m[1]].bancada) {toast('Os limites seguem as regras da bancada visual.');return;} if (m[3] === 'n') E.n = String(v).slice(0, 40); else E[m[3]] = Math.max(m[3] === 'max' ? 1 : 0, Math.min(20, parseInt(v, 10) || 0)); if (E.min > E.max) E.min = E.max; save(); return; }
     m = /^mto\.(\w+)\.(\d+)\.(\d+)\.(n|p)$/.exec(k);
     if (m) { var o = store().mt[m[1]].etapas[+m[2]].ops[+m[3]]; if (!o) return; if (m[4] === 'n') { o.n = String(v).slice(0, store().max === true ? 90 : 40); if (store().max === true && (!o.img || o.img.indexOf('ing:') === 0)) { o.img = exactPhoto(o.n); } else if (!o.img && typeof ingGuess === 'function') { var g = ingGuess(o.n); if (g) o.img = 'ing:' + g; } } else o.p = cents(v); save(); return; }
     return _si(k, v, ch);

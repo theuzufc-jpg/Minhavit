@@ -4,3 +4,10 @@ node_modules
 .vercel
 next-env.d.ts
 *.tsbuildinfo
+
+# Versionados em design-assets/montadores.tar.gz; restaurados antes do build/dev.
+public/montadores/**/*.webp
+public/montadores/**/*.png
+public/montadores/**/*.jpg
+public/montadores/**/*.ttf
+public/montadores/**/*.woff2

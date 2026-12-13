@@ -19,13 +19,13 @@ export function precoMontado(s: any, p: any, sel: MtSel): { error: string } | { 
     const E = etapas[i] || {}; const L: any[] = Array.isArray(E.ops) ? E.ops : [];
     const raw = Array.isArray(pick[i]) ? pick[i] : [];
     const idx: number[] = [];
-    const repeat = k === "sushi" && s.max && !M.classic && E.repeat === true;
+    const repeat = (k === "sushi" || (k === "burger" && M.bancada === true)) && s.max && !M.classic && E.repeat === true;
     for (const n of raw) {
       if (!Number.isInteger(n) || !L[n] || L[n].off === true || (!repeat && idx.includes(n)))
         return { error: "Uma opção da montagem mudou. Confira o pedido." };
       idx.push(n);
     }
-    const min = Math.max(0, Math.floor(Number(E.min) || 0)), max = Math.max(1, Math.floor(Number(E.max) || 1));
+    const min = Math.max(0, Math.floor(Number(E.min) || 0)), max = Math.min(k === "burger" && M.bancada === true && E.id === "sides" ? 4 : 144, Math.max(1, Math.floor(Number(E.max) || 1)));
     if (idx.length < min) return { error: `Escolha ${min === 1 ? "uma opção" : min + " opções"} em “${E.n}” (${p.n}).` };
     if (idx.length > max) return { error: `Em “${E.n}” escolha no máximo ${max}.` };
     const free = Math.max(0, Math.floor(Number(E.free) || 0));
@@ -37,5 +37,18 @@ export function precoMontado(s: any, p: any, sel: MtSel): { error: string } | { 
     if (nomes.length) ops.push(E.n + ": " + nomes.join(", "));
     limpo.push(idx);
   }
+  if (M.bancada === true && k === "sushi") {
+    const stage = (id:string) => limpo[etapas.findIndex(e=>e.id===id)] || [];
+    const pc=stage("pieces"), temakis=stage("temakis"), mode=M.bancadaModo || "combo", tray=M.bancadaBandeja || "r0";
+    const maxByTray:Record<string,number>={r0:16,t0:24,t1:24,t2:12,t3:24,t4:24,t5:16};
+    const cap = Math.min(maxByTray[tray] || 16,[4,8,12,16,20,24].includes(+M.bancadaPecas)?+M.bancadaPecas:8);
+    const opts = [4,8,12,16,20,24].filter(v=>v<=cap);
+    if ((!pc.length&&!temakis.length) || pc.length>cap || (mode==="combo"&&!opts.includes(pc.length)))
+      return { error: "Complete o tamanho do combinado escolhido." };
+    if (mode==="group"&&Object.values(pc.reduce((memo:Record<number,number>,i)=>(memo[i]=(memo[i]||0)+1,memo),{})).some(n=>n%4))
+      return { error: "As peças são vendidas em grupos de quatro." };
+  }
+  if(M.bancada===true&&k==="pizza"&&!etapas.some((e,i)=>/^q[0-3]$/.test(e.id)&&limpo[i]?.length))
+    return {error:"Coloque pelo menos um ingrediente na pizza."};
   return { extra, ops, sel: { k, e: limpo } };
 }

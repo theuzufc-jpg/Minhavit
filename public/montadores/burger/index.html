@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Monte seu hambúrguer • Mypeddi</title>
+<meta name="theme-color" content="#ffbf32">
+<link rel="preload" href="a.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="main.webp" as="image"><link rel="preload" href="table.webp" as="image">
+<link rel="stylesheet" href="shop.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+<symbol id="burger" viewBox="0 0 60 56"><g stroke-width="3.2" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+<path d="M5 28C5 13 14 4 30 4s25 10 25 24zM5 42h50q-1 10-10 10H15Q6 52 5 42Z M5 34q5-5 10 0t10 0 10 0 10 0 10 0M6 40h48"/>
+<path d="M17 9l1-1m7 0 1 1m9-1 2 1m7 2 1 1"/><path d="M21 16v3m18-3v3m-14 1q5 6 10 0"/></g></symbol>
+<symbol id="bag" viewBox="0 0 24 24"><path d="M4 7h16l1 14H3zM8 9V6a4 4 0 1 1 8 0v3"/></symbol>
+<symbol id="undo" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10c5-7 16-5 16 3a7 7 0 0 1-7 7H9"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M3 7l9-5 9 5-9 5ZM3 12l9 5 9-5M3 17l9 5 9-5"/></symbol>
+<symbol id="tick" viewBox="0 0 24 24"><path stroke-width="3" d="m5 12 5 5L20 7"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></symbol>
+</svg>
+<script src="brand.js"></script><script>brandVars(getBrand())</script>
+<header><div id="identity"></div>
+<h1>Monte seu burger</h1>
+</header>
+<main>
+<section id="workspace">
+<div id="tray">
+<div id="flap" aria-hidden="true"><div id="flapname"></div></div>
+<div id="base">
+<div class="well"><div id="print" aria-hidden="true"></div><div id="stack"></div></div>
+<button id="slot" aria-label="Escolher acompanhamento"></button>
+</div>
+<div id="lid" aria-hidden="true" class="sealed"><div id="stamp"></div></div>
+</div>
+<div id="notification" role="status"></div>
+</section>
+<div id="tools"><button id="undoBtn" aria-label="Desfazer"><svg><use href="#undo"/></svg></button><button id="layers"><svg><use href="#list"/></svg><span></span></button><button id="reset">Limpar</button></div>
+<div id="picker"><div class="pickerHead"><h2>Ingredientes</h2><button id="find" aria-label="Buscar ingrediente"><svg><use href="#search"/></svg></button></div>
+<nav aria-label="Opções do lanche"><button data-tab="0">Montagem</button><button data-tab="1">Molhos</button><button data-tab="2">Porções</button><button id="mobileSearch" aria-label="Buscar"><svg><use href="#search"/></svg></button></nav>
+<div id="options"></div></div>
+<div id="bottles"></div>
+<div id="extras"><div class="pickerHead"><h2>Porções</h2><button data-all="2">Ver todas</button></div><div id="sideList"></div></div>
+<div id="receipt"></div>
+<footer><button id="cta"></button><div class="powered"><span>por</span> <img src="logo.svg" alt=""> Mypeddi</div></footer>
+</main>
+<dialog id="popup" aria-labelledby="dialogTitle"><div class="cap"><h2 id="dialogTitle"></h2><button id="exit" aria-label="Fechar"><svg><use href="#close"/></svg></button></div><div id="detail"></div></dialog>
+<div id="float"></div>
+<script src="items.js"></script><script src="builder.js"></script>
+</body></html>

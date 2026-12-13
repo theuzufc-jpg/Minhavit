@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Monte sua pizza • Mypeddi</title>
+<meta name="theme-color" content="#fff7e6">
+<link rel="preload" href="a.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="tampas.webp" as="image"><link rel="preload" href="mesas.webp" as="image"><link rel="preload" href="caixa.webp" as="image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="0">
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg">
+<symbol id="fire" viewBox="0 0 32 40"><path fill="currentColor" stroke="none" d="M17 0c1 12-10 12-9 22-2-1-3-5-3-7C-5 31 8 40 16 39c-4-3-6-7-2-13 0 3 1 4 2 4 3-3 5-7 4-11 8 7 4 16 0 20 13-3 16-19 6-29 1 4 0 6-1 7 0-9-4-15-8-17Z"/></symbol>
+<symbol id="sack" viewBox="0 0 24 24"><path d="M5 7h14l2 14H3L5 7ZM8 10V6a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c5 0-1-6 4-6h2a4 4 0 0 0 3-5c-1-4-5-7-9-7Z"/><path stroke-width="3" d="M7 13h0m2-5h0m5 0h0m3 3h0"/></symbol>
+<symbol id="undo" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10c5-7 16-5 16 3a7 7 0 0 1-7 7H9"/></symbol>
+<symbol id="slip" viewBox="0 0 24 24"><path d="M4 3l4 2 4-2 4 2 4-2v18l-4-2-4 2-4-2-4 2ZM8 10h8m-8 4h5"/></symbol>
+<symbol id="tick" viewBox="0 0 24 24"><path stroke-width="3" d="m5 12 5 5L20 7"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</svg>
+<div class="table"></div>
+<header><div class="brand"><svg><use href="#fire"/></svg><span id="brand"></span></div><h1>Monte sua pizza</h1>
+
+</header>
+<main>
+<section id="bench">
+<div id="box">
+<div id="lining"></div>
+<div id="pizza"><div id="raw"></div><div id="sauce"></div><div id="baked"></div><div id="glaze"></div><div id="food"></div><div id="heat"></div><div id="guide"></div></div>
+<div id="cover" class="lid"></div>
+</div>
+<div id="tools"><button id="undoBtn" aria-label="Desfazer"><svg><use href="#undo"/></svg></button><button id="reset">Limpar</button></div>
+<div id="status" aria-live="polite"></div>
+</section>
+<section id="counter">
+<div class="counterTop"><h2><span>Monte sua pizza</span><strong>Ingredientes</strong></h2><div id="sizes" aria-label="Tamanho"></div></div>
+<nav id="tabs" aria-label="Categorias"></nav>
+<div id="zones"></div>
+<div id="bins"></div>
+<div id="ready"></div>
+</section>
+<aside><div id="receipt"></div>
+<footer><button id="total"><svg><use href="#slip"/></svg><span><small>Sua receita</small><b id="cost"></b></span></button><button class="cta" id="action"></button></footer>
+</aside>
+</main>
+<dialog id="popup"><div class="pophead"><h2 id="popTitle"></h2><button id="exit" aria-label="Fechar"><svg><use href="#close"/></svg></button></div><div id="inside"></div></dialog>
+<div id="grab"></div>
+<script src="menu.js"></script><script src="menu-cart.js"></script><script src="pizza.js"></script>
+</body></html>

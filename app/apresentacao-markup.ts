@@ -53,14 +53,14 @@ export const homeMarkup = `
  <div class="mx-about">
   <p class="mx-sign">Mypeddi <strong>Max</strong></p>
   <h2 id="mx-title">O pedido ganha forma <em>a cada toque.</em></h2>
-  <p>Seu cliente escolhe os ingredientes, vê o lanche mudar e acompanha o preço. Você define as opções e os valores da sua loja.</p>
+  <p>Seu cliente monta o prato no seu cardápio e adiciona à mesma sacola. No painel, você escolhe os ingredientes, os preços e as regras de montagem.</p>
  </div>
  <div class="mx-demo">
   <div class="mx-burger" aria-hidden="true">
    <i class="mx-base"></i><i class="mx-meat"></i><i class="mx-extra"></i>
-   <i class="mx-cheese"></i><i class="mx-bacon"></i><i class="mx-lettuce"></i><i class="mx-top"></i>
+   <i class="mx-bacon"></i><i class="mx-top"></i>
   </div>
-  <div class="mx-label"><span>Experimente os extras</span><output id="mx-sum" aria-label="Valor da simulação">R$ 32,90</output></div>
+  <div class="mx-label"><span>Experimente os extras</span><output id="mx-sum" aria-label="Preço ilustrativo" aria-live="polite">R$ 32,90</output></div>
   <div class="mx-extras" role="group" aria-label="Adicionais do hambúrguer de exemplo">
    <button type="button" data-mx="cheese" data-cents="300" aria-pressed="true">Cheddar</button>
    <button type="button" data-mx="bacon" data-cents="500" aria-pressed="true">Bacon</button>
@@ -68,8 +68,13 @@ export const homeMarkup = `
   </div>
  </div>
  <div class="mx-more">
-  <a class="btn" href="/montador.html">Abrir montador completo <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
-  <div class="mx-other">Monte também <a href="/montador.html?tipo=pizza">Pizza</a><a href="/montador.html?tipo=acai">Açaí</a><a href="/montador.html?tipo=sushi">Sushi</a></div>
+  <a class="btn" href="/montadores/burger/index.html">Montar meu hambúrguer <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+  <p class="mx-more-label">Explore os outros montadores</p>
+  <div class="mx-other">
+   <a class="mx-pizza" href="/montadores/pizza/index.html"><span class="mx-dish"><img src="/midia-demonstracao/1262851ac031a1d5f5434e47.webp" alt="" loading="lazy"></span><span><b>Montar pizza</b><small>Sabores, massa e borda</small></span><i aria-hidden="true">→</i></a>
+   <a class="mx-sushi" href="/montadores/sushi/index.html"><span class="mx-dish"><img src="/montadores/sushi/img/a0.webp" alt="" loading="lazy"></span><span><b>Montar sushi</b><small>Peças e acompanhamentos</small></span><i aria-hidden="true">→</i></a>
+  </div>
+  <a class="mx-config" href="/painel">Configurar no meu painel <span aria-hidden="true">→</span></a>
  </div>
 </section>
 <section class="wide antesdepois" id="antes-depois"><div class="intro"><p class="eyebrow"><span></span> Antes e depois</p><h2>O que muda <em>no seu dia.</em></h2></div><div class="pairs"><article class="pair"><div class="antes"><span class="tag no"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg> Antes</span><h3>Pedido no WhatsApp anotado no papel</h3><p>Endereço perdido, adicional esquecido e cliente esperando resposta.</p></div><div class="seta" aria-hidden="true"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></div><div class="depois"><span class="tag yes"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg> Com a Mypeddi</span><h3>Pedido pronto no painel</h3><p>Itens, adicionais, observação, endereço e pagamento chegam organizados.</p></div></article><article class="pair"><div class="antes"><span class="tag no"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg> Antes</span><h3>Cozinha perguntando “de qual mesa é esse?”</h3><p>Papel na chapa, pedido trocado e lanche voltando.</p></div><div class="seta" aria-hidden="true"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></div><div class="depois"><span class="tag yes"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg> Com a Mypeddi</span><h3>Fila da cozinha na tela</h3><p>Mesa, observação e status de cada pedido, com aviso sonoro.</p></div></article><article class="pair"><div class="antes"><span class="tag no"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg> Antes</span><h3>Comissão de aplicativo em cada venda</h3><p>Uma parte de todo pedido fica com a plataforma.</p></div><div class="seta" aria-hidden="true"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></div><div class="depois"><span class="tag yes"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg> Com a Mypeddi</span><h3>Pix direto na sua chave</h3><p>No Pix da loja, sem taxa por pedido. Você paga só a mensalidade.</p></div></article></div></section>
@@ -133,7 +138,7 @@ export const homeMarkup = `
   <p class="smallcap">Para personalizar</p><h3>Max</h3>
   <p class="amount">R$ ${max} <small>/mês</small></p>
   <ul><li>Tudo do Essencial</li><li><b>4 montadores visuais</b> de hambúrguer, pizza, açaí e sushi</li><li>Prévia e preço a cada escolha</li><li>Busca entre centenas de ingredientes</li><li>Cadastro de ingredientes próprios com foto</li><li>Modelos da biblioteca 3D em até <b>10 produtos</b></li></ul>
-  <a class="mx-preview-link" href="/montador.html">Testar os montadores</a>
+  <a class="mx-preview-link" href="#montadores">Conhecer os montadores</a>
   <a class="btn" href="/entrar?criar=1">Criar conta para o Max</a>
   <p class="mx-subscribe">Depois de criar sua conta, assine o Max pelo painel.</p>
  </article>

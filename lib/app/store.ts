@@ -87,6 +87,7 @@ export function publicConfig(cfg: any) {
   delete c.food3dWait;
   delete c.nicheSuggestions;
   delete c.nicheProfiles; // Preferências de configuração são apenas do painel.
+  if (c.mt && typeof c.mt === "object") for (const model of Object.values(c.mt) as any[]) if (model && typeof model === "object") delete model.bancadaBackup;
   if (Array.isArray(c.prods)) {
     c.prods = c.prods.filter((p: any) => !p.nicheDraft || p.ativo !== false);
     for (const p of c.prods) { delete p.modelJob; delete p.custoCentavos; delete p.nicheDraft; }

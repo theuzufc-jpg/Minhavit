@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "predev": "node scripts/install-montador-assets.cjs",
+    "prebuild": "node scripts/install-montador-assets.cjs"
   },
   "dependencies": {
     "@google/model-viewer": "^4.4.0",
