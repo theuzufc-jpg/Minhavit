@@ -99,6 +99,7 @@ const vis=new IntersectionObserver(es=>{for(const e of es){const v=e.target.quer
 slides.forEach(s=>vis.observe(s));
 const near=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const v=e.target.querySelector('video');if(v)v.preload='metadata';}},{rootMargin:'600px'});
 slides.forEach(s=>near.observe(s));
+const mtv=Array.from(document.querySelectorAll('.mtv-card'));mtv.forEach(c=>{vis.observe(c);near.observe(c);});
 const current=()=>{const r=rail.getBoundingClientRect();let best=0,d=1e9;slides.forEach((s,i)=>{const b=s.getBoundingClientRect();const k=Math.abs(b.left+b.width/2-(r.left+r.width/2));if(k<d){d=k;best=i}});return best;};
 const goTo=i=>{const s=slides[(i+slides.length)%slides.length];rail.scrollTo({left:s.offsetLeft-(rail.clientWidth-s.clientWidth)/2,behavior:reduce?'auto':'smooth'});};
 const mark=()=>{const c=current();dots.forEach((d,i)=>d.setAttribute('aria-current',String(i===c)));};

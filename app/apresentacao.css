@@ -517,4 +517,22 @@ html:has(.mypeddi-apresentacao){scroll-behavior:smooth;scroll-padding-top:80px}
   & .mx-extras button:before{margin-right:3px}
   & .mx-more .btn{font-size:13px;gap:7px}
  }
+
+ & .mt-vid{margin-top:clamp(40px,6vw,90px);text-align:center}
+ & .mt-vid .intro{max-width:640px;margin:0 auto}
+ & .mtv-lead{color:var(--muted);font-size:16px;margin-top:10px}
+ & .mtv-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,3vw,40px);margin-top:clamp(24px,4vw,44px)}
+ & .mtv-card{display:flex;flex-direction:column;align-items:center}
+ & .mtv-card .dev.cel{width:min(100%,232px)}
+ & .mtv-card .scr{aspect-ratio:1/2}
+ & .mtv-card h3{font-size:21px;margin:18px 0 6px}
+ & .mtv-card p{color:var(--muted);font-size:14px;max-width:280px;margin:0 auto}
+ & .mtv-card a{margin-top:10px;font-weight:800;font-size:14px;color:var(--blue);text-decoration:none}
+ & .mtv-note{margin-top:26px;color:var(--muted);font-size:13px}
+ @media(max-width:760px){
+  & .mtv-row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;margin-inline:calc(-1*clamp(15px,4vw,28px));padding:4px clamp(15px,4vw,28px) 10px;scrollbar-width:none}
+  & .mtv-row::-webkit-scrollbar{display:none}
+  & .mtv-card{flex:0 0 72%;scroll-snap-align:center}
+  & .mtv-card .dev.cel{width:min(100%,210px);border-radius:36px;padding:9px}
+ }
 }

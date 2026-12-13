@@ -84,7 +84,7 @@ function histOf(s) {
   return out.concat(ordersOf(s.id).filter(function (o) { return !o.cancelado && o.etapa >= 1; }).map(function (o) { return { t: o.criado, cli: { n: o.cliente.n, tel: o.cliente.tel }, itens: o.itens.map(function (i) { return { pid: i.pid, n: i.n, qtd: i.qtd, v: (i.preco + (i.extra || 0)) * i.qtd }; }), total: o.total, real: 1 }; }));
 }
 function histAll(s) { return histOf(s); }
-function fidCount(s, tel) { if (!tel) return 0; var R = recOf(s).fid, n = histAll(s).filter(function (x) { return x.cli.tel === tel && x.total >= (R.min || 0); }).length; return Math.max(0, n - (R.resg[tel] || 0) * R.meta); }
+function fidCount(s, tel) { if (!tel) return 0; var R = recOf(s).fid, n = histAll(s).filter(function (x) { return x.cli.tel === tel && x.total >= (R.min || 0); }).length; return Math.max(0, n - ((R.resg || {})[tel] || 0) * R.meta); }
 
 /* ---------- cupons ---------- */
 function cupDesc(c) { return c.tipo === 'pct' ? c.v + '% de desconto' : c.tipo === 'valor' ? brl(c.v) + ' de desconto' : 'Frete grátis'; }
