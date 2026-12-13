@@ -4,7 +4,9 @@ const phone=matchMedia('(max-width:950px),(max-aspect-ratio:11/10)')
 const demo=()=>[0,3,1,2,7]
 const shop=menuCart()?.getBuilderConfig?.('burger');
 if(shop)for(const option of catalog){const role=isBread(option.id)?'bread':isSide(option.id)?'sides':isSauce(option.id)?'sauces':'fill',item=shop.prices?.[role+':'+option.id];if(item){option.price=item.price;option.off=!item.enabled}}
-let brand=shop?{...getBrand(),name:shop.brand,theme:shop.theme,color:shop.color,logo:''}:getBrand(), recipe=location.search.includes('inicio=zero')?[0]:demo(),stackHistory=[],tab=0,mode='make'
+const firstBread=()=>breads.find(i=>!catalog[i]?.off)??0
+const startRecipe=r=>{r=r.filter(i=>!catalog[i]?.off);if(!r.some(isBread))r.unshift(firstBread());return r}
+let brand=shop?{...getBrand(),name:shop.brand,theme:shop.theme,color:shop.color,logo:''}:getBrand(), recipe=startRecipe(location.search.includes('inicio=zero')?[0]:demo()),stackHistory=[],tab=0,mode='make'
 let noticeTimer,openTimer,pourId=0,drag=null,preventTap=false
 function useBrand(b){
  brand=sanitize(b);brandVars(brand)
@@ -36,9 +38,9 @@ function button(i,pan=false){
 function menu(){
  const mobile=phone.matches
  $('options').dataset.tab=mobile?tab:0
- $('options').innerHTML=groups[mobile?tab:0].map(i=>button(i,!mobile)).join('')
- $('bottles').innerHTML=[40,36,38,39].map(i=>button(i)).join('')+'<button class="more" data-all="1">Mais 4</button>'
- $('sideList').innerHTML=[44,46,45].map(i=>button(i)).join('')
+ $('options').innerHTML=groups[mobile?tab:0].filter(i=>!catalog[i]?.off).map(i=>button(i,!mobile)).join('')
+ $('bottles').innerHTML=[40,36,38,39].filter(i=>!catalog[i]?.off).map(i=>button(i)).join('')+'<button class="more" data-all="1">Mais 4</button>'
+ $('sideList').innerHTML=[44,46,45].filter(i=>!catalog[i]?.off).map(i=>button(i)).join('')
  document.querySelectorAll('[data-tab]:is(button)').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tab===tab))
 }
 function center(el){let r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}}
@@ -97,7 +99,7 @@ function render(add,origin,opening=false){
  document.body.classList.toggle('review',!editing)
  $('layers').lastElementChild.textContent=layers(recipe).length+(layers(recipe).length===1?' camada':' camadas')
  $('undoBtn').disabled=!stackHistory.length
- $('reset').disabled=recipe.length===1&&recipe[0]===0
+ $('reset').disabled=recipe.length===1&&recipe[0]===firstBread()
  $('receipt').innerHTML=editing?'':'<div class="cap"><h2>Seu pedido</h2><button data-edit>Editar</button></div>'+summary(recipe)
  $('cta').innerHTML='<span>'+icon(editing?'burger':'bag')+(editing?'Fechar lanche':mode==='pack'?'Embalando…':'Adicionar à sacola')+'</span><strong>'+money(menuCart()?.quoteBuiltItem?.(burgerPayload(recipe))??total(recipe))+'</strong>'
  $('cta').disabled=mode==='pack'
@@ -131,7 +133,8 @@ function all(type){
  show(search?'Buscar':bread?'Escolha o pão':type===1?'Molhos':'Porções',(search?'<input id="query" type="search" placeholder="Ex. bacon, alho ou fritas" aria-label="Buscar no cardápio">':'')+'<div id="results" class="results"></div>')
  const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
  function filter(){
-  const ids=search?groups.flat().filter(i=>norm(catalog[i].name).includes(norm($('query').value.trim()))):bread?breads:groups[type]
+  let ids=search?groups.flat().filter(i=>norm(catalog[i].name).includes(norm($('query').value.trim()))):bread?breads:groups[type]
+  ids=ids.filter(i=>!catalog[i]?.off)
   $('results').innerHTML=ids.map(i=>button(i)).join('')||'<span>Nenhum resultado.</span>'
  }
  if(search){$('query').oninput=filter;$('query').focus()}
@@ -153,7 +156,7 @@ $('exit').onclick=closePop
 $('layers').onclick=list
 $('slot').onclick=()=>all(2)
 $('find').onclick=$('mobileSearch').onclick=()=>all('search')
-$('reset').onclick=()=>{remember();recipe=[0];tab=0;render();$('options').scrollTop=0;notify('Escolha o recheio')}
+$('reset').onclick=()=>{remember();recipe=[firstBread()];tab=0;render();$('options').scrollTop=0;notify('Escolha o recheio')}
 $('undoBtn').onclick=()=>{if(stackHistory.length){recipe=stackHistory.pop();render();notify('Alteração desfeita')}}
 $('cta').onclick=async()=>{
  if(mode==='make'){
@@ -167,7 +170,7 @@ $('cta').onclick=async()=>{
    if(motion)await new Promise(resolve=>setTimeout(resolve,520))
    const result=await host.addBuiltItem(payload)
    if(result?.ok!==true)throw Error(result?.message||'Não deu pra adicionar ao cardápio. Tente novamente.')
-   mode='make';recipe=[0];tab=0;stackHistory=[];render();$('options').scrollTop=0;$('lid').classList.remove('sealed');notify('Adicionado à sacola do cardápio.',3500)
+   mode='make';recipe=[firstBread()];tab=0;stackHistory=[];render();$('options').scrollTop=0;$('lid').classList.remove('sealed');notify('Adicionado à sacola do cardápio.',3500)
   }catch(e){mode='review';render();$('lid').classList.remove('sealed');notify(e?.message||'Não deu pra adicionar ao cardápio.',4500)}
  }
 }
