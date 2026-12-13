@@ -1,0 +1,115 @@
+/* Vitrine dos montadores Max. A vitrine nunca cria nem edita produtos do cardápio. */
+(function(){
+'use strict';
+const catalog={
+  burger:{name:'Monte seu hambúrguer',type:'NA CHAPA',desc:'Da escolha do pão aos molhos e porções.',image:'/apresentacao/duplo.webp',themes:['Dona Chapa','Smash House','Retro Grill','Chapa escura']},
+  pizza:{name:'Monte sua pizza',type:'DO FORNO',desc:'Escolha a massa e os ingredientes de cada quarto.',image:'/midia-demonstracao/1262851ac031a1d5f5434e47.webp',themes:['Forno a lenha','Cantina italiana','Brasa urbana','Jardim toscano']},
+  sushi:{name:'Monte seu combinado',type:'BENTÔ',desc:'Escolha as peças e encaixe tudo na bandeja.',image:'/montadores/sushi/img/a0.webp',themes:['Japonês urbano','Madeira','Bambu','Mármore','Pedra vulcânica','Minimalista','Sakura','Neon']},
+};
+const keys=Object.keys(catalog), has=k=>keys.includes(k), pid=k=>'mx-builder-'+k;
+const simple=(s,p)=>{
+  const m=s?.mt?.[p?.mt];
+  if(!m||p?.mtSimples!==true)return m;
+  if(m.bancada===true){
+    const etapa=m.simples?.etapas??m.bancadaBackup?.etapas;
+    return Array.isArray(etapa)&&etapa.length?{on:m.on,classic:true,etapas:etapa}:null;
+  }
+  return {...m,classic:true};
+};
+window.mpModeloProduto=simple;
+const chosen=(s,k)=>s?.bancadas?.[k]??s?.mt?.[k];
+function stageModel(s,k){
+  const m=chosen(s,k);
+  return s?.max===true&&s.tipo==='comida'&&has(k)&&m?.on===true&&m.bancada===true&&!m.classic&&Array.isArray(m.etapas)&&m.etapas.length?m:null;
+}
+const amount=v=>Math.round(Math.max(0,Math.min(100000000,Number(v)||0)));
+window.mpBancadaModel=stageModel;
+window.mpBancadaProduto=function(s,id){
+  const k=String(id||'').replace(/^mx-builder-/,'');
+  const m=id===pid(k)&&stageModel(s,k);
+  return m?{id,mt:k,n:catalog[k].name,img:catalog[k].image,preco:amount(m.bancadaBase),ativo:true}:null;
+};
+window.mpBancadasShowcase=function(s,preview){
+  if(UI.q||(UI.cat&&UI.cat!=='todos'))return '';
+  const active=keys.filter(k=>stageModel(s,k));
+  if(!active.length)return '';
+  return '<section class="wrap mp-entry-wrap" aria-label="Monte seu próprio pedido"><div class="mp-entry-heading"><small>DO SEU JEITO</small><h2>Monte seu próprio pedido</h2></div><div class="mp-entry-grid'+(active.length===1?' mp-entry-single':'')+'">'+active.map(k=>{
+    const d=catalog[k];
+    const content='<div class="mp-entry-visual"><img loading="lazy" src="'+d.image+'" alt="">'+(k==='sushi'?'<img loading="lazy" src="/montadores/sushi/img/a1.webp" alt=""><img loading="lazy" src="/montadores/sushi/img/a2.webp" alt="">':'')+'</div><div class="mp-entry-copy"><small>'+d.type+'</small><strong>'+d.name+'</strong><p>'+d.desc+'</p><span class="mp-entry-cta">'+(preview?'Prévia do destaque':'Começar a montar')+' <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div>';
+    return preview?'<div class="mp-entry-card mp-entry-'+k+'">'+content+'</div>':'<button type="button" class="mp-entry-card mp-entry-'+k+'" data-act="mxopenfront" data-v="'+k+'">'+content+'</button>';
+  }).join('')+'</div></section>';
+};
+ACT.mxopenfront=function(d){
+  const p=window.mpBancadaProduto(store(),pid(d.v));
+  if(!p)return toast('Este montador não está disponível nesta loja.');
+  const s=store();
+  UI.sheet={sid:s.id,pid:p.id,qtd:1,sel:{},obs:''};
+};
+
+if(window.MV_MODE!=='painel')return;
+
+const copy=v=>JSON.parse(JSON.stringify(v));
+function editable(s,k){
+  if(s?.max!==true||s.tipo!=='comida'||!has(k)||!window.MP_SCENE_PRESETS?.[k])return null;
+  s.bancadas=s.bancadas||{};
+  if(s.bancadas[k])return s.bancadas[k];
+  const old=stageModel(s,k);
+  return s.bancadas[k]=old?copy(old):{bancada:true,on:false,classic:false,etapas:copy(window.MP_SCENE_PRESETS[k]),bancadaBase:0};
+}
+const money=v=>(amount(v)/100).toFixed(2).replace('.',',');
+const asCents=v=>amount(Math.round(Number(String(v).replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.'))*100));
+const select=(k,f,values,current)=>'<select class="inp" data-in="mxf.'+k+'.'+f+'">'+values.map(([v,n])=>'<option value="'+esc(String(v))+'"'+(String(v)===String(current)?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';
+function panel(s,k,m){
+  const d=catalog[k], stages=m.etapas, i=Math.max(0,Math.min(stages.length-1,(UI.mxFrontStage||{})[k]||0)), stage=stages[i];
+  return '<div class="mp-feat-editor">'+
+    '<div class="mp-feat-fields"><label>Estilo '+select(k,'bancadaTema',d.themes.map((v,i)=>[i,v]),m.bancadaTema||0)+'</label>'+
+    '<label>Preço base do pedido <input class="inp" inputmode="decimal" data-money data-in="mxf.'+k+'.bancadaBase" value="'+money(m.bancadaBase)+'"></label>'+
+    (k==='sushi'?'<label>Bandeja '+select(k,'bancadaBandeja',[['r0','Bentô vermelha'],['t0','Retangular preta'],['t1','Retangular branca'],['t2','Barca'],['t3','Kraft'],['t4','Caixa estampada'],['t5','Bandeja dupla']],m.bancadaBandeja||'r0')+'</label><label>Limite de peças '+select(k,'bancadaPecas',[4,8,12,16,20,24].map(n=>[n,n+' peças']),m.bancadaPecas||8)+'</label><label>Venda '+select(k,'bancadaModo',[['combo','Combinado fechado'],['unit','Por unidade'],['group','Grupos de 4']],m.bancadaModo||'combo')+'</label>':'')+'</div>'+
+    '<small class="mut">O preço base soma com os ingredientes escolhidos. As imagens vêm do catálogo da Mypeddi.</small>'+
+    '<div class="mx-stages" role="group" aria-label="Etapas da bancada">'+stages.map((e,j)=>'<button type="button" data-act="mxfrontstage" data-v="'+k+'.'+j+'" aria-pressed="'+(i===j)+'">'+esc(e.n)+'</button>').join('')+'</div>'+
+    '<div class="mp-feat-ops">'+stage.ops.map((o,j)=>'<div class="mp-feat-op"><span>'+esc(o.n)+'</span><input class="inp" data-money inputmode="decimal" data-in="mxf.'+k+'.op.'+i+'.'+j+'" aria-label="Preço de '+esc(o.n)+'" value="'+money(o.p)+'"><button type="button" data-act="mxfrontstock" data-v="'+k+'.'+i+'.'+j+'" aria-pressed="'+(o.off!==true)+'">'+(o.off?'Desativado':'Disponível')+'</button></div>').join('')+'</div></div>';
+}
+const original=pRecursos;
+pRecursos=function(s){
+  const h=original.apply(this,arguments);
+  if(s?.max!==true||s.tipo!=='comida')return h;
+  const rows=keys.map(k=>{
+    const d=catalog[k], active=!!stageModel(s,k), open=UI.mxFront===k, m=chosen(s,k);
+    return '<div class="mp-feat-row"><div class="mp-feat-label"><strong>'+d.name+'</strong><small class="'+(active?'mp-feat-on':'mut')+'">'+(active?'Visível no cardápio':'Oculto no cardápio')+'</small></div><div class="mp-feat-actions"><button type="button" class="btn sm'+(active?'':' p')+'" data-act="mxfronttoggle" data-v="'+k+'">'+(active?'Ocultar do cardápio':'Ativar no cardápio')+'</button>'+(m?.bancada?'<button type="button" class="btn sm" data-act="mxfrontedit" data-v="'+k+'" aria-expanded="'+open+'">'+(open?'Fechar edição':'Editar preços e visual')+'</button>':'')+'</div>'+(open&&m?.bancada?panel(s,k,m):'')+'</div>';
+  }).join('');
+  const box='<section class="card" id="mx-featured-admin"><h3>Destaques para montar <span>MAX</span></h3><p class="mut">Ao ativar, aparece um botão “Começar a montar” no seu cardápio. Não precisa criar nem vincular um produto.</p>'+rows+'</section>';
+  const marker='<section class="card" id="mtcard">';
+  return h.includes(marker)?h.replace(marker,box+marker):box+h;
+};
+ACT.mxfronttoggle=function(d){
+  const s=store(), active=!!stageModel(s,d.v),m=editable(s,d.v);
+  if(!m)return;
+  m.on=!active;
+  UI.mxFront=m.on?d.v:null;
+  save();
+};
+ACT.mxfrontedit=function(d){
+  const s=store();
+  if(s?.max!==true||!has(d.v)||!chosen(s,d.v)?.bancada)return;
+  UI.mxFront=UI.mxFront===d.v?null:d.v;
+};
+ACT.mxfrontstage=function(d){
+  const [k,i]=String(d.v).split('.');
+  if(!chosen(store(),k)?.etapas?.[i])return;
+  (UI.mxFrontStage||=(Object.create(null)))[k]=+i;
+};
+ACT.mxfrontstock=function(d){
+  const [k,i,j]=String(d.v).split('.');
+  const o=editable(store(),k)?.etapas?.[i]?.ops?.[j];
+  if(o){o.off=!o.off;save();}
+};
+const prior=setIn;
+setIn=function(k,v,ch){
+  const f=/^mxf\.(burger|pizza|sushi)\.(bancadaTema|bancadaBase|bancadaBandeja|bancadaPecas|bancadaModo|op\.(\d+)\.(\d+))$/.exec(k);
+  if(!f)return prior.apply(this,arguments);
+  const m=editable(store(),f[1]);if(!m)return;
+  if(f[3]!==undefined){const o=m.etapas[f[3]]?.ops?.[f[4]];if(!o)return;o.p=asCents(v);}
+  else m[f[2]]=f[2]==='bancadaBase'?asCents(v):String(v).slice(0,12);
+  save();
+};
+})();

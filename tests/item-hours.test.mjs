@@ -43,6 +43,7 @@ test("priceOrder rejects closed items on both regular and table carts and reject
   const source = readFileSync(new URL("../lib/app/pricing.ts", import.meta.url), "utf8");
   const exports = {};
   const loader = key => key === "@/lib/app/itemHours" ? { itemOrderable }
+    : key === "@/lib/app/bancadas" ? { isBancadaId: () => false }
     : key === "@/lib/app/deliveryPayment" ? { deliveryPaymentDecision: () => ({ timing: "prepaid" }) }
     : {};
   vm.runInNewContext(ts.transpile(source, { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS }), { exports, require: loader });

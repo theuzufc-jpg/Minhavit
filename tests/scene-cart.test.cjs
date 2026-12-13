@@ -1,9 +1,14 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),tsx=require('typescript');
 const source=n=>fs.readFileSync(require('node:path').join(__dirname,'..',n),'utf8');
 const JS=source('public/app/scene-bridge.js'),PS=source('public/app/scene-presets.js');
-const mod={exports:{}};
-vm.runInNewContext(tsx.transpile(source('lib/app/montar.ts'),{module:tsx.ModuleKind.CommonJS}),{exports:mod.exports});
-const {precoMontado}=mod.exports;
+function moduleFor(path, require=()=>({})){
+ const m={exports:{}};
+ vm.runInNewContext(tsx.transpile(source(path),{module:tsx.ModuleKind.CommonJS}),{exports:m.exports,require});
+ return m.exports;
+}
+const bancada=moduleFor('lib/app/bancadas.ts');
+const rules=moduleFor('lib/app/montar.ts',()=>bancada);
+const {precoMontado}=rules;
 function use(k){
  const w={},p={id:'p1',mt:k,n:'Teste',preco:700,ativo:true},s={id:'s1',max:true,tipo:'comida',nome:'Loja Teste',mt:{},prods:[p]};
  vm.runInNewContext(PS,{window:w});
@@ -80,4 +85,44 @@ test('Max editor keeps its format selector inline and leaves other builders inde
  assert.equal(shop.mt.burger.etapas[0].ops[0].off,true);
  host.ACT.mton({v:'pizza'});host.ACT.mton({v:'sushi'});
  assert.equal(shop.mt.burger.on&&shop.mt.pizza.on&&shop.mt.sushi.on,true);
+});
+
+test('direct Max feature is orderable at server prices without any linked product',()=>{
+ const x=use('burger'), s=x.s;
+ const pricing=moduleFor('lib/app/pricing.ts',key=>key.endsWith('/bancadas')?bancada:key.endsWith('/montar')?rules:key.endsWith('/itemHours')?{itemOrderable:()=>true}:{});
+ s.prods=[];
+ s.bancadas={burger:{...x.M,bancadaBase:700}};
+ s.entrega={retirada:{on:true}};s.pag={dinheiro:true};
+ const pid='mx-builder-burger', ck={nome:'Teste',tel:'55555555555',modo:'retirada',pag:'dinheiro',agendar:'Amanhã'};
+ const sel={mt:{k:'burger',e:[[0],[0],[],[]]}};
+ const submit=(s,line)=>pricing.priceOrder(s,[{pid,qtd:1,sel,...line}],ck,{mpOk:false});
+ const priced=submit(s,{preco:0});
+ assert.equal(priced.sub,700+x.M.etapas[0].ops[0].p+x.M.etapas[1].ops[0].p);
+ assert.equal(priced.itens[0].pid,pid);
+ assert.match(priced.itens[0].n,/hambúrguer/);
+ assert.match(submit(s,{sel:{}}).error,/complete/i);
+ assert.match(submit({...s,max:false}).error,/não está mais disponível/);
+ assert.match(submit({...s,bancadas:{burger:{...x.M,on:false}}}).error,/não está mais disponível/);
+ const ordinary={id:'p1',mt:'burger',mtSimples:true,n:'Hambúrguer comum',preco:2500};
+ s.mt.burger.bancadaBackup={etapas:[{n:'Molho',min:0,max:1,ops:[{n:'Maionese',p:100}]}]};
+ assert.equal(precoMontado(s,ordinary,{k:'burger',e:[[0]]}).extra,100);
+});
+test('merchant can expose or hide a fixed-photo Max highlight without enabling product attachment',()=>{
+ const x=use('burger'), w={MV_MODE:'painel'};vm.runInNewContext(PS,{window:w});
+ const s={...x.s,prods:[],mt:{}}, UI={cat:'todos'}, host={window:w,UI,ACT:{},pRecursos:()=>'<section class="card" id="mtcard"></section>',setIn(){},esc:String,store:()=>s,save(){},toast(){}};
+ vm.runInNewContext(source('public/app/scene-entry.js'),host);
+ assert.equal(w.mpBancadasShowcase(s,false),'');
+ host.ACT.mxfronttoggle({v:'burger'});
+ assert.equal(s.mt.burger,undefined);
+ assert.match(w.mpBancadasShowcase(s,false),/Começar a montar/);
+ assert.match(host.pRecursos(s),/As imagens vêm do catálogo/);
+ assert.doesNotMatch(host.pRecursos(s),/type="file"/);
+ host.setIn('mxf.burger.op.0.0','4,50');
+ assert.equal(s.bancadas.burger.etapas[0].ops[0].p,450);
+ host.ACT.mxopenfront({v:'burger'});
+ assert.equal(UI.sheet.pid,'mx-builder-burger');
+ host.ACT.mxfronttoggle({v:'burger'});
+ assert.equal(w.mpBancadasShowcase(s,false),'');
+ host.ACT.mxfronttoggle({v:'burger'});
+ assert.equal(s.bancadas.burger.etapas[0].ops[0].p,450);
 });

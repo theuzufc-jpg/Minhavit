@@ -5,7 +5,10 @@ const U=window.MP_SCENE_PRESETS||{},own=(o,k)=>Object.prototype.hasOwnProperty.c
 const face={burger:['Dona Chapa','Smash House','Retro Grill','Chapa escura'],pizza:['Forno a lenha','Cantina italiana','Brasa urbana','Jardim toscano'],sushi:['urbano','madeira','bambu','marmore','vulcanica','minimal','sakura','neon']};
 const inside=()=> {
  const sh=UI.sheet;if(!sh||sh.kind||!sh.pid)return null;
- const s=store(sh.sid),p=s?.prods?.find(x=>x.id===sh.pid),m=s?.mt?.[p?.mt];
+ const s=store(sh.sid),custom=window.mpBancadaProduto?.(s,sh.pid);
+ if(custom){const m=window.mpBancadaModel(s,custom.mt);return m?{s,p:custom,m,sh,custom:true}:null;}
+ const p=s?.prods?.find(x=>x.id===sh.pid),m=s?.mt?.[p?.mt];
+ if(p?.mtSimples===true)return null;
  return s?.max===true&&p?.ativo!==false&&m?.bancada===true&&m.classic!==true&&own(U,p.mt)&&mtOn(s,p)?{s,p,m,sh}:null;
 };
 const safeIndex=(v,m)=>Number.isInteger(+v)&&+v>=0&&+v<m?+v:0;
@@ -70,7 +73,7 @@ function fromPayload(x,payload,partial=false){
    });
   });
   if(map.size)throw Error('O cardápio mudou. Atualize e tente novamente.');
-  const result=mpCalc(x.s,x.p,selection);
+  const result=mpCalc(x.s,x.p,selection,x.m);
   if(result.falta&&!partial)throw Error(result.falta.t);
   return {selection,result};
  }catch(e){return {error:e.message||'Confira os ingredientes.'};}
@@ -85,8 +88,12 @@ window.MypeddiMenuCart={
   const r=fromPayload(x,payload);
   if(r.error)return {ok:false,message:r.error};
   if(typeof itemAvailableNow==='function'&&!itemAvailableNow(x.p))return {ok:false,message:'Item fora do horário de pedidos.'};
+  if(x.custom&&Number(x.p.preco||0)+r.result.extra<1)return {ok:false,message:'Essa montagem está sem preço. Escolha outra opção ou fale com a loja.'};
   x.sh.mt=r.selection;const before=UI.cart.length;
-  ACT.mtadd({});
+  if(x.custom){
+   UI.cart.push({key:uid(),sid:x.s.id,pid:x.p.id,n:x.p.n,img:x.p.img,qtd:x.sh.qtd,preco:x.p.preco,extra:r.result.extra,ops:r.result.ops,obs:x.sh.obs||'',sel:{mt:{k:x.p.mt,e:r.selection}}});
+   UI.sheet=null;
+  }else ACT.mtadd({});
   if(UI.cart.length!==before+1)return {ok:false,message:'O item não entrou na sacola do cardápio.'};
   ACT.cart({});render();return {ok:true};
  }

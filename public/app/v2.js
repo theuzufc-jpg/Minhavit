@@ -212,7 +212,7 @@ BODY.revista = function (s) { return chipsBar(s) + bySections(s, function (l, s,
 renderLoja = function (s, preview) {
   var t = tplBase(s.template), c = 'sf ' + sfCls(s);
   if (!preview && UI.ckStep) return '<div class="' + c + '" style="' + vars(s) + ';min-height:100vh">' + renderCheckout(s) + '</div>';
-  return '<div class="' + c + '" style="' + vars(s) + (preview ? '' : ';min-height:100vh') + '">' + topBar(s) + HERO[t](s) + closedNote(s) + BODY[t](s) + storeFoot(s) + cartBar(s) + '</div>';
+  return '<div class="' + c + '" style="' + vars(s) + (preview ? '' : ';min-height:100vh') + '">' + topBar(s) + HERO[t](s) + closedNote(s) + (typeof window.mpBancadasShowcase === "function" ? window.mpBancadasShowcase(s,preview) : "") + BODY[t](s) + storeFoot(s) + cartBar(s) + '</div>';
 };
 var _cardP = cardP;
 cardP = function (p, s) { var h = _cardP(p, s); return tplBase(s.template) === 'cardapio' ? h : h.replace('<span class="tag">DESTAQUE</span>', ''); };

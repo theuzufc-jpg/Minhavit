@@ -111,7 +111,7 @@ function current(){
  const sh=UI.sheet;
  if(!sh||sh.kind||!sh.pid)return;
  const s=store(sh.sid),p=s?.prods?.find(x=>x.id===sh.pid);
- if(!s?.max||!supported(p?.mt)||!mtOn(s,p)||s.mt[p.mt].classic===true)return;
+ if(p?.mtSimples===true||!s?.max||!supported(p?.mt)||!mtOn(s,p)||s.mt[p.mt].classic===true)return;
  return {s,p,sh};
 }
 const btn=(act,label,cls='',attrs='')=>'<button type="button" class="'+cls+'" data-mx="'+act+'" '+attrs+'>'+label+'</button>';

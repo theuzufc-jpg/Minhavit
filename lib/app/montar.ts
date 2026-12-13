@@ -3,6 +3,8 @@
    Regra (igual ao app, public/app/montar.js): preço = preço do item + soma das opções escolhidas.
    Em cada etapa, as primeiras N escolhas são grátis ("grátis"), na ordem em que o cliente escolheu. */
 
+import { isBancadaId, modeloProduto } from "@/lib/app/bancadas";
+
 export const MT_TIPOS = ["burger", "acai", "marmita", "poke", "salada", "pizza", "sushi"] as const;
 const brl = (c: number) => "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
@@ -10,7 +12,7 @@ export type MtSel = { k: string; e: number[][] };
 
 export function precoMontado(s: any, p: any, sel: MtSel): { error: string } | { extra: number; ops: string[]; sel: MtSel } {
   const k = String(sel?.k || "");
-  const M = s?.mt?.[k];
+  const M = modeloProduto(s, p);
   if (!(MT_TIPOS as readonly string[]).includes(k) || (["sushi","pizza"].includes(k) && !s?.max) || !M?.on || p?.mt !== k || s?.tipo !== "comida") return { error: `O item ${p?.n || ""} não pode mais ser montado. Atualize a página.` };
   const etapas: any[] = Array.isArray(M.etapas) ? M.etapas : [];
   const pick: number[][] = Array.isArray(sel.e) ? sel.e : [];
@@ -50,5 +52,6 @@ export function precoMontado(s: any, p: any, sel: MtSel): { error: string } | { 
   }
   if(M.bancada===true&&k==="pizza"&&!etapas.some((e,i)=>/^q[0-3]$/.test(e.id)&&limpo[i]?.length))
     return {error:"Coloque pelo menos um ingrediente na pizza."};
+  if (isBancadaId(p.id) && Number(p.preco || 0) + extra < 1) return { error: "Essa montagem está sem preço. Escolha outra opção ou fale com a loja." };
   return { extra, ops, sel: { k, e: limpo } };
 }
