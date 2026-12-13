@@ -1,4 +1,5 @@
-export const CONTATO = "theuzufc@gmail.com";
+export const WHATSAPP = "5575999233911";
+export const CONTATO = "mypeddiweb@gmail.com";
 export default function LegalPage({ title, updated, children }: { title: string; updated?: string; children: React.ReactNode }) {
   return (
     <main className="page legal">

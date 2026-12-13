@@ -31,6 +31,6 @@ export const metadata: Metadata = {
 export default async function Home() {
   const sessionCookies = await cookies();
   const signedIn = sessionCookies.getAll().some((c) => c.name.startsWith("sb-")) && !!(await currentUser());
-  const markup = homeMarkup.replace("__SESSION_LINK__", signedIn ? '<a class="sign" href="/painel">Meu painel</a>' : '<a class="sign" href="/entrar">Entrar</a>').replace("__SUPORTE__", CONTATO);
+  const markup = homeMarkup.replace("__SESSION_LINK__", signedIn ? '<a class="sign" href="/painel">Meu painel</a>' : '<a class="sign" href="/entrar">Entrar</a>').replaceAll("__SUPORTE__", CONTATO);
   return <Apresentacao markup={markup} />;
 }

@@ -95,20 +95,31 @@ const opBtns=$$('[data-op]');
 const pickOp=k=>{const o=ops[k];if(!o)return;opBtns.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.op===k)));$('#quiz-kicker').textContent=o[0];$('#quiz-list').replaceChildren(...o[1].map(t=>{const li=document.createElement('li');li.textContent=t;return li;}));};
 opBtns.forEach(b=>b.addEventListener('click',()=>pickOp(b.dataset.op)));pickOp('delivery');
 
-// Mypeddi 3D: o botão aparece só quando o modelo de exemplo estiver publicado.
-const MODEL='/models/hamburguer.glb', try3d=$('#m3d-try'), stage=$('#m3d-stage');
-const seen3d=new IntersectionObserver(es=>{if(!es.some(e=>e.isIntersecting))return;seen3d.disconnect();
- fetch(MODEL,{method:'HEAD'}).then(r=>{if(r.ok&&/model|octet|gltf/.test(r.headers.get('content-type')||''))try3d.hidden=false;}).catch(()=>{});},{rootMargin:'400px'});
-seen3d.observe(stage);
-try3d.addEventListener('click',()=>{
- try3d.disabled=true;
- const show=()=>{const mv=document.createElement('model-viewer');
-  for(const [k,v] of Object.entries({src:MODEL,alt:'Hambúrguer em 3D','camera-controls':'','auto-rotate':'',ar:'','ar-modes':'webxr scene-viewer quick-look','ar-scale':'fixed','shadow-intensity':'1','exposure':'1.05','environment-image':'neutral','touch-action':'pan-y'}))mv.setAttribute(k,v);
+// Mypeddi 3D: modelos de exemplo (Sketchfab, CC BY 4.0), carregados só ao tocar.
+const M3D={
+ hamburguer:{src:'/models/hamburguer.glb',alt:'Hambúrguer em 3D',credit:'Modelo 3D “burger” por Myrtille (Sketchfab), licença CC BY 4.0.',orbit:'20deg 72deg auto'},
+ pizza:{src:'/models/pizza.glb',alt:'Pizza em 3D',credit:'Modelo 3D “Pizza” por erebus3d (Sketchfab), licença CC BY 4.0.',orbit:'0deg 55deg auto'},
+ sushi:{src:'/models/sushi.glb',alt:'Combinado de sushi em 3D',credit:'Modelo 3D “Sushi” por seirogan (Sketchfab), licença CC BY 4.0.',orbit:'-25deg 58deg auto'}
+};
+const try3d=$('#m3d-try'), stage=$('#m3d-stage'), picks=$$('[data-m3d]');
+let m3dKey='hamburguer', mv=null;
+const setModel=k=>{const m=M3D[k];if(!m)return;m3dKey=k;picks.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m3d===k)));
+ if(mv){mv.setAttribute('src',m.src);mv.setAttribute('alt',m.alt);mv.setAttribute('camera-orbit',m.orbit);$('#m3d-credit').textContent=m.credit;}};
+const open3d=()=>new Promise(ok=>{
+ if(mv)return ok();
+ try3d.disabled=true;try3d.lastChild.textContent=' Carregando…';
+ const show=()=>{const m=M3D[m3dKey];mv=document.createElement('model-viewer');
+  for(const [k,v] of Object.entries({src:m.src,alt:m.alt,'camera-controls':'','auto-rotate':'','auto-rotate-delay':'0','rotation-per-second':'24deg','camera-orbit':m.orbit,ar:'','ar-modes':'webxr scene-viewer quick-look','ar-scale':'fixed','ar-placement':'floor','shadow-intensity':'1.2','shadow-softness':'.9','exposure':'1.1','environment-image':'neutral','interaction-prompt':'none','touch-action':'pan-y'}))mv.setAttribute(k,v);
   const btn=document.createElement('button');btn.slot='ar-button';btn.className='ar-btn';btn.textContent='Ver na minha mesa';mv.appendChild(btn);
-  stage.classList.add('is3d');stage.prepend(mv);$('#m3d-credit').hidden=false;try3d.textContent='Arraste para girar';};
+  const bar=document.createElement('div');bar.slot='progress-bar';bar.className='m3d-progress';mv.appendChild(bar);
+  mv.addEventListener('progress',e=>{bar.style.transform='scaleX('+e.detail.totalProgress+')';bar.style.opacity=e.detail.totalProgress>=1?'0':'1';});
+  stage.classList.add('is3d');stage.prepend(mv);$('#m3d-credit').hidden=false;$('#m3d-credit').textContent=m.credit;
+  try3d.hidden=true;ok();};
  if(customElements.get('model-viewer'))show();
- else{const sc=document.createElement('script');sc.type='module';sc.src='/vendor/model-viewer.min.js';sc.onload=show;sc.onerror=()=>{try3d.disabled=false;};document.head.appendChild(sc);}
+ else{const sc=document.createElement('script');sc.type='module';sc.src='/vendor/model-viewer.min.js';sc.onload=show;sc.onerror=()=>{try3d.disabled=false;try3d.lastChild.textContent=' Tentar de novo';};document.head.appendChild(sc);}
 });
+try3d.addEventListener('click',()=>open3d());
+picks.forEach(b=>b.addEventListener('click',()=>{setModel(b.dataset.m3d);open3d();const r=stage.getBoundingClientRect();if(r.bottom<80||r.top>innerHeight-120)stage.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});}));
 
 // Barra fixa: aparece depois do topo e some perto do fim.
 const bar=$('#stickybar'), heroEl=$('.start'), endEl=$('.end');
@@ -119,10 +130,11 @@ new IntersectionObserver(es=>{atEnd=es[0].isIntersecting;upd();}).observe(endEl)
 $('#demo-form').addEventListener('submit',e=>{
  e.preventDefault();
  const f=new FormData(e.currentTarget), get=k=>String(f.get(k)||'').trim();
- const body=['Olá, gostaria de conhecer o Mypeddi.','', 'Nome: '+get('nome'),'Negócio: '+get('loja'),'Tipo de operação: '+get('tipo'),'WhatsApp: '+(get('telefone')||'Não informado'),'O que gostaria de ver: '+(get('interesse')||'Ainda não informado')].join('\n');
- const out='mailto:'+e.currentTarget.dataset.contato+'?subject='+encodeURIComponent('Pedido de demonstração Mypeddi')+'&body='+encodeURIComponent(body);
- const a=document.createElement('a');a.href=out;a.textContent='Abrir rascunho de e-mail';
- $('#form-status').replaceChildren(document.createTextNode('Rascunho pronto. Revise e envie no seu e-mail. '),a,document.createTextNode('. Nada foi enviado por aqui.'));
+ const body=['Olá! Quero conhecer a Mypeddi.','','Nome: '+get('nome'),'Negócio: '+get('loja'),'Tipo de operação: '+get('tipo'),'WhatsApp: '+(get('telefone')||'este mesmo'),'O que quero ver: '+(get('interesse')||'Uma demonstração geral')].join('\n');
+ const url='https://wa.me/5575999233911?text='+encodeURIComponent(body);
+ const w=window.open(url,'_blank','noopener');
+ const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Abrir o WhatsApp';
+ $('#form-status').replaceChildren(document.createTextNode(w?'Mensagem pronta no WhatsApp. É só enviar. ':'Toque para abrir: '),a);
 });
 
 }
