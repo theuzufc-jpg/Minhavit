@@ -110,6 +110,7 @@ test('direct Max feature is orderable at server prices without any linked produc
 test('merchant can expose or hide a fixed-photo Max highlight without enabling product attachment',()=>{
  const x=use('burger'), w={MV_MODE:'painel'};vm.runInNewContext(PS,{window:w});
  const s={...x.s,prods:[],mt:{}}, UI={cat:'todos'}, host={window:w,UI,ACT:{},pRecursos:()=>'<section class="card" id="mtcard"></section>',setIn(){},esc:String,store:()=>s,save(){},toast(){}};
+ vm.runInNewContext(source('public/app/scene-patterns.js'),host);
  vm.runInNewContext(source('public/app/scene-entry.js'),host);
  assert.equal(w.mpBancadasShowcase(s,false),'');
  host.ACT.mxfronttoggle({v:'burger'});
@@ -125,4 +126,41 @@ test('merchant can expose or hide a fixed-photo Max highlight without enabling p
  assert.equal(w.mpBancadasShowcase(s,false),'');
  host.ACT.mxfronttoggle({v:'burger'});
  assert.equal(s.bancadas.burger.etapas[0].ops[0].p,450);
+});
+
+test('35 patterned Max cards preserve artwork when changing size and either color',()=>{
+ const x=use('burger'), w={MV_MODE:'painel'}, preview={setAttribute(k,v){this[k]=v;}};
+ vm.runInNewContext(PS,{window:w});
+ let saves=0,renders=0;
+ const s={...x.s,prods:[],mt:{}}, UI={cat:'todos'}, host={window:w,UI,ACT:{},pRecursos:()=>'<section class="card" id="mtcard"></section>',setIn(){},esc:String,store:()=>s,save(){saves++},toast(){},render(){renders++},document:{querySelector:()=>preview}};
+ vm.runInNewContext(source('public/app/scene-patterns.js'),host);
+ vm.runInNewContext(source('public/app/scene-entry.js'),host);
+ const p=w.mpCardPatterns;
+ for(const [k,n] of [['burger',15],['pizza',10],['sushi',10]]){
+  assert.equal(p.art[k].length,n);
+  assert.equal(new Set(p.art[k].map((_,cardPattern)=>p.svg(p.theme(k,{cardPattern})))).size,n);
+  host.ACT.mxfronttoggle({v:k});
+  host.setIn('mxf.'+k+'.cardPattern',String(n-1),true);
+  host.setIn('mxf.'+k+'.cardSize','ultra',true);
+  const before=saves;
+  host.setIn('mxf.'+k+'.cardBackground','#FFFFFF',false);
+  assert.equal(saves,before);
+  assert.match(preview.style,/--mx-bg:#ffffff/);
+  host.setIn('mxf.'+k+'.cardBackground','#FFFFFF',true);
+  host.setIn('mxf.'+k+'.cardButton','#101010',true);
+  assert.match(preview.style,/--mx-cta-ink:#ffffff/);
+  const html=w.mpBancadasShowcase(s,false);
+  assert.match(html,new RegExp('mp-entry-'+k+' mp-entry-ultra'));
+  assert.match(html,/--mx-bg:#ffffff;--mx-accent:#101010/);
+  assert.match(host.pRecursos(s),/Prévia ao vivo/);
+  assert.doesNotMatch(html,/<input|data-mx-card-preview/);
+  host.setIn('mxf.'+k+'.cardBackground','#ffffff";color:red',true);
+  assert.equal(s.bancadas[k].cardBackground,'#ffffff');
+  host.ACT.mxcardcolorsreset({v:k});
+  assert.equal(s.bancadas[k].cardPattern,n-1);
+  assert.equal(s.bancadas[k].cardSize,'ultra');
+  assert.equal(s.bancadas[k].cardBackground,undefined);
+  host.ACT.mxopenfront({v:k});assert.equal(UI.sheet.pid,'mx-builder-'+k);
+ }
+ assert.equal(renders,6);
 });

@@ -133,7 +133,14 @@ function cleanBancadas(dict:any) {
     }));
     const expected = k==="burger"?["bread","fill","sauces","sides"]:k==="pizza"?["size","crust","sauce","q0","q1","q2","q3"]:["pieces","extras","temakis","tops"];
     if (etap.map((e:any)=>e.id).join(",") !== expected.join(",") || etap.some((e:any)=>!e.ops.length || new Set(e.ops.map((o:any)=>o.r)).size!==e.ops.length)) throw new HttpError(400,"O catálogo da bancada é inválido. Reabra o painel.");
-    safe[k] = { on:m.on===true,bancada:true,classic:false,etapas:etap,bancadaBase:Math.max(0,Math.min(100000000,Math.round(Number(m.bancadaBase)||0))),bancadaTema:Math.max(0,Math.min(k==="sushi"?7:3,Math.floor(Number(m.bancadaTema)||0))),bancadaBandeja:["r0","t0","t1","t2","t3","t4","t5"].includes(m.bancadaBandeja)?m.bancadaBandeja:"r0",bancadaPecas:[4,8,12,16,20,24].includes(+m.bancadaPecas)?+m.bancadaPecas:8,bancadaModo:["combo","unit","group"].includes(m.bancadaModo)?m.bancadaModo:"combo"};
+    const limit = k === "burger" ? 15 : 10;
+    const validHex = (v:unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
+    safe[k] = {
+      ...(m.cardSize === "ultra" || m.cardSize === "compact" ? { cardSize:m.cardSize } : {}),
+      ...(Number.isInteger(m.cardPattern) && m.cardPattern >= 0 && m.cardPattern < limit ? { cardPattern:m.cardPattern } : {}),
+      ...(validHex(m.cardBackground) ? { cardBackground:m.cardBackground.toLowerCase() } : {}),
+      ...(validHex(m.cardButton) ? { cardButton:m.cardButton.toLowerCase() } : {}),
+      on:m.on===true,bancada:true,classic:false,etapas:etap,bancadaBase:Math.max(0,Math.min(100000000,Math.round(Number(m.bancadaBase)||0))),bancadaTema:Math.max(0,Math.min(k==="sushi"?7:3,Math.floor(Number(m.bancadaTema)||0))),bancadaBandeja:["r0","t0","t1","t2","t3","t4","t5"].includes(m.bancadaBandeja)?m.bancadaBandeja:"r0",bancadaPecas:[4,8,12,16,20,24].includes(+m.bancadaPecas)?+m.bancadaPecas:8,bancadaModo:["combo","unit","group"].includes(m.bancadaModo)?m.bancadaModo:"combo"};
   }
   return safe;
 }

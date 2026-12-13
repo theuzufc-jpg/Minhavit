@@ -2,9 +2,9 @@
 (function(){
 'use strict';
 const catalog={
-  burger:{name:'Monte seu hambúrguer',type:'NA CHAPA',desc:'Da escolha do pão aos molhos e porções.',image:'/apresentacao/duplo.webp',themes:['Dona Chapa','Smash House','Retro Grill','Chapa escura']},
-  pizza:{name:'Monte sua pizza',type:'DO FORNO',desc:'Escolha a massa e os ingredientes de cada quarto.',image:'/midia-demonstracao/1262851ac031a1d5f5434e47.webp',themes:['Forno a lenha','Cantina italiana','Brasa urbana','Jardim toscano']},
-  sushi:{name:'Monte seu combinado',type:'BENTÔ',desc:'Escolha as peças e encaixe tudo na bandeja.',image:'/montadores/sushi/img/a0.webp',themes:['Japonês urbano','Madeira','Bambu','Mármore','Pedra vulcânica','Minimalista','Sakura','Neon']},
+  burger:{name:'Monte seu hambúrguer',title:'Montar hambúrguer',desc:'Escolha os ingredientes do seu lanche.',image:'/apresentacao/duplo.webp',themes:['Dona Chapa','Smash House','Retro Grill','Chapa escura']},
+  pizza:{name:'Monte sua pizza',title:'Montar pizza',desc:'Escolha a massa, os sabores e a borda.',image:'/midia-demonstracao/1262851ac031a1d5f5434e47.webp',themes:['Forno a lenha','Cantina italiana','Brasa urbana','Jardim toscano']},
+  sushi:{name:'Monte seu combinado',title:'Montar sushi',desc:'Escolha as peças do seu combinado.',image:'/montadores/sushi/img/a0.webp',themes:['Japonês urbano','Madeira','Bambu','Mármore','Pedra vulcânica','Minimalista','Sakura','Neon']},
 };
 const keys=Object.keys(catalog), has=k=>keys.includes(k), pid=k=>'mx-builder-'+k;
 const simple=(s,p)=>{
@@ -29,15 +29,20 @@ window.mpBancadaProduto=function(s,id){
   const m=id===pid(k)&&stageModel(s,k);
   return m?{id,mt:k,n:catalog[k].name,img:catalog[k].image,preco:amount(m.bancadaBase),ativo:true}:null;
 };
+function card(k,m,preview,editor){
+  const d=catalog[k], patterns=window.mpCardPatterns,t=patterns.theme(k,m);
+  const arrow='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
+  const photo='<span class="mp-entry-visual"><img loading="lazy" src="'+d.image+'" alt="">'+(k==='sushi'?'<img loading="lazy" src="/montadores/sushi/img/a1.webp" alt=""><img loading="lazy" src="/montadores/sushi/img/a2.webp" alt="">':'')+'</span>';
+  const cta='<span class="mp-entry-cta" aria-hidden="true">'+(t.size==='compact'?'<span>Começar a montar</span>':'')+arrow+'</span>';
+  const content=patterns.svg(t)+photo+'<span class="mp-entry-copy"><strong>'+d.title+'</strong>'+(t.size==='compact'?'<span class="mp-entry-desc">'+d.desc+'</span>'+cta:'')+'</span>'+(t.size==='ultra'?cta:'');
+  const attr=' class="mp-entry-card mp-entry-'+k+' mp-entry-'+t.size+'" style="'+patterns.styles(t)+'"';
+  return preview?'<div'+attr+(editor?' data-mx-card-preview="'+k+'"':'')+'>'+content+'</div>':'<button type="button"'+attr+' data-act="mxopenfront" data-v="'+k+'">'+content+'</button>';
+}
 window.mpBancadasShowcase=function(s,preview){
   if(UI.q||(UI.cat&&UI.cat!=='todos'))return '';
   const active=keys.filter(k=>stageModel(s,k));
   if(!active.length)return '';
-  return '<section class="wrap mp-entry-wrap" aria-label="Monte seu próprio pedido"><div class="mp-entry-heading"><small>DO SEU JEITO</small><h2>Monte seu próprio pedido</h2></div><div class="mp-entry-grid'+(active.length===1?' mp-entry-single':'')+'">'+active.map(k=>{
-    const d=catalog[k];
-    const content='<div class="mp-entry-visual"><img loading="lazy" src="'+d.image+'" alt="">'+(k==='sushi'?'<img loading="lazy" src="/montadores/sushi/img/a1.webp" alt=""><img loading="lazy" src="/montadores/sushi/img/a2.webp" alt="">':'')+'</div><div class="mp-entry-copy"><small>'+d.type+'</small><strong>'+d.name+'</strong><p>'+d.desc+'</p><span class="mp-entry-cta">'+(preview?'Prévia do destaque':'Começar a montar')+' <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></div>';
-    return preview?'<div class="mp-entry-card mp-entry-'+k+'">'+content+'</div>':'<button type="button" class="mp-entry-card mp-entry-'+k+'" data-act="mxopenfront" data-v="'+k+'">'+content+'</button>';
-  }).join('')+'</div></section>';
+  return '<section class="wrap mp-entry-wrap" aria-label="Monte seu próprio pedido"><div class="mp-entry-heading"><small>DO SEU JEITO</small><h2>Monte seu próprio pedido</h2></div><div class="mp-entry-grid'+(active.length===1?' mp-entry-single':'')+'">'+active.map(k=>card(k,stageModel(s,k),preview,false)).join('')+'</div></section>';
 };
 ACT.mxopenfront=function(d){
   const p=window.mpBancadaProduto(store(),pid(d.v));
@@ -59,9 +64,20 @@ function editable(s,k){
 const money=v=>(amount(v)/100).toFixed(2).replace('.',',');
 const asCents=v=>amount(Math.round(Number(String(v).replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.'))*100));
 const select=(k,f,values,current)=>'<select class="inp" data-in="mxf.'+k+'.'+f+'">'+values.map(([v,n])=>'<option value="'+esc(String(v))+'"'+(String(v)===String(current)?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select>';
+function cardEditor(k,m){
+  const p=window.mpCardPatterns,t=p.theme(k,m);
+  const picker=(label,key,value)=>'<label class="mp-color-control">'+label+'<input type="color" class="inp" data-in="mxf.'+k+'.'+key+'" value="'+value+'"></label>';
+  return '<section class="mp-card-editor" aria-label="Cartão no cardápio"><h4>Cartão no cardápio</h4><p class="mut">Escolha o tamanho, a estampa e as cores. A foto do catálogo não muda.</p>'+
+    '<div class="mp-feat-fields"><label>Tamanho '+select(k,'cardSize',[['compact','Compacta'],['ultra','Ultracompacta']],t.size)+'</label>'+
+    '<label>Estampa '+select(k,'cardPattern',p.art[k].map((v,j)=>[j,v[0]]),t.i)+'</label>'+
+    picker('Cor do fundo','cardBackground',t.bg)+picker('Cor do botão','cardButton',t.accent)+'</div>'+
+    '<button type="button" class="btn sm" data-act="mxcardcolorsreset" data-v="'+k+'">Restaurar as cores da estampa</button>'+
+    '<small class="mut">Prévia ao vivo</small>'+card(k,m,true,true)+'</section>';
+}
 function panel(s,k,m){
   const d=catalog[k], stages=m.etapas, i=Math.max(0,Math.min(stages.length-1,(UI.mxFrontStage||{})[k]||0)), stage=stages[i];
   return '<div class="mp-feat-editor">'+
+    cardEditor(k,m)+'<h4>Dentro do montador</h4>'+
     '<div class="mp-feat-fields"><label>Estilo '+select(k,'bancadaTema',d.themes.map((v,i)=>[i,v]),m.bancadaTema||0)+'</label>'+
     '<label>Preço base do pedido <input class="inp" inputmode="decimal" data-money data-in="mxf.'+k+'.bancadaBase" value="'+money(m.bancadaBase)+'"></label>'+
     (k==='sushi'?'<label>Bandeja '+select(k,'bancadaBandeja',[['r0','Bentô vermelha'],['t0','Retangular preta'],['t1','Retangular branca'],['t2','Barca'],['t3','Kraft'],['t4','Caixa estampada'],['t5','Bandeja dupla']],m.bancadaBandeja||'r0')+'</label><label>Limite de peças '+select(k,'bancadaPecas',[4,8,12,16,20,24].map(n=>[n,n+' peças']),m.bancadaPecas||8)+'</label><label>Venda '+select(k,'bancadaModo',[['combo','Combinado fechado'],['unit','Por unidade'],['group','Grupos de 4']],m.bancadaModo||'combo')+'</label>':'')+'</div>'+
@@ -103,8 +119,28 @@ ACT.mxfrontstock=function(d){
   const o=editable(store(),k)?.etapas?.[i]?.ops?.[j];
   if(o){o.off=!o.off;save();}
 };
+ACT.mxcardcolorsreset=function(d){
+  const m=editable(store(),d.v);if(!m)return;
+  delete m.cardBackground;delete m.cardButton;save();
+};
 const prior=setIn;
 setIn=function(k,v,ch){
+  const a=/^mxf\.(burger|pizza|sushi)\.(cardSize|cardPattern|cardBackground|cardButton)$/.exec(k);
+  if(a){
+    const key=a[1], field=a[2], patterns=window.mpCardPatterns;
+    const m=editable(store(),key);if(!m)return;
+    if(field==='cardSize'||field==='cardPattern'){
+      if(field==='cardSize'&&(v==='compact'||v==='ultra'))m[field]=v;
+      if(field==='cardPattern'&&/^\d{1,2}$/.test(v)&&patterns.art[key][Number(v)])m[field]=Number(v);
+      save();render();return;
+    }
+    const value=patterns.hex(v,null);if(!value)return;
+    m[field]=value;
+    const el=document.querySelector('[data-mx-card-preview="'+key+'"]');
+    if(el)el.setAttribute('style',patterns.styles(patterns.theme(key,m)));
+    if(ch)save();
+    return;
+  }
   const f=/^mxf\.(burger|pizza|sushi)\.(bancadaTema|bancadaBase|bancadaBandeja|bancadaPecas|bancadaModo|op\.(\d+)\.(\d+))$/.exec(k);
   if(!f)return prior.apply(this,arguments);
   const m=editable(store(),f[1]);if(!m)return;
