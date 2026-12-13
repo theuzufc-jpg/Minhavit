@@ -1,6 +1,12 @@
-/** Teste grátis de 18 dias e plano Essencial. */
+/** Teste grátis, Essencial e Max. Todos os valores em centavos. */
 export const TRIAL_DAYS = 18;
 const DAY = 864e5;
+export const PLAN_PRICES = { essencial: 4990, max: 9790 } as const;
+export const PLAN_PRICES_YEAR = { essencial: PLAN_PRICES.essencial * 10, max: PLAN_PRICES.max * 10 } as const;
+export type Tier = keyof typeof PLAN_PRICES;
+// O enum plan_tier e a RPC transacional já possuem um nível superior.
+export const dbTier = (tier: Tier) => tier === "max" ? "profissional" : "essencial";
+export const tierName = (tier: Tier) => tier === "max" ? "Max" : "Essencial";
 
 export type PlanState = { st: "pago" | "atrasado" | "teste" | "expirado"; testeFim: number; venc: number; inicio: number };
 
@@ -16,5 +22,7 @@ export function planState(row: any): PlanState {
 }
 /** Recursos do Essencial liberados? (pago, ou em atraso dentro da tolerância) */
 export function essencial(row: any) { const s = planState(row).st; return s === "pago" || s === "atrasado"; }
+// Nunca ler a escolha de plano da configuração enviada pelo lojista.
+export function max(row: any) { return row?.plan === "profissional" && essencial(row); }
 /** A loja pode receber pedidos? (teste em andamento ou plano em dia) */
 export function lojaAtiva(row: any) { return planState(row).st !== "expirado"; }

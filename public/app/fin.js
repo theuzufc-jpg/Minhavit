@@ -8,36 +8,50 @@
   /* ================= PAINEL ================= */
   if (M === 'painel' && REAL) {
     /* ---------- mensalidade no cartão (assinatura do Mercado Pago) ---------- */
-    var _pp = pPlano;
+    var _pp = pPlano, cardBusy = false;
     pPlano = function (s) {
-      var h = _pp(s), A = s.assin || {}, an = !!UI.anual, cart = A.metodo === 'cartao';
-      var box;
-      if (cart) {
-        box = '<div class="card fncard"><div class="row" style="justify-content:space-between;align-items:center"><h3>' + ic('card', 20) + ' Cobrança automática no cartão</h3><span class="pill ok">Ativa</span></div>' +
-          '<p class="mut">O Mercado Pago cobra ' + (A.periodo === 'anual' ? 'R$ 390 por ano' : 'R$ 39 todo mês') + ' no seu cartão' + (A.cartao ? ' (' + esc(String(A.cartao).toUpperCase()) + ')' : '') + ' e o plano renova sozinho. Você não precisa fazer nada.</p>' +
-          '<button class="btn sm" data-act="fncardoff">Cancelar cobrança no cartão</button></div>';
-      } else if (UI.fnCard) {
-        box = '<div class="card fncard on"><h3>' + ic('card', 20) + ' Pagar no cartão, todo ' + (an ? 'ano' : 'mês') + ', sozinho</h3>' +
-          '<p class="mut">Você vai para o Mercado Pago, coloca o cartão uma vez e pronto: ' + (an ? 'R$ 390 por ano' : 'R$ 39 por mês') + ', renovado automaticamente. Cancele quando quiser.</p>' +
-          '<label class="lbl">Seu e-mail (o mesmo da conta Mercado Pago, se tiver)<input class="inp" id="fnmail" type="email" inputmode="email" autocomplete="email" value="' + esc(UI.fnMail || (window.MV_REAL && MV_REAL.email) || '') + '" placeholder="voce@email.com"></label>' +
+      var h = _pp(s), A = s.assin || {}, an = !!UI.anual;
+      var box = '', p = paidPlan(UI.fnCard), sub = paidPlan(A.subPlan);
+      if (A.metodo === 'cartao' || A.subStatus === 'authorized') {
+        var contract = Number.isSafeInteger(A.subAmount) && A.subAmount > 0 ? brl(A.subAmount) : 'o valor contratado';
+        box = '<div class="card fncard"><div class="row" style="justify-content:space-between;align-items:center"><h3>' + ic('card', 20) + ' Renovação automática' + (sub ? ' · ' + sub.n : '') + '</h3><span class="pill ok">Ativa</span></div>' +
+          '<p class="mut">O Mercado Pago cobra ' + contract + (A.periodo === 'anual' ? ' por ano' : ' por mês') + ' no cartão' + (A.cartao ? ' (' + esc(String(A.cartao).toUpperCase()) + ')' : '') + '. Os preços abaixo valem para novas assinaturas. Para trocar de plano, cancele a renovação atual. Seu acesso continua até o fim do período pago.</p>' +
+          '<button class="btn sm" data-act="fncardoff">Cancelar renovação</button></div>';
+      } else if (A.subStatus === 'pending') {
+        box = '<div class="card fncard"><h3>' + ic('clock', 16) + ' Assinatura pendente' + (sub ? ' · ' + sub.n : '') + '</h3><p class="mut">Aguardando a confirmação do Mercado Pago. Para escolher outro plano ou pagamento, cancele a solicitação pendente.</p><div class="row"><button class="btn sm p" data-act="fncardchk">Conferir agora</button><button class="btn sm" data-act="fncardoff" data-v="pending">Cancelar solicitação</button></div></div>';
+      } else if (p && planPaymentAllowed(s, p)) {
+        box = '<div class="card fncard on" id="mp-plan-card"><h3>' + ic('card', 20) + ' ' + p.n + ' no cartão</h3>' +
+          '<p class="mut">O Mercado Pago vai cobrar <b>' + brl(an ? p.a : p.m) + (an ? ' por ano' : ' por mês') + '</b> com renovação automática. Você pode cancelar a renovação pelo painel.</p>' +
+          '<label class="lbl">E-mail do pagador no Mercado Pago<input class="inp" id="fnmail" type="email" inputmode="email" autocomplete="email" value="' + esc(UI.fnMail || (window.MV_REAL && MV_REAL.email) || '') + '" placeholder="voce@email.com"></label>' +
           '<div class="row"><button class="btn p" data-act="fncardgo">' + ic('card', 18) + ' Continuar no Mercado Pago</button><button class="btn" data-act="fncardx">Voltar</button></div></div>';
-      } else {
-        box = '<div class="card fncard"><div><h3>' + ic('card', 20) + ' Prefere no cartão?</h3><p class="mut">Cadastre o cartão uma vez e a mensalidade é cobrada sozinha. Sem boleto, sem Pix todo mês.</p></div><button class="btn" data-act="cardopen" style="align-self:flex-start">' + ic('card', 18) + ' Cobrar no cartão todo ' + (an ? 'ano' : 'mês') + '</button></div>';
       }
-      if (A.subStatus === 'pending' && !cart) box = '<div class="card fncard"><p class="mut" style="margin:0">' + ic('clock', 16) + ' Terminando a assinatura no cartão… Se você já colocou o cartão no Mercado Pago, ela ativa em instantes.</p><div class="row"><button class="btn sm" data-act="fncardchk">Conferir agora</button><button class="btn sm" data-act="cardopen">Tentar de novo</button></div></div>';
-      var at = h.indexOf('<div class="card"><h3>Como funciona</h3>');
-      h = at > 0 ? h.slice(0, at) + box + h.slice(at) : h + box;
-      if (cart) h = h.replace('<span>Forma</span><b>Pix</b>', '<span>Forma</span><b>Cartão · automático</b>');
-      return h;
+      var at = h.indexOf('<h3>Compare os planos</h3>');
+      var start = at > 0 ? h.lastIndexOf('<div class="row"', at) : -1;
+      return start >= 0 ? h.slice(0, start) + box + h.slice(start) : h + box;
     };
     XT.plano = function (s) { return pPlano(s); };
-    ACT.cardopen = function () { if (!(window.MV_REAL || {}).plansAvailable) { toast('O pagamento da assinatura ainda não está ativo.'); return; } UI.fnCard = 1; };
-    ACT.fncardx = function () { UI.fnCard = 0; };
+    ACT.cardopen = function (d) {
+      if (!(window.MV_REAL || {}).plansAvailable) { toast('O pagamento da assinatura ainda não está ativo.'); return; }
+      var p = paidPlan(d && d.v);
+      if (!planPaymentAllowed(store(), p) || cardBusy) return;
+      UI.fnCard = p.n;
+      setTimeout(function () {
+        var form = document.getElementById('mp-plan-card');
+        if (form) form.scrollIntoView({ block: 'center' });
+      }, 0);
+    };
+    ACT.fncardx = function () { UI.fnCard = null; };
     ACT.fncardgo = function () {
+      var p = paidPlan(UI.fnCard), an = !!UI.anual;
+      if (cardBusy || !planPaymentAllowed(store(), p)) return 'nav';
       var el = document.getElementById('fnmail'), mail = el ? el.value.trim() : ''; UI.fnMail = mail;
       if (!/^\S+@\S+\.\S+$/.test(mail)) { toast('Digite um e-mail válido.'); return 'nav'; }
+      cardBusy = true;
       toast('Abrindo o Mercado Pago…');
-      api('/api/painel/assinatura', { body: { email: mail, anual: !!UI.anual } }).then(function (r) { if (r.url) location.href = r.url; else toast('Não deu para abrir o Mercado Pago.'); }).catch(function (e) { toast(e.message); });
+      api('/api/painel/assinatura', { body: { email: mail, plan: p.n.toLowerCase(), anual: an, amount: an ? p.a : p.m } }).then(function (r) {
+        if (r.url) location.href = r.url;
+        else { cardBusy = false; toast('Não deu para abrir o Mercado Pago.'); }
+      }).catch(function (e) { cardBusy = false; toast(e.message); });
       return 'nav';
     };
     function chk(quiet) {
@@ -49,9 +63,15 @@
       }).catch(function (e) { if (!quiet) toast(e.message); });
     }
     ACT.fncardchk = function () { chk(false); return 'nav'; };
-    ACT.fncardoff = function () {
-      if (!confirm('Cancelar a cobrança automática? O plano continua até o vencimento e depois você pode pagar com Pix.')) return 'nav';
-      api('/api/painel/assinatura', { method: 'DELETE' }).then(function () { toast('Cobrança no cartão cancelada'); if (window.mvReload) window.mvReload(); }).catch(function (e) { toast(e.message); });
+    ACT.fncardoff = function (d) {
+      var pending = d && d.v === 'pending';
+      if (cardBusy || !confirm(pending ? 'Cancelar a solicitação pendente do cartão?' : 'Cancelar a renovação automática? Seu acesso continua até o fim do período pago.')) return 'nav';
+      cardBusy = true;
+      api('/api/painel/assinatura', { method: 'DELETE' }).then(function () {
+        UI.fnCard = null;
+        toast(pending ? 'Solicitação cancelada' : 'Renovação automática cancelada');
+        if (window.mvReload) return window.mvReload();
+      }).catch(function (e) { toast(e.message); }).finally(function () { cardBusy = false; });
       return 'nav';
     };
     /* ao voltar do Mercado Pago (ou abrir o painel), confere a assinatura pendente */

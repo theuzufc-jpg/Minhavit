@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import "server-only";
 import { createHmac, timingSafeEqual } from "crypto";
-import { planState } from "@/lib/app/plano";
+import { planState, max, essencial, PLAN_PRICES } from "@/lib/app/plano";
 
 // Central do dono do MINHAVIT: página separada do app, aberta só com a chave secreta (ADMIN_KEY na Vercel).
 export const CK = "mvcentral";
@@ -68,14 +68,23 @@ export async function dadosCentral(db: any) {
   const totalTaxa = Object.values(hist).reduce((a, h) => a + h.taxa, 0);
 
   const byOwner: Record<string, any[]> = {};
+  // A receita mensal projetada usa o último valor efetivamente contratado.
+  const lastPlan: Record<number, { amount_cents: number; created_at: string }> = {};
+  for (const p of plans || []) if (pago(p.status) && (!lastPlan[p.store_id] || lastPlan[p.store_id].created_at < p.created_at)) lastPlan[p.store_id] = p;
+  let mrr = 0;
   const lojas = (stores ?? []).map((s: any) => {
     const c = s.config || {}, P = planState(s);
+    const tier = max(s) ? "Max" : essencial(s) ? "Essencial" : null;
+    if (tier) {
+      const price = lastPlan[s.id]?.amount_cents || (tier === "Max" ? PLAN_PRICES.max : PLAN_PRICES.essencial);
+      mrr += [39000, PLAN_PRICES.max * 10, PLAN_PRICES.essencial * 10].includes(price) ? price / 12 : price;
+    }
     const l = {
       id: s.id, owner: s.owner_id, slug: s.slug, nome: c.nome || s.name || "Loja", dono: c.dono || "", cidade: c.cidade || s.city || "",
       segmento: c.segmento || s.segment || "", tipo: tipoDe(c), whatsapp: String(s.whatsapp || c.whatsapp || "").replace(/\D/g, ""),
       logo: typeof c.logo?.img === "string" && !c.logo.img.startsWith("data:") ? c.logo.img : "",
       produtos: Array.isArray(c.prods) ? c.prods.length : 0, recebe: c.receb?.mpOk ? "Mercado Pago" : c.receb?.chave?.v ? "Pix na chave" : "Não configurado",
-      plano: P.st, venc: P.venc || null, testeFim: P.testeFim, cartao: c.sub?.status === "authorized",
+      plano: P.st, tier, venc: P.venc || null, testeFim: P.testeFim, cartao: c.sub?.status === "authorized",
       criada: s.created_at, ultimoPedido: last[s.id] ?? null, pedidosTotal: total[s.id] ?? 0, mes: perMes[s.id] ?? { n: 0, v: 0, fee: 0 },
       reviewRequest: c.marketing?.reviewRequest ?? null,
       food3dWait: c.food3dWait ?? null,
@@ -102,7 +111,7 @@ export async function dadosCentral(db: any) {
       contas: contas.length, semLoja: contas.filter((c: any) => !c.lojas.length).length, lojas: lojas.length,
       pagantes: cnt("pago"), atrasadas: cnt("atrasado"), teste: cnt("teste"), expiradas: cnt("expirado"), cartao: lojas.filter((l: any) => l.cartao).length,
       ganhoMes: hM.ass + hM.taxa, ganhoMesAnt: hA.ass + hA.taxa, assMes: hM.ass, taxaMes: hM.taxa, vendasMes: hM.vendas, pedidosMes: hM.pedidos,
-      ganhoTotal: totalAss + totalTaxa, mrr: ativos * 3900, ano: ativos * 3900 * 12,
+      ganhoTotal: totalAss + totalTaxa, mrr: Math.round(mrr), ano: Math.round(mrr * 12),
       conversao: lojas.length ? Math.round((ativos / lojas.length) * 100) : 0,
     },
   };
@@ -111,10 +120,11 @@ export async function dadosCentral(db: any) {
 export async function darDias(db: any, storeId: number, dias: number) {
   const n = Math.max(-365, Math.min(365, Math.round(dias || 0)));
   if (!n) throw new Error("Informe quantos dias.");
-  const { data: s } = await db.from("stores").select("id, plan_paid_until").eq("id", storeId).maybeSingle();
+  const { data: s } = await db.from("stores").select("id, plan, plan_paid_until").eq("id", storeId).maybeSingle();
   if (!s) throw new Error("Loja não encontrada.");
   const base = Math.max(Date.now(), s.plan_paid_until ? new Date(s.plan_paid_until).getTime() : 0);
-  await db.from("stores").update({ plan: "essencial", plan_status: "ativo", plan_paid_until: new Date(base + n * 864e5).toISOString() }).eq("id", s.id);
+  const { error } = await db.from("stores").update({ plan: max(s) ? "profissional" : "essencial", plan_status: "ativo", plan_paid_until: new Date(base + n * 864e5).toISOString() }).eq("id", s.id);
+  if (error) throw error;
 }
 
 export async function excluirConta(db: any, uid: string) {

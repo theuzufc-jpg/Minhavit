@@ -1,8 +1,8 @@
-/* MINHAVIT · teste grátis de 18 dias + plano Essencial
+/* MINHAVIT · teste grátis de 18 dias + planos Essencial e Max
    - no teste: o básico liberado e os recursos do Essencial com cadeado
    - teste acabou sem assinar: a loja sai do ar e o painel mostra só a assinatura */
 var TESTE_DIAS = 18;
-function essOn(s) { return !!s && s.plano === 'Essencial' && (!s.assin || (s.assin.status !== 'expirado' && s.assin.status !== 'suspenso')); }
+function essOn(s) { return !!s && (s.plano === 'Essencial' || s.plano === 'Max' || s.max === true) && (!s.assin || (s.assin.status !== 'expirado' && s.assin.status !== 'suspenso')); }
 function testeInfo(s) {
   var A = s.assin || (s.assin = {}); if (!A.testeFim) A.testeFim = Date.now() + TESTE_DIAS * 864e5;
   var ms = A.testeFim - Date.now(); return { fim: A.testeFim, dias: Math.max(0, Math.ceil(ms / 864e5)), acabou: ms <= 0 };
@@ -21,8 +21,7 @@ var ESS = {
   caixa: ['Caixa do dia e extrato', 'Abrir e fechar caixa, sangria, suprimento e planilha.'],
   prods: ['Produtos ilimitados', 'No teste são até 15 produtos.']
 };
-var ESS_LIST = ['Produtos ilimitados', 'Pedido na mesa com QR Code', 'Mensagens prontas no WhatsApp', 'Cupons e cartão fidelidade', 'Desconto no Pix e promoção com contador', 'Comanda impressa (impressora térmica)', 'Relatórios, caixa e extrato', 'Designs de cardápio'];
-var TESTE_LIST = ['Cardápio de comida e bebida', 'Pedidos ilimitados', 'Pix direto na sua conta', 'Pedido pelo WhatsApp', 'Designs do seu cardápio', 'Entregas por bairro e retirada', 'Até 15 produtos'];
+var ESS_LIST = PLANS[1].f;
 
 (function () {
   if (window.MV_MODE !== 'painel' && !window.MV_DEMO) return;
@@ -31,36 +30,59 @@ var TESTE_LIST = ['Cardápio de comida e bebida', 'Pedidos ilimitados', 'Pix dir
 
   function lockSheet() {
     var k = UI.essLock; if (!k) return ''; var F = ESS[k] || ['Recurso do Essencial', ''], s = store(), T = testeInfo(s);
-    return '<div class="scrim" data-act="essx"><div class="ups esssh" data-stop="1" role="dialog" aria-label="Recurso do plano Essencial"><button class="x" data-act="essx" aria-label="Fechar">' + ic('x', 20) + '</button><div class="esslk">' + ic('lock', 26) + '</div><small class="mut">Só no plano Essencial</small><h2>' + esc(F[0]) + '</h2><p class="mut" style="margin:0">' + esc(F[1]) + '</p>' +
+    return '<div class="scrim" data-act="essx"><div class="ups esssh" data-stop="1" role="dialog" aria-label="Recurso do plano Essencial"><button class="x" data-act="essx" aria-label="Fechar">' + ic('x', 20) + '</button><div class="esslk">' + ic('lock', 26) + '</div><small class="mut">A partir do plano Essencial</small><h2>' + esc(F[0]) + '</h2><p class="mut" style="margin:0">' + esc(F[1]) + '</p>' +
       '<ul class="essul">' + ESS_LIST.map(function (x) { return '<li>' + ic('check', 15, 3) + esc(x) + '</li>'; }).join('') + '</ul>' +
-      '<button class="btn p" data-act="essgo" style="width:100%">Assinar o Essencial · R$ 39/mês</button><small class="mut" style="text-align:center">' + (T.acabou ? 'Seu teste grátis acabou.' : 'Seu teste grátis acaba em ' + T.dias + ' dia' + (T.dias === 1 ? '' : 's') + '.') + ' Sem fidelidade, sem comissão por venda.</small></div></div>';
+      '<button class="btn p" data-act="essgo" style="width:100%">Ver planos a partir de R$ 49,90/mês</button><small class="mut" style="text-align:center">' + (T.acabou ? 'Seu teste grátis acabou.' : 'Seu teste grátis acaba em ' + T.dias + ' dia' + (T.dias === 1 ? '' : 's') + '.') + ' Sem fidelidade.</small></div></div>';
   }
   function banner(s) {
     if (essOn(s) || UI.tab === 'plano') return ''; var T = testeInfo(s);
     return '<div class="tsban' + (T.dias <= 3 ? ' warn' : '') + '"><span>' + ic('clock', 18) + '<span><b>Teste grátis: ' + (T.dias ? 'falta' + (T.dias === 1 ? '' : 'm') + ' ' + T.dias + ' dia' + (T.dias === 1 ? '' : 's') : 'último dia') + '</b><small>Depois, a loja sai do ar até você assinar.</small></span></span><button class="btn sm p" data-act="tab" data-v="plano">Assinar</button></div>';
   }
   function expirada(s) {
-    return '<div class="pn"><main class="main tsexp"><div class="card tsexpc"><div class="esslk bad">' + ic('lock', 28) + '</div><h1>Seu teste grátis acabou</h1><p>A loja <b>' + esc(s.nome) + '</b> está fora do ar e não recebe pedidos. <b>Nada foi apagado:</b> produtos, pedidos e configurações continuam aqui. Assinou, volta tudo na hora.</p><button class="btn p" data-act="planpay" data-v="Essencial" style="width:100%">' + ic('pix', 18) + ' Assinar o Essencial e voltar ao ar · R$ 39/mês</button></div>' + pPlano(s) + '</main></div>' + planModal() + lockSheet();
+    return '<div class="pn"><main class="main tsexp"><div class="card tsexpc"><div class="esslk bad">' + ic('lock', 28) + '</div><h1>Sua loja está pausada</h1><p>Escolha um plano para reativar <b>' + esc(s.nome) + '</b>. Seus produtos, pedidos e configurações continuam aqui.</p></div>' + pPlano(s) + '</main></div>' + planModal() + lockSheet();
   }
 
-  /* página Meu plano (sem simulação) */
+  function planCard(s, p, annual) {
+    var current = essOn(s) && p.n === s.plano;
+    var isMax = p.n === 'Max', A = s.assin || {};
+    var price = annual ? p.a : p.m;
+    var actions = '';
+    if (planPaymentAllowed(s, p)) {
+      actions += '<button class="btn ' + (isMax ? 'p' : 'd') + '" data-act="planpay" data-v="' + p.n + '">' + ic('pix', 17) +
+        ' ' + (current ? 'Renovar' : 'Assinar') + ' ' + p.n + ' no Pix</button>';
+      if (window.mvApi) actions += '<button class="btn" data-act="cardopen" data-v="' + p.n + '">' + ic('card', 17) + ' ' + p.n + ' no cartão</button>';
+    } else if (essOn(s) && !current && A.venc > Date.now()) {
+      actions = '<small class="mut">Você pode mudar para o ' + p.n + ' no vencimento do ' + esc(s.plano) + ' em ' + dmy(A.venc) + (A.metodo === 'cartao' ? ', se cancelar a renovação automática' : '') + '.</small>';
+    }
+    return '<section class="plc6' + (isMax ? ' pro' : '') + (current ? ' on' : '') + '" style="min-width:0">' +
+      (current ? '<span class="plb6">Plano atual</span>' : '') +
+      '<b>' + p.n + '</b><div class="plp6">' + brl(price) + '<small>/' + (annual ? 'ano' : 'mês') + '</small></div>' +
+      '<small class="mut">' + (annual ? 'Pagamento único. Economize ' + brl(12 * p.m - p.a) + ' por ano.' : 'Pix por 30 dias ou cartão recorrente') + '</small>' +
+      '<ul>' + p.f.map(function (x) { return '<li>' + ic('check', 15, 3) + esc(x) + '</li>'; }).join('') + '</ul>' + actions + '</section>';
+  }
+
   pPlano = function (s) {
-    var A = s.assin || {}, an = !!UI.anual, ess = essOn(s), T = testeInfo(s), v = an ? 39000 : 3900;
-    var head;
+    var A = s.assin || {}, an = !!UI.anual, ess = essOn(s), T = testeInfo(s), head = '';
     if (ess) {
       var dias = Math.ceil(((A.venc || Date.now()) - Date.now()) / 864e5);
-      head = '<div class="card plh6"><div class="row" style="justify-content:space-between"><div><small class="mut">Seu plano</small><h2 style="font-size:26px">Essencial</h2></div>' + (A.status === 'atrasado' ? '<span class="pill warn">Vencido · pague em até 3 dias</span>' : '<span class="pill ok">Em dia</span>') + '</div><div class="pli6"><div><span>Válido até</span><b>' + dmy(A.venc || Date.now()) + (dias > 0 ? ' · ' + dias + ' dias' : '') + '</b></div><div><span>Forma</span><b>Pix</b></div></div><button class="btn p" data-act="planpay" data-v="Essencial">' + ic('pix', 18) + ' ' + (A.status === 'atrasado' ? 'Pagar agora com Pix' : 'Renovar com Pix') + '</button></div>';
-    } else {
-      head = '<div class="card plh6 tshead' + (T.acabou ? ' bad' : '') + '"><div class="row" style="justify-content:space-between"><div><small class="mut">Seu plano</small><h2 style="font-size:26px">Teste grátis</h2></div>' + (T.acabou ? '<span class="pill" style="background:#FDECEA;color:#B42318">Acabou</span>' : '<span class="pill warn">' + T.dias + ' dia' + (T.dias === 1 ? '' : 's') + ' restante' + (T.dias === 1 ? '' : 's') + '</span>') + '</div>' +
-        '<div class="tsbar"><i style="width:' + Math.min(100, Math.max(4, Math.round((TESTE_DIAS - T.dias) / TESTE_DIAS * 100))) + '%"></i></div><p class="mut" style="margin:6px 0 0;font-size:14px">' + (T.acabou ? 'A loja está fora do ar.' : 'O teste vai até ' + dmy(T.fim) + '. Depois disso a loja sai do ar até você assinar.') + '</p></div>';
+      var total = A.status === 'atrasado' ? 'Vencido · até 3 dias de tolerância' : 'Em dia';
+      head = '<div class="card plh6"><div class="row" style="justify-content:space-between"><div><small class="mut">Seu plano</small><h2 style="font-size:26px">' + esc(s.plano) + '</h2></div><span class="pill ' + (A.status === 'atrasado' ? 'warn' : 'ok') + '">' + total + '</span></div>' +
+        '<div class="pli6"><div><span>Vencimento</span><b>' + dmy(A.venc || Date.now()) + (dias > 0 ? ' · ' + dias + (dias === 1 ? ' dia' : ' dias') : '') + '</b></div><div><span>Renovação</span><b>' + (A.metodo === 'cartao' ? 'Automática' : 'Manual') + '</b></div></div></div>';
+    } else if (!lojaExpirada(s)) {
+      head = '<div class="card plh6 tshead"><div class="row" style="justify-content:space-between"><h2 style="font-size:22px">Teste grátis</h2><span class="pill warn">' + T.dias + (T.dias === 1 ? ' dia restante' : ' dias restantes') + '</span></div>' +
+        '<div class="tsbar"><i style="width:' + Math.min(100, Math.max(4, Math.round((TESTE_DIAS - T.dias) / TESTE_DIAS * 100))) + '%"></i></div><p class="mut" style="margin:6px 0 0;font-size:14px">Teste até ' + dmy(T.fim) + ' com até 15 produtos, pedidos e Pix direto na sua conta. Para continuar recebendo pedidos depois, escolha um plano.</p></div>';
     }
-    var rows = TESTE_LIST.slice(0, 6).map(function (x) { return [x, 1, 1]; }).concat([['Produtos', 'até 15', 'ilimitados']]).concat(ESS_LIST.slice(1).map(function (x) { return [x, 0, 1]; }));
-    var cell = function (v) { return v === 1 ? '<span class="tsy">' + ic('check', 15, 3) + '</span>' : v === 0 ? '<span class="tsn">' + ic('lock', 13) + '</span>' : '<span class="tst">' + esc(v) + '</span>'; };
-    var cmp = '<div class="card tscard"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><h3>Teste grátis × Essencial</h3><div class="seg"><button class="' + (an ? '' : 'on') + '" data-act="anual" data-v="0">Mensal</button><button class="' + (an ? 'on' : '') + '" data-act="anual" data-v="1">Anual</button></div></div>' +
-      '<div class="tstab"><div class="tsth"><span></span><b>Teste<small>R$ 0 · 18 dias</small></b><b class="pro">Essencial<small>' + (an ? 'R$ 32,50/mês' : 'R$ 39/mês') + '</small></b></div>' + rows.map(function (r) { return '<div class="tstr"><span>' + esc(r[0]) + '</span>' + cell(r[1]) + cell(r[2]) + '</div>'; }).join('') + '</div>' +
-      '<p class="tsan">' + (an ? 'R$ 390 por ano (2 meses grátis)' : 'R$ 1,30 por dia · sem fidelidade · sem comissão por venda') + '</p>' +
-      (ess && A.status !== 'atrasado' ? '<div class="pill ok" style="align-self:flex-start">Seu plano atual: Essencial</div>' : '<button class="btn p" data-act="planpay" data-v="Essencial" style="width:100%">' + ic('pix', 18) + ' Assinar o Essencial · ' + brl(v) + (an ? '/ano' : '/mês') + '</button>') + '</div>';
-    var how = '<div class="card"><h3>Como funciona</h3><div class="d4how" style="margin-top:8px">' + [['18 dias grátis', 'Tudo o que é básico liberado para você montar a loja e vender.'], ['Pagou no Pix, liberou', 'O Essencial ativa na hora, sozinho, quando o Pix cai.'], ['Se não pagar', 'Quando o teste ou a mensalidade acaba (com 3 dias de tolerância), a loja sai do ar. Nada é apagado.'], ['Sem fidelidade', 'Cancele quando quiser. Sem comissão por venda.']].map(function (x, i) { return '<div><i>' + (i + 1) + '</i><span><b>' + x[0] + '</b>' + x[1] + '</span></div>'; }).join('') + '</div></div>';
+    var cmp = '<div class="row" style="justify-content:space-between;gap:8px"><h3>Compare os planos</h3><div class="seg">' +
+      '<button class="' + (an ? '' : 'on') + '" aria-pressed="' + !an + '" data-act="anual" data-v="0">Mensal</button>' +
+      '<button class="' + (an ? 'on' : '') + '" aria-pressed="' + an + '" data-act="anual" data-v="1">Anual</button></div></div>' +
+      '<div class="plg6" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))">' +
+      PLANS.slice(1).map(function (p) { return planCard(s, p, an); }).join('') + '</div>';
+    var how = '<div class="card"><h3>Como funciona</h3><div class="d4how" style="margin-top:8px">' + [
+      ['18 dias grátis', 'Comece sem cadastrar cartão.'],
+      ['Pix', 'Seu plano é liberado quando o pagamento é confirmado. Renove manualmente.'],
+      ['Cartão', 'O Mercado Pago renova sua assinatura no período escolhido. Cancele a renovação pelo painel.'],
+      ['Depois do vencimento', 'O plano pago tem 3 dias de tolerância. Depois disso, a loja fica pausada até a renovação.']
+    ].map(function (x, i) { return '<div><i>' + (i + 1) + '</i><span><b>' + x[0] + '</b>' + x[1] + '</span></div>'; }).join('') + '</div></div>';
     var hist = (A.hist || []).length ? '<div class="card"><h3>Pagamentos</h3>' + A.hist.slice().reverse().map(function (x) { return '<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)"><span>' + dmy(x.t) + ' · ' + esc(x.m) + '</span><b>' + brl(x.v) + ' ✓</b></div>'; }).join('') + '</div>' : '';
     return '<h2 style="font-size:22px">Meu plano</h2>' + head + cmp + how + hist;
   };

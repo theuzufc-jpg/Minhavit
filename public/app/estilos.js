@@ -26,7 +26,7 @@
   function cidade(s) { return s.cidade ? String(s.cidade).split('/')[0] : ''; }
   function heroSrc(s) { var im = heroImg(s); return im ? String(im).split('#')[0] : ''; }
   function heroTag(s, alt) { var im = heroSrc(s); return im ? '<img src="' + esc(im) + '" alt="' + esc(alt || '') + '">' : bannerHTML(s, 420); }
-  function cupomPub(s) { var R = s.rec && s.rec.cupons; if (!R || !R.on || s.plano !== 'Essencial') return null; return (R.list || []).find(function (c) { return c.on && c.pub && c.tipo === 'pct'; }) || (R.list || []).find(function (c) { return c.on && c.pub; }) || null; }
+  function cupomPub(s) { var R = s.rec && s.rec.cupons; if (!R || !R.on || (s.plano !== 'Essencial' && !s.max)) return null; return (R.list || []).find(function (c) { return c.on && c.pub && c.tipo === 'pct'; }) || (R.list || []).find(function (c) { return c.on && c.pub; }) || null; }
   function cupomTxt(c) { return c.tipo === 'pct' ? c.v + '% OFF' : c.tipo === 'valor' ? brl(c.v) + ' OFF' : 'Frete grátis'; }
   function selosV(s) {
     var e = s.entrega, n = s.lp && +s.lp.parc, mp = s.pag && s.pag.mp, L = e.local || {};
@@ -144,7 +144,7 @@
   BODY.doce = function (s) {
     var all = UI.cat === 'todos' && !UI.q, cb = combos(s), mp = cb.length > 1 ? cb : maisPedidos(s), pr = apPromos(s).slice(0, 4), F = s.rec && s.rec.fid;
     var tempo = all && pr.length ? '<div class="wrap"><div class="edolt"><div><b class="ttl">Por tempo limitado</b><span>Ofertas que acabam logo.</span></div><div class="edolti">' + pr.map(function (p) { return '<button data-act="prod" data-id="' + p.id + '"><span>' + fdImg(p) + '</span><b>' + esc(p.n) + '</b></button>'; }).join('') + '</div></div></div>' : '';
-    var fid = all && F && F.on && s.plano === 'Essencial' ? '<div class="wrap"><div class="edofid">' + ic('gift', 28) + '<div><b class="ttl">Fidelidade que dá gosto</b><span>A cada ' + (F.meta || 10) + ' pedidos você ganha ' + esc(F.premio || 'um prêmio') + '.</span></div></div></div>' : '';
+    var fid = all && F && F.on && (s.plano === 'Essencial' || s.max) ? '<div class="wrap"><div class="edofid">' + ic('gift', 28) + '<div><b class="ttl">Fidelidade que dá gosto</b><span>A cada ' + (F.meta || 10) + ' pedidos você ganha ' + esc(F.premio || 'um prêmio') + '.</span></div></div></div>' : '';
     return '<div class="edoband">' + catBolas(s, 'escir') + '</div>' + searchBar(s) + (all && mp.length > 1 ? '<div class="wrap"><div class="eshd2"><h2 class="sec">' + (cb.length > 1 ? 'Combos perfeitos' : 'Os queridinhos') + '</h2></div><div class="eshz">' + mp.map(function (p, i) { return fcard(p, s, i, 'v'); }).join('') + '</div></div>' : '') + tempo + (all ? promoFaixa(s, 'rs') : '') + fid + secoesF(s, 'esfg2') + (all ? rodapeF(s, 'rs') : '');
   };
   /* VIDRO: fundo escuro com a foto desfocada e cartões de vidro */

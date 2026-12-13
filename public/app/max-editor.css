@@ -1,0 +1,77 @@
+/* O editor usa as cores do painel. As regras ficam restritas aos montadores. */
+#mtcard { min-width:0; max-width:100%; container-type:inline-size; }
+#mtcard .mx-level { padding:4px 8px; font-size:11px; letter-spacing:.08em; border-radius:8px; color:#fff; background:#1d3fe0; vertical-align:middle; }
+#mtcard .mx-intro { font-size:14px; margin:5px 0 12px; line-height:1.55; }
+#mtcard .mx-more { margin-bottom:12px; white-space:normal; text-align:left; }
+#mtcard .mtrow .row > span, #mtcard .mtee .inp, #mtcard .mtnum label { min-width:0; overflow-wrap:anywhere; }
+#mtcard .mtnum { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#mtcard .mtee .inp { width:100%; }
+#mtcard .mx-view { padding:12px; border:1px solid #d6e1ff; background:#f4f7ff; color:#152554; border-radius:15px; display:grid; gap:8px; }
+#mtcard .mx-view > div { display:flex; width:100%; max-width:330px; border-radius:12px; padding:4px; background:#e1e8ff; }
+#mtcard .mx-view button { flex:1; padding:10px 6px; color:#253976; font-weight:700; border-radius:9px; }
+#mtcard .mx-view [aria-pressed=true] { background:#1d3fe0; color:#fff; }
+#mtcard .mx-view small { line-height:1.5; }
+#mtcard .mx-stages { display:flex; flex-wrap:wrap; gap:6px; }
+#mtcard .mx-stages button { background:#eef2fe; color:#29395d; text-align:left; font-size:13px; font-weight:700; line-height:1.35; padding:9px 11px; border-radius:12px; max-width:100%; overflow-wrap:anywhere; }
+#mtcard .mx-stages [aria-pressed=true] { background:#17203d; color:#fff; }
+#mtcard .mx-opt { display:grid; grid-template-columns:44px minmax(0,1fr) minmax(70px,88px); gap:6px; align-items:center; padding:8px; background:#fff; border:1px solid #dce2f0; border-radius:14px; }
+#mtcard .mx-opt .inp { min-height:44px; padding:8px; font-size:14px; }
+#mtcard .mx-photo { display:block; height:44px; position:relative; background:#e8eeff; color:#1d3fe0; font-size:23px; border-radius:10px; overflow:hidden; cursor:pointer; }
+#mtcard .mx-photo:focus-within { outline:2px solid #1d3fe0; }
+#mtcard .mx-photo input { opacity:0; cursor:pointer; position:absolute; inset:0; width:100%; height:100%; }
+#mtcard .mx-photo span { display:grid; place-items:center; height:100%; }
+#mtcard .mx-photo img { width:100%; height:44px; object-fit:cover; }
+#mtcard .mx-tools, #mtcard .mx-actions { display:flex; align-items:center; gap:4px; flex-wrap:wrap; grid-column:1/-1; }
+#mtcard .mx-actions { gap:8px; }
+#mtcard .mx-tools button { min-height:36px; padding:5px 8px; color:#405074; font-size:12px; font-weight:700; border-radius:9px; }
+#mtcard .mx-tools button:last-child { margin-left:auto; color:#a92d22; }
+#mtcard .mx-tools [aria-pressed=true] { color:#116040; background:#def6eb; }
+#mtcard .mx-tools [aria-pressed=false], #mtcard .mx-warning { color:#8e3920; background:#fff1e8; }
+#mtcard .mx-warning { font-size:13px; padding:10px; border-radius:10px; }
+#mtcard .mx-off { border-style:dashed; border-color:#da8973; }
+.mted2 .xseg:has([data-act=mtitemk]) { flex-wrap:wrap; gap:5px; }
+.mted2 .xseg [data-act=mtitemk] { flex:1 1 auto; min-height:40px; }
+@container (max-width:340px) {
+  #mtcard .mtee { padding:8px; }
+  #mtcard .mx-opt { grid-template-columns:44px minmax(0,1fr); }
+  #mtcard .mx-opt .inp[data-in$=".p"] { grid-column:2; }
+  #mtcard .mx-tools button { padding:4px 6px; }
+  #mtcard .mx-actions > button, #mtcard .mted > .row > button { flex:1 1 auto; white-space:normal; }
+  #mtcard .mted > .row { flex-wrap:wrap; }
+}
+@container (min-width:730px) {
+  #mtcard .mx-opt { grid-template-columns:44px minmax(0,1fr) 100px auto; }
+  #mtcard .mx-tools { grid-column:4; }
+}
+body:has(.mx-library[open]) { overflow:hidden!important; }
+dialog.mx-library { width:min(610px,calc(100vw - 24px)); max-width:none; height:min(730px,90vh); height:min(730px,90dvh); max-height:none; padding:18px; margin:auto; border:0; box-sizing:border-box; border-radius:22px; color:#13213a; background:white; box-shadow:0 24px 80px #00143f33; }
+dialog.mx-library[open] { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; gap:12px; }
+dialog.mx-library::backdrop { background:#0c183a88; backdrop-filter:blur(4px); }
+.mx-lib-head { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+.mx-library .mx-lib-head small { color:#1d3fe0; font-weight:800; letter-spacing:.08em; font-size:11px; }
+.mx-library .mx-lib-head h2 { font-size:21px; margin:2px 0 0; overflow-wrap:anywhere; line-height:1.18; }
+.mx-library .mx-dismiss { flex:0 0 40px; height:40px; background:#eff3fc; font-size:23px; border-radius:50%; }
+.mx-lib-filter { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.mx-lib-filter input, .mx-lib-filter select { box-sizing:border-box; min-width:0; width:100%; background:#f6f8fc; color:inherit; padding:10px; border:1px solid #d5dced; border-radius:12px; font:inherit; font-size:15px; min-height:44px; }
+.mx-lib-list { overflow:auto; overscroll-behavior:contain; }
+.mx-lib-list label { display:flex; align-items:center; gap:12px; min-height:52px; cursor:pointer; font-size:14px; font-weight:700; padding:8px; border-bottom:1px solid #edf0f7; }
+.mx-lib-list label:has(:checked) { background:#eef4ff; color:#153ab7; }
+.mx-lib-list label:has(:disabled) { opacity:.65; cursor:default; }
+.mx-lib-list label input { width:20px; height:20px; accent-color:#1d3fe0; }
+.mx-lib-list small, .mx-lib-foot small { display:block; margin-top:2px; line-height:1.45; color:#52617a; font-size:12px; font-weight:500; }
+.mx-lib-list button, .mx-library .mx-apply { width:100%; padding:13px; font-size:15px; font-weight:700; border-radius:12px; background:#e9efff; color:#1d3fe0; }
+.mx-library .mx-apply { background:#1d3fe0; color:#fff; margin-top:8px; }
+.mx-library .mx-apply:disabled { background:#e9eef9; color:#536078; }
+@media(max-width:520px) {
+  dialog.mx-library { padding:13px; }
+  .mx-lib-filter { grid-template-columns:minmax(0,1fr); }
+  .mx-lib-filter input, .mx-lib-filter select { font-size:16px; }
+}
+@media(max-height:480px) {
+  dialog.mx-library[open] { padding:10px; gap:5px; height:96dvh; }
+  .mx-library .mx-lib-head small, .mx-lib-foot small { display:none; }
+  .mx-lib-filter { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+/* Em Recursos, o título, o cartão de Pix e os montadores compartilham uma .row. */
+.main > .row:has(> #mtcard) { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+.main > .row:has(> #mtcard) > .card { width:100%; min-width:0; }

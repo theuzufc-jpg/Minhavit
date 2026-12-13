@@ -4,8 +4,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypt
 export const MP_API = "https://api.mercadopago.com";
 export const FEE_CENTS = 49;           // taxa Mypeddi por pedido online
 export const FEE_MIN_ORDER = 2000;     // só em pedidos a partir de R$ 20
-export const PLAN_PRICES: Record<string, number> = { essencial: 3900, profissional: 3900 };
-export const PLAN_PRICES_YEAR: Record<string, number> = { essencial: 39000, profissional: 39000 };
+export { PLAN_PRICES, PLAN_PRICES_YEAR } from "@/lib/app/plano";
 
 export const mpConfigured = () => !!(process.env.MP_CLIENT_ID && process.env.MP_CLIENT_SECRET);
 export const platformConfigured = () => !!process.env.MP_PLATFORM_ACCESS_TOKEN;

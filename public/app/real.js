@@ -137,7 +137,7 @@
           pendingSave = api('/api/app/store', { method: 'PUT', body: { config: s } }).then(function (r) {
             saving = false; var cur = ST.stores[0];
             var unchanged = JSON.stringify(cur) === sent;
-            ['slug', 'plano', 'assin', 'pag'].forEach(function (k) { cur[k] = r.store[k]; }); if (r.store.receb) { cur.receb = cur.receb || r.store.receb; cur.receb.mpOk = r.store.receb.mpOk; cur.receb.modo = r.store.receb.modo; }
+            ['slug', 'plano', 'max', 'assin', 'pag'].forEach(function (k) { cur[k] = r.store[k]; }); if (r.store.receb) { cur.receb = cur.receb || r.store.receb; cur.receb.mpOk = r.store.receb.mpOk; cur.receb.modo = r.store.receb.modo; }
             cur.revision = r.store.revision;
             snap.store = unchanged ? JSON.stringify(cur) : sent;
             if (JSON.stringify(cur) !== snap.store) return sync();
@@ -265,34 +265,49 @@
     if (mp) { var mpMsg = { ok: 'Mercado Pago conectado! Pix e cartão confirmam sozinhos.', negado: 'A autorização foi cancelada no Mercado Pago. Tente novamente.', expirou: 'A autorização expirou. Toque em Conectar Mercado Pago novamente.', sessao: 'Sua sessão mudou durante a conexão. Entre novamente na mesma conta e tente de novo.', credenciais: 'O Mercado Pago recusou a conexão. Confira a URL de retorno e as credenciais do aplicativo.', erro: 'Não foi possível concluir a conexão. Tente novamente.' }; setTimeout(function () { toast(mpMsg[mp] || mpMsg.erro); }, 300); history.replaceState(null, '', '/painel#painel'); UI.tab = 'config'; }
 
     /* mensalidade por Pix (vai para a conta da plataforma) */
-    var planPoll = null;
+    var planPoll = null, planBusy = false;
     ACT.planpay = function (d) {
       if (!R.plansAvailable) { toast('O pagamento da mensalidade pelo app chega em breve.'); return; }
+      var p = paidPlan(d.v), an = !!UI.anual;
+      if (planBusy || UI.payPlan || !planPaymentAllowed(store(), p)) return 'nav';
+      var amount = an ? p.a : p.m;
+      planBusy = true;
+      UI.fnCard = null;
       toast('Gerando o Pix…');
-      api('/api/painel/plano', { body: { plan: d.v, anual: !!UI.anual } }).then(function (r) {
-        UI.payPlan = { plano: d.v, real: r }; render();
+      api('/api/painel/plano', { body: { plan: p.n.toLowerCase(), anual: an, amount: amount } }).then(function (r) {
+        if (r.amount !== amount || !r.id || !r.copy) throw new Error('Confira o valor do plano e tente gerar o Pix novamente.');
+        var invoice = UI.payPlan = { plano: p.n, anual: an, real: r };
+        render();
         clearInterval(planPoll);
-        planPoll = setInterval(function () { api('/api/painel/plano?id=' + r.id).then(function (x) { if (x.status === 'approved') { clearInterval(planPoll); UI.payPlan = null; toast('Pagamento confirmado · plano ' + d.v + ' ativo'); reloadStore(); } }).catch(function () {}); }, 5000);
-      }).catch(function (e) { toast(e.message); });
+        planPoll = setInterval(function () {
+          api('/api/painel/plano?id=' + encodeURIComponent(r.id)).then(function (x) {
+            if (UI.payPlan !== invoice) return;
+            if (x.status === 'approved') {
+              clearInterval(planPoll); UI.payPlan = null;
+              toast('Pagamento confirmado · plano ' + p.n + ' ativo'); reloadStore();
+            } else if (['cancelled', 'expired', 'rejected'].indexOf(x.status) >= 0) {
+              clearInterval(planPoll); UI.payPlan = null; render(); toast('Pix encerrado. Você pode gerar outro código.');
+            }
+          }).catch(function () {});
+        }, 5000);
+      }).catch(function (e) { toast(e.message); }).finally(function () { planBusy = false; });
       return 'nav';
     };
-    var _pm = ACT.pmclose; ACT.pmclose = function (d) { clearInterval(planPoll); return _pm ? _pm(d) : (UI.payPlan = null); };
+    ACT.pmclose = function () { clearInterval(planPoll); UI.payPlan = null; };
     ACT.plpaid = function () { toast('Assim que o Pix cair, o plano ativa sozinho.'); };
-    ACT.plsim = function () {};
-    ACT.cardopen = function () { toast('A cobrança automática no cartão chega em breve. Pague com Pix.'); };
-    ACT.planfree = function () { toast('Para voltar ao Grátis, é só não renovar a mensalidade.'); };
-    ACT.upok = function () { UI.upsell = null; UI.tab = 'plano'; save(); };
-    var _plmodal = window.payPlanHTML;
-    // o modal do plano usa qrSVG e um código fixo: troca pelo Pix real
-    var _rpn = renderPainel;
-    renderPainel = function () {
-      var P = UI.payPlan && UI.payPlan.real; window.__qr = P ? (P.copy || null) : null;
-      try {
-        var h = _rpn();
-        if (P && P.copy) h = h.replace(/data-act="copy" data-v="00020126580014br\.gov\.bcb\.pix0136minhavit-plano-[^"]*"/, 'data-act="copy" data-v="' + esc(P.copy) + '"');
-        if (P && P.qr) h = h.replace(/<img class="mvqr"[^>]*>/, '<img class="mvqr" src="data:image/png;base64,' + P.qr + '" width="210" height="210" alt="QR Code">');
-        return h;
-      } finally { window.__qr = null; }
+    ACT.plsim = ACT.cardsave = function () {};
+    ACT.plano = ACT.upok = ACT.planfree = function () { UI.upsell = null; UI.tab = 'plano'; };
+    ACT.cardopen = function () { toast('Selecione uma opção de pagamento em Meu plano.'); };
+    // Sempre usar os dados da cobrança real, inclusive quando o teste já expirou.
+    planModal = function () {
+      var invoice = UI.payPlan, P = invoice && invoice.real;
+      if (!P || !P.copy) return '';
+      var img = P.qr ? '<img class="mvqr" src="data:image/png;base64,' + esc(P.qr) + '" width="210" height="210" alt="QR Code do Pix">' : qrImg(P.copy);
+      return '<div class="scrim" data-act="pmclose"><div class="ups" data-stop="1" style="text-align:center;align-items:center" role="dialog" aria-label="Pagamento do plano por Pix">' +
+        '<button class="x" data-act="pmclose" aria-label="Fechar">' + ic('x', 20) + '</button><small class="mut" style="margin-top:18px">Mypeddi · ' + esc(invoice.plano) + (invoice.anual ? ' anual' : ' mensal') + '</small>' +
+        '<h2>Pague ' + brl(P.amount) + ' com Pix</h2>' + img +
+        '<button class="btn p" data-act="copy" data-v="' + esc(P.copy) + '">' + ic('copy', 18) + ' Copiar código Pix</button>' +
+        '<div class="pwait6" role="status"><span class="dot6"></span> Aguardando confirmação do Pix</div></div></div>';
     };
     VIEWS.painel = function () { return clean(ST.stores.length ? renderPainel() : (setTimeout(function () { location.hash = 'cadastro'; }, 0), '')); };
 

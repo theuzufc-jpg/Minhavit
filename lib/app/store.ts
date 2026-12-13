@@ -6,10 +6,11 @@ import { THEMES } from "@/lib/themes";
 import NICHES from "@/lib/niches.json";
 
 export const cfgId = (dbId: number) => "s" + dbId;
-import { planState } from "./plano";
+import { restringirBiblioteca } from "./model3d";
+import { planState, max } from "./plano";
 import { mePainel, meOn } from "@/lib/melhorenvio";
-const PLAN_NAME: Record<string, string> = { gratis: "Teste grátis", essencial: "Essencial", profissional: "Essencial" };
-export const PLAN_KEY: Record<string, string> = { "Grátis": "gratis", Essencial: "essencial", Profissional: "profissional" };
+const PLAN_NAME: Record<string, string> = { gratis: "Teste grátis", essencial: "Essencial", profissional: "Max" };
+export const PLAN_KEY: Record<string, string> = { "Grátis": "gratis", Essencial: "essencial", Max: "profissional", Profissional: "profissional" };
 
 /** Loja antiga (sem config) → formato do app. */
 export function configFromColumns(row: any, products: any[]): any {
@@ -58,9 +59,10 @@ export function withServerFields(cfg: any, row: any) {
   const c = tipoNorm({ ...cfg, id: cfgId(row.id), slug: row.slug });
   c.revision = row.updated_at;
   const P = planState({ ...row, config: cfg });
-  c.plano = P.st === "pago" || P.st === "atrasado" ? "Essencial" : "Teste grátis";
+  c.max = max(row);
+  c.plano = c.max ? "Max" : P.st === "pago" || P.st === "atrasado" ? "Essencial" : "Teste grátis";
   const sub = cfg.sub || {}, subOn = sub.status === "authorized";
-  c.assin = { ...(cfg.assin || {}), status: P.st === "pago" ? "ok" : P.st, venc: P.venc || P.testeFim, testeFim: P.testeFim, metodo: subOn ? "cartao" : "pix", cartao: sub.cartao || "", subStatus: sub.status || "", periodo: subOn ? (sub.per || "mensal") : (cfg.assin?.periodo || "mensal"), hist: cfg.assin?.hist || [] };
+  c.assin = { ...(cfg.assin || {}), status: P.st === "pago" ? "ok" : P.st, venc: P.venc || P.testeFim, testeFim: P.testeFim, metodo: subOn ? "cartao" : "pix", cartao: sub.cartao || "", subAmount: sub.amount || (subOn ? (sub.per === "anual" ? 39000 : 3900) : 0), subPlan: sub.plan || (subOn ? "essencial" : ""), subStatus: sub.status || "", periodo: subOn ? (sub.per || "mensal") : (cfg.assin?.periodo || "mensal"), hist: cfg.assin?.hist || [] };
   delete c.sub;
   delete c.pushSubs; // não enviar inscrições obsoletas ao navegador
   c.me = mePainel(cfg.me); /* o token do Melhor Envio nunca sai do servidor */
@@ -109,7 +111,13 @@ export function publicConfig(cfg: any) {
   }
   if (c.rec?.cupons?.list) c.rec.cupons.list = c.rec.cupons.list.filter((x: any) => x.on && x.pub).map((x: any) => ({ ...x, usos: 0 }));
   if (c.rec?.fid) c.rec.fid.resg = {};
-  if (c.plano !== "Essencial") { /* no teste grátis, recursos do Essencial não aparecem para o cliente */
+  restringirBiblioteca(c, c.plano === "Essencial" || c.max === true, c.max === true);
+  if (!c.max) {
+    // Preservar configurações no painel sem vender montagens incompletas após downgrade.
+    if (c.mt) { delete c.mt.pizza; delete c.mt.sushi; }
+    if (Array.isArray(c.prods)) c.prods = c.prods.filter((p:any)=>p.mt !== "pizza" && p.mt !== "sushi");
+  }
+  if (c.plano !== "Essencial" && !c.max) { /* no teste grátis, recursos do Essencial não aparecem para o cliente */
     if (c.rec?.cupons) c.rec.cupons.list = [];
     if (c.rec?.fid) c.rec.fid.on = false;
     if (c.rec?.mesa) c.rec.mesa.on = false;

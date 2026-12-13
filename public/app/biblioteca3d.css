@@ -1,0 +1,16 @@
+.food3d-editor.lib3d-editor{grid-template-columns:minmax(0,1fr);min-width:0;padding:16px}
+.lib3d-head{display:flex;align-items:center;gap:10px;cursor:pointer;border:0;background:none;color:#122348;text-align:left;padding:0;width:100%;font:inherit}
+.lib3d-head>span:first-child{display:grid;gap:4px;flex:1}
+.lib3d-head>span:last-child{font-size:24px;color:#1d3fe0}
+.lib3d-head>b{font-size:12px;background:#dfe7ff;border-radius:40px;color:#1a39ac;padding:6px 10px}
+.lib3d-editor p,.lib3d-editor label{font-size:13px}
+.lib3d-editor label{display:grid;gap:6px;font-weight:700}
+.lib3d-editor .inp{width:100%;min-width:0;font-size:16px}
+.lib3d-editor .lib3d-preview{display:block;width:100%;height:clamp(180px,32dvh,300px);border-radius:14px;background:radial-gradient(#fff,#e6ebf4)}
+.lib3d-editor p.lib3d-warn{color:#774112;background:#fff0c7;padding:10px;border-radius:9px}
+.lib3d-editor a,.food3d-dialog a{color:#1d3fe0;text-decoration:underline}
+.food3d-dialog{color:#17233b}
+.food3d-scrim{z-index:2147483000}
+.food3d-title button{flex:none}
+.food3d-title>div{overflow-wrap:anywhere}
+.pzbody>.food3d-cta{padding:0 0 14px}

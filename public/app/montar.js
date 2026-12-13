@@ -4,7 +4,8 @@
    - Loja: o cliente monta etapa por etapa, com foto real das opções, contador "0/3" e botão que avisa o que falta.
    - O servidor recalcula o preço (lib/app/montar.ts). Preço = preço do item + opções; as primeiras N de cada etapa podem ser grátis. */
 (function () {
-  if (typeof store !== 'function') return;
+  var preview = window.MP_PREVIEW === true;
+  if (!preview && typeof store !== 'function') return;
   var O = function (n, p, img) { return { n: n, p: p || 0, img: img ? 'ing:' + img : '' }; };
   var MTDEF = {
     burger: { t: 'Monte seu hambúrguer', e: '🍔', d: 'Pão, carne, ponto, queijo, adicionais e molhos.', etapas: [
@@ -47,12 +48,22 @@
       { n: 'Molho', min: 1, max: 1, free: 0, ops: [O('Mostarda e mel', 0, 'mel'), O('Caesar', 0, 'maionese'), O('Iogurte e ervas', 0, 'maionese-verde'), O('Azeite e limão', 0, 'azeite')] }
     ] }
   };
-  var MTK = ['burger', 'acai', 'marmita', 'poke', 'salada'];
-  var SEGMT = { hamburguer: 'burger', lanches: 'burger', acai: 'acai', marmitas: 'marmita', fit: 'salada', japones: 'poke' };
-  window.MTDEF = MTDEF;
+  var classic = Object.assign({}, MTDEF);
+  var visual = window.mpPreparePresets ? window.mpPreparePresets(classic) : {burger:classic.burger, acai:classic.acai};
+  var visualKeys = ['burger', 'pizza', 'acai', 'sushi'].filter(function (k) { return !!visual[k]; });
+  Object.assign(MTDEF, visual);
+  function visualMode(s, k) { return s && s.max === true && visualKeys.includes(k); }
+  function preset(s, k) { return visualMode(s,k) ? visual[k] : classic[k]; }
+  function keys(s) {
+    var current = s && s.max === true ? visualKeys : ['burger', 'acai'];
+    // As lojas que já usam um dos antigos montadores podem continuar a editá-lo.
+    return current.concat(['marmita','poke','salada'].filter(function (k) { return !!(s && s.mt && s.mt[k]); }));
+  }
+  var SEGMT = { hamburguer: 'burger', lanches: 'burger', acai: 'acai', japones: 'sushi', pizzaria: 'pizza' };
+  window.MTDEF = visual;
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   function mtCfg(s, k) { return s && s.mt && s.mt[k]; }
-  function mtOn(s, p) { return !!(s && s.tipo === 'comida' && p && p.mt && s.mt && s.mt[p.mt] && s.mt[p.mt].on); }
+  function mtOn(s, p) { return !!(s && s.tipo === 'comida' && p && p.mt && keys(s).includes(p.mt) && s.mt && s.mt[p.mt] && s.mt[p.mt].on); }
   window.mtOn = mtOn;
   function money(c) { return typeof window.money === 'function' ? window.money(c) : (c / 100).toFixed(2).replace('.', ','); }
   function cents(v) { return Math.round(parseFloat(String(v).replace(/\./g, '').replace(',', '.')) * 100) || 0; }
@@ -61,14 +72,19 @@
   function mtCalc(s, p, sel) {
     var M = s.mt[p.mt], extra = 0, ops = [], falta = null;
     (M.etapas || []).forEach(function (E, i) {
-      var idx = (sel[i] || []).filter(function (n) { return E.ops[n] && E.ops[n].off !== true; }), free = +E.free || 0, nomes = [];
-      idx.forEach(function (n, j) { var o = E.ops[n], v = j < free ? 0 : (+o.p || 0); extra += v; nomes.push(o.n + (v ? ' (+' + brl(v) + ')' : '')); });
+      var repeat = p.mt === 'sushi' && E.repeat === true && M.classic !== true && (s.max === true || preview);
+      var idx = (sel[i] || []).filter(function (n, at, list) { return E.ops[n] && E.ops[n].off !== true && (repeat || list.indexOf(n) === at); }), free = +E.free || 0, nomes = [];
+      idx.forEach(function (n, j) { var o = E.ops[n], v = j < free ? 0 : (+o.p || 0); extra += v; nomes.push(o.n + (v ? ' (+' + (typeof brl === 'function' ? brl(v) : 'R$ ' + money(v)) + ')' : '')); });
       if (nomes.length) ops.push(E.n + ': ' + nomes.join(', '));
+      if (!falta && idx.length > (+E.max || 1)) falta = { i: i, t: 'Máximo de ' + E.max + ' em ' + E.n };
       if (!falta && idx.length < (+E.min || 0)) falta = { i: i, t: (E.cta || ('Escolha ' + (E.min > 1 ? E.min + ' em ' : '') + artigo(E.n))) };
     });
     return { extra: extra, ops: ops, falta: falta };
   }
   function artigo(n) { var f = /^(base|mistura|carne|proteína|cobertura|bebida|fruta)/i.test(n) ? 'a ' : /s$/i.test(n) ? 'os ' : 'o '; return f + String(n).toLowerCase(); }
+
+  window.mpCalc = mtCalc;
+  if (preview) return;
 
   /* ---------- na loja: o montador ---------- */
   var _sh = sheetHTML;
@@ -99,7 +115,8 @@
   Object.assign(ACT, {
     mtop: function (d) {
       var sh = UI.sheet, s = store(sh.sid), p = s.prods.find(function (x) { return x.id === sh.pid; }), E = s.mt[p.mt].etapas[+d.e], ch = sh.mt[+d.e], j = +d.o, max = Math.max(1, +E.max || 1), at = ch.indexOf(j);
-      if (at >= 0) ch.splice(at, 1);
+      if (E.repeat === true && p.mt === 'sushi' && s.max === true && !s.mt[p.mt].classic && !d.remove && ch.length < max) ch.push(j);
+      else if (at >= 0) ch.splice(at, 1);
       else if (max === 1) { ch.length = 0; ch.push(j); }
       else if (ch.length < max) ch.push(j);
       else { toast('Em “' + E.n + '” dá para escolher até ' + max); return; }
@@ -132,22 +149,159 @@
   /* ---------- painel: Recursos ---------- */
   function card(s) {
     var mt = s.mt || {}, aberto = UI.mtopen;
-    return '<section class="card" id="mtcard"><h3>🧩 Montadores</h3><div class="mut" style="font-size:14px;margin-bottom:6px">O cliente monta o item etapa por etapa, com foto de cada opção. Ligue o montador e depois, no Cardápio, ligue “Este item é montável” no item.</div>' +
-      MTK.map(function (k) {
-        var D = MTDEF[k], M = mt[k], on = !!(M && M.on), n = s.prods.filter(function (p) { return p.mt === k; }).length;
-        return '<div class="mtrow"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:12px"><span><b>' + D.e + ' ' + esc(D.t) + '</b><small class="mut">' + esc(D.d) + (on ? ' · ' + (n ? n + ' ite' + (n > 1 ? 'ns' : 'm') + ' usando' : 'nenhum item ligado ainda') : '') + '</small></span><button class="sw' + (on ? ' on' : '') + '" data-act="mton" data-v="' + k + '" aria-label="' + esc(D.t) + '"></button></div>' +
+    return '<section class="card" id="mtcard"><h3>Montadores' + (s.max === true ? ' <span class="mx-level">MAX</span>' : '') + '</h3>' +
+      '<p class="mut mx-intro">Ative um modelo e confira os preços sugeridos. Em Cardápio, edite o produto e marque “Este item é montável”.</p>' +
+      (s.max !== true ? '<button class="btn sm mx-more" data-act="tab" data-v="plano">Conhecer os montadores visuais do Max</button>' : '') +
+      keys(s).map(function (k) {
+        var D = preset(s,k), M = mt[k], on = !!(M && M.on), n = s.prods.filter(function (p) { return p.mt === k; }).length;
+        return '<div class="mtrow"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:12px"><span><b>' + D.e + ' ' + esc(D.t) + '</b><small class="mut">' + esc(D.d) + (on ? ' · ' + (n ? n + ' ite' + (n > 1 ? 'ns' : 'm') + ' usando' : 'nenhum item ligado ainda') : '') + '</small></span><button class="sw' + (on ? ' on' : '') + '" data-act="mton" data-v="' + k + '" aria-label="' + esc(D.t) + '" aria-pressed="' + on + '"></button></div>' +
           (on ? '<button class="btn sm" data-act="mtedit" data-v="' + k + '" style="align-self:flex-start;margin-top:8px">' + (aberto === k ? 'Fechar etapas' : 'Editar etapas e preços') + '</button>' : '') + (on && aberto === k ? editor(s, k) : '') + '</div>';
       }).join('') + '</section>';
   }
   function editor(s, k) {
-    var M = s.mt[k];
-    return '<div class="mted">' + M.etapas.map(function (E, i) {
+    var useMax = visualMode(s,k), M = s.mt[k], active = Math.min(M.etapas.length - 1, (UI.mxStage || {})[k] || 0);
+    return '<div class="mted">' + (useMax ? '<div class="mx-view"><strong>Como o cliente monta?</strong><div>' +
+      ['Visual', 'Clássico'].map(function (label, i) { return '<button data-act="mxview" data-v="' + k + '" data-classic="' + i + '" aria-pressed="' + ((M.classic === true) === !!i) + '">' + label + '</button>'; }).join('') +
+      '</div><small>Use fotos de cada opção. PNG ou WebP sem fundo facilita a montagem visual.</small></div>' +
+      '<div class="mx-stages" role="group" aria-label="Escolha uma etapa para editar">' + M.etapas.map(function (E, i) {
+        return '<button data-act="mxstage" data-v="' + k + '.' + i + '" aria-pressed="' + (active === i) + '">' + (i + 1) + '. ' + esc(E.n || 'Etapa') + '</button>';
+      }).join('') + '</div>' : '') + M.etapas.map(function (E, i) {
+      if (useMax && i !== active) return '';
       return '<div class="mtee"><div class="row" style="flex-wrap:nowrap;gap:8px"><input class="inp" data-in="mte.' + k + '.' + i + '.n" value="' + esc(E.n) + '" aria-label="Nome da etapa" style="font-weight:700"><button class="btn sm" data-act="mtedel" data-v="' + k + '.' + i + '" aria-label="Remover etapa">×</button></div>' +
         '<div class="mtnum"><label>Mínimo<input class="inp" data-in="mte.' + k + '.' + i + '.min" value="' + (+E.min || 0) + '" inputmode="numeric"></label><label>Máximo<input class="inp" data-in="mte.' + k + '.' + i + '.max" value="' + (+E.max || 1) + '" inputmode="numeric"></label><label>Grátis<input class="inp" data-in="mte.' + k + '.' + i + '.free" value="' + (+E.free || 0) + '" inputmode="numeric"></label></div>' +
-        E.ops.map(function (o, j) { return '<div class="row mtopr" style="flex-wrap:nowrap;gap:6px">' + (o.img ? '<span class="mtim sm">' + prodImg(o.img, o.n) + '</span>' : '<span class="mtim sm mtnoim"></span>') + '<input class="inp" data-in="mto.' + k + '.' + i + '.' + j + '.n" value="' + esc(o.n) + '" aria-label="Opção"><input class="inp" style="width:92px;flex:none" data-in="mto.' + k + '.' + i + '.' + j + '.p" value="' + money(+o.p || 0) + '" inputmode="decimal" aria-label="Preço"><button class="btn sm" data-act="mtodel" data-v="' + k + '.' + i + '.' + j + '" aria-label="Remover opção">×</button></div>'; }).join('') +
-        '<button class="btn sm" data-act="mtoadd" data-v="' + k + '.' + i + '" style="align-self:flex-start">+ Opção</button></div>';
+        (useMax ? '<small class="mut">Opções e preço adicional em R$. Toque na imagem para enviar uma foto.</small>' : '') +
+        E.ops.map(function (o, j) { if (useMax) return maxOption(o, k + '.' + i + '.' + j); return '<div class="row mtopr" style="flex-wrap:nowrap;gap:6px">' + (o.img ? '<span class="mtim sm">' + prodImg(o.img, o.n) + '</span>' : '<span class="mtim sm mtnoim"></span>') + '<input class="inp" data-in="mto.' + k + '.' + i + '.' + j + '.n" value="' + esc(o.n) + '" aria-label="Opção"><input class="inp" style="width:92px;flex:none" data-in="mto.' + k + '.' + i + '.' + j + '.p" value="' + money(+o.p || 0) + '" inputmode="decimal" aria-label="Preço"><button class="btn sm" data-act="mtodel" data-v="' + k + '.' + i + '.' + j + '" aria-label="Remover opção">×</button></div>'; }).join('') +
+        (useMax ? '<div class="mx-actions"><button class="btn sm p" data-act="mxlib" data-v="' + k + '.' + i + '">Buscar ingredientes</button><button class="btn sm" data-act="mtoadd" data-v="' + k + '.' + i + '">+ Opção própria</button></div>' +
+          (E.ops.filter(function(o){return o.off !== true;}).length < (E.repeat && !M.classic && E.min ? 1 : +E.min) ? '<p class="mx-warning" role="alert">Faltam opções disponíveis para o mínimo desta etapa. Revise antes de vender.</p>' : '') :
+          '<button class="btn sm" data-act="mtoadd" data-v="' + k + '.' + i + '" style="align-self:flex-start">+ Opção</button>') + '</div>';
     }).join('') + '<div class="row" style="gap:8px"><button class="btn sm" data-act="mteadd" data-v="' + k + '">+ Etapa</button><button class="btn sm" data-act="mtreset" data-v="' + k + '">Voltar ao padrão</button></div><small class="mut">Preço = preço do item + opções. Coloque no item o preço do menor tamanho; os tamanhos maiores somam a diferença. “Grátis” = quantas primeiras escolhas da etapa não cobram.</small></div>';
   }
+  function maxOption(o, path) {
+    var a = ' data-v="' + path + '"', name = esc(o.n), photo = o.img ? prodImg(o.img, o.n) : '+';
+    return '<div class="mx-opt' + (o.off ? ' mx-off' : '') + '"><label class="mx-photo" title="Enviar foto"><span>' + photo +
+      '</span><input type="file" accept="image/jpeg,image/png,image/webp" data-mx-photo="' + path + '" aria-label="Enviar foto de ' + name + '"></label>' +
+      '<input class="inp" data-in="mto.' + path + '.n" maxlength="90" value="' + name + '" aria-label="Ingrediente">' +
+      '<input class="inp" data-in="mto.' + path + '.p" value="' + money(+o.p || 0) + '" inputmode="decimal" aria-label="Adicional em reais">' +
+      '<div class="mx-tools"><button data-act="mxstock"' + a + ' aria-pressed="' + !o.off + '">' + (o.off ? 'Indisponível' : 'Disponível') + '</button>' +
+      (o.img ? '<button data-act="mxclear"' + a + '>Remover foto</button>' : '') +
+      '<button data-act="mtodel"' + a + ' aria-label="Excluir ' + name + '">Excluir</button></div></div>';
+  }
+  function norm(v) { return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
+  var photos;
+  function exactPhoto(name) {
+    if (!photos) {
+      photos = Object.create(null);
+      Object.keys(window.ING || {}).forEach(function (key) {
+        if ((window.ING_PH || {})[key]) photos[norm(window.ING[key].n)] = 'ing:' + key;
+      });
+    }
+    return photos[norm(name)] || '';
+  }
+  function maxTarget(path) {
+    var g = get(path);
+    if (!visualMode(g.s,g.k) || !g.M || !g.M.etapas[g.i]) return null;
+    var step = g.M.etapas[g.i];
+    return g.j == null ? step : step.ops[g.j];
+  }
+  document.addEventListener('change', function (e) {
+    var el = e.target, path = el.getAttribute && el.getAttribute('data-mx-photo');
+    if (!path || !el.files.length) return;
+    var o = maxTarget(path), f = el.files[0]; el.value = '';
+    if (!o || !f) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { toast('Use JPG, PNG ou WebP.'); return; }
+    var ticket = {}, sid = store().id;
+    uploading.set(o, ticket);
+    toast('Enviando a foto…');
+    resizeFile(f, function (url) {
+      if (uploading.get(o) !== ticket) return;
+      uploading.delete(o);
+      if (store().id !== sid || maxTarget(path) !== o) { toast('A etapa mudou. Confira a opção e envie a foto novamente.'); return; }
+      o.img = url; save(); render(); toast('Foto atualizada');
+    }, 'logo');
+  });
+  var uploading = new WeakMap();
+  function selectStage(k, i) {
+    UI.mxStage = UI.mxStage || {};
+    UI.mxStage[k] = i;
+  }
+  ACT.mxstage = function (d) {
+    var g = get(d.v);
+    if (maxTarget(d.v)) selectStage(g.k, g.i);
+  };
+  ACT.mxview = function (d) {
+    var s = store();
+    if (!visualMode(s, d.v) || !s.mt || !s.mt[d.v]) return;
+    s.mt[d.v].classic = d.classic === '1'; save();
+  };
+  ACT.mxstock = function (d) {
+    var o = maxTarget(d.v); if (!o) return;
+    o.off = !o.off; save();
+  };
+  ACT.mxclear = function (d) {
+    var o = maxTarget(d.v); if (!o) return;
+    uploading.delete(o); o.img = ''; save();
+  };
+  ACT.mxlib = function (d) {
+    var step = maxTarget(d.v); if (!step) return;
+    var catalog = window.MypeddiCatalog || {}, categories = Object.keys(catalog);
+    var existing = new Set(step.ops.map(function (o) { return norm(o.n); }));
+    var picked = new Set(), rows = [];
+    categories.forEach(function (cat, id) { catalog[cat].forEach(function (name) {
+      rows.push({ name: name, id: String(id), q: norm(name), index: rows.length });
+    }); });
+    if (!rows.length) { toast('O catálogo não carregou. Tente atualizar a página ou crie uma opção própria.'); return 'nav'; }
+    var dlg = document.createElement('dialog');
+    dlg.className = 'mx-library';
+    dlg.setAttribute('aria-labelledby', 'mx-library-title');
+    dlg.innerHTML = '<div class="mx-lib-head"><div><small>INGREDIENTES · MAX</small><h2 id="mx-library-title">' + esc(step.n) + '</h2></div>' +
+      '<button class="mx-dismiss" aria-label="Fechar">×</button></div><div class="mx-lib-filter"><input type="search" placeholder="Buscar em ' + rows.length + ' opções" aria-label="Buscar ingrediente" autofocus>' +
+      '<select aria-label="Categoria"><option value="">Todas as categorias</option>' + categories.map(function (cat, i) { return '<option value="' + i + '">' + esc(cat) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="mx-lib-list"></div><div class="mx-lib-foot"><small>Ao adicionar, ajuste preços e fotos na etapa. O valor inicial é R$ 0,00.</small><button class="mx-apply" disabled>Adicionar à etapa</button></div>';
+    var list = dlg.querySelector('.mx-lib-list'), search = dlg.querySelector('input'), filter = dlg.querySelector('select'), apply = dlg.querySelector('.mx-apply');
+    function syncPicked() {
+      apply.disabled = !picked.size;
+      apply.textContent = picked.size ? 'Adicionar à etapa (' + picked.size + ')' : 'Selecione ingredientes';
+    }
+    function display() {
+      var q = norm(search.value).split(/\s+/);
+      var matches = rows.filter(function (r) { return (!filter.value || filter.value === r.id) && q.every(function (word) { return r.q.includes(word); }); });
+      list.innerHTML = '';
+      list.scrollTop = 0;
+      function append(start) {
+        var end = start + 60;
+        list.insertAdjacentHTML('beforeend', matches.slice(start, end).map(function (r) {
+          var exists = existing.has(r.q);
+          return '<label><input type="checkbox" value="' + r.index + '"' + (exists ? ' checked disabled' : picked.has(r.index) ? ' checked' : '') + '><span>' + esc(r.name) + '<small>' + (exists ? 'Já adicionado' : esc(categories[r.id])) + '</small></span></label>';
+        }).join(''));
+        if (end < matches.length) {
+          var more = document.createElement('button'); more.textContent = 'Mostrar mais (' + (matches.length - end) + ')';
+          more.onclick = function () { more.remove(); append(end); };
+          list.appendChild(more);
+        }
+      }
+      if (matches.length) append(0);
+      else list.innerHTML = '<p>Nenhum resultado. Volte à etapa e use “+ Opção própria” para cadastrar um ingrediente.</p>';
+    }
+    list.addEventListener('change', function (ev) {
+      var input = ev.target;
+      if (input.checked) picked.add(+input.value); else picked.delete(+input.value);
+      syncPicked();
+    });
+    search.oninput = filter.onchange = display;
+    dlg.querySelector('.mx-dismiss').onclick = function () { dlg.close(); };
+    dlg.onclose = function () { dlg.remove(); };
+    apply.onclick = function () {
+      if (!picked.size) return;
+      if (maxTarget(d.v) !== step) { dlg.close(); toast('A loja mudou, abra a etapa novamente.'); return; }
+      picked.forEach(function (index) {
+        var r = rows[index];
+        if (!existing.has(r.q)) { step.ops.push({ n: r.name, p: 0, img: exactPhoto(r.name) }); existing.add(r.q); }
+      });
+      dlg.close(); save(); render(); toast('Opções incluídas. Revise os preços.');
+    };
+    document.body.appendChild(dlg); display(); syncPicked(); dlg.showModal();
+    return 'nav';
+  };
   var _pr = pRecursos;
   pRecursos = function (s) {
     var h = _pr(s); if (s.tipo !== 'comida') return h;
@@ -157,20 +311,20 @@
   };
   function get(path) { var a = path.split('.'), s = store(); return { s: s, k: a[0], i: +a[1], j: a[2] != null ? +a[2] : null, M: s.mt && s.mt[a[0]] }; }
   Object.assign(ACT, {
-    mton: function (d) { var s = store(); s.mt = s.mt || {}; if (!s.mt[d.v]) { s.mt[d.v] = { on: true, etapas: clone(MTDEF[d.v].etapas) }; UI.mtopen = d.v; } else s.mt[d.v].on = !s.mt[d.v].on; save(); },
+    mton: function (d) { var s = store(); if (!keys(s).includes(d.v)) return; s.mt = s.mt || {}; if (!s.mt[d.v]) { s.mt[d.v] = { on: true, etapas: clone(preset(s,d.v).etapas) }; UI.mtopen = d.v; } else s.mt[d.v].on = !s.mt[d.v].on; save(); },
     mtedit: function (d) { UI.mtopen = UI.mtopen === d.v ? null : d.v; },
-    mtedel: function (d) { var g = get(d.v); if (g.M.etapas.length < 2) { toast('Deixe pelo menos uma etapa'); return; } if (!confirm('Remover a etapa “' + g.M.etapas[g.i].n + '”?')) return; g.M.etapas.splice(g.i, 1); save(); },
-    mteadd: function (d) { var g = get(d.v + '.0'); g.M.etapas.push({ n: 'Nova etapa', min: 0, max: 3, free: 0, ops: [{ n: 'Opção', p: 0, img: '' }] }); save(); },
+    mtedel: function (d) { var g = get(d.v); if (g.M.etapas.length < 2) { toast('Deixe pelo menos uma etapa'); return; } if (!confirm('Remover a etapa “' + g.M.etapas[g.i].n + '”?')) return; g.M.etapas.splice(g.i, 1); selectStage(g.k, Math.min(g.i, g.M.etapas.length - 1)); save(); },
+    mteadd: function (d) { var g = get(d.v + '.0'); g.M.etapas.push({ n: 'Nova etapa', min: 0, max: 3, free: 0, ops: [{ n: 'Opção', p: 0, img: '' }] }); selectStage(g.k, g.M.etapas.length - 1); save(); },
     mtoadd: function (d) { var g = get(d.v); g.M.etapas[g.i].ops.push({ n: 'Nova opção', p: 0, img: '' }); save(); },
     mtodel: function (d) { var g = get(d.v), E = g.M.etapas[g.i]; if (E.ops.length < 2) { toast('Deixe pelo menos uma opção'); return; } E.ops.splice(g.j, 1); save(); },
-    mtreset: function (d) { if (!confirm('Voltar as etapas e preços para o padrão?')) return; store().mt[d.v].etapas = clone(MTDEF[d.v].etapas); save(); }
+    mtreset: function (d) { if (!confirm('Voltar as etapas e preços para o padrão?')) return; store().mt[d.v].etapas = clone(preset(store(),d.v).etapas); selectStage(d.v, 0); save(); }
   });
   var _si = setIn;
   setIn = function (k, v, ch) {
     var m = /^mte\.(\w+)\.(\d+)\.(n|min|max|free)$/.exec(k);
     if (m) { var E = store().mt[m[1]].etapas[+m[2]]; if (!E) return; if (m[3] === 'n') E.n = String(v).slice(0, 40); else E[m[3]] = Math.max(m[3] === 'max' ? 1 : 0, Math.min(20, parseInt(v, 10) || 0)); if (E.min > E.max) E.min = E.max; save(); return; }
     m = /^mto\.(\w+)\.(\d+)\.(\d+)\.(n|p)$/.exec(k);
-    if (m) { var o = store().mt[m[1]].etapas[+m[2]].ops[+m[3]]; if (!o) return; if (m[4] === 'n') { o.n = String(v).slice(0, 40); if (!o.img && typeof ingGuess === 'function') { var g = ingGuess(o.n); if (g) o.img = 'ing:' + g; } } else o.p = cents(v); save(); return; }
+    if (m) { var o = store().mt[m[1]].etapas[+m[2]].ops[+m[3]]; if (!o) return; if (m[4] === 'n') { o.n = String(v).slice(0, store().max === true ? 90 : 40); if (store().max === true && (!o.img || o.img.indexOf('ing:') === 0)) { o.img = exactPhoto(o.n); } else if (!o.img && typeof ingGuess === 'function') { var g = ingGuess(o.n); if (g) o.img = 'ing:' + g; } } else o.p = cents(v); save(); return; }
     return _si(k, v, ch);
   };
 
@@ -178,23 +332,31 @@
   var _eh = editHTML;
   editHTML = function () {
     var h = _eh(), s = store(), p = UI.edit; if (!p || s.tipo !== 'comida') return h;
-    var ligados = MTK.filter(function (k) { return s.mt && s.mt[k] && s.mt[k].on; });
+    var ligados = keys(s).filter(function (k) { return s.mt && s.mt[k] && s.mt[k].on; });
     var on = !!p.mt;
     var box = '<div class="pzed mted2"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><span><b>🧩 Este item é montável</b><br><small class="mut">' + (ligados.length ? 'O cliente monta etapa por etapa no montador escolhido.' : 'Ligue um montador em Recursos › Montadores.') + '</small></span><button class="sw' + (on ? ' on' : '') + '" data-act="mtitem" aria-label="Este item é montável"' + (ligados.length || on ? '' : ' disabled') + '></button></div>' +
-      (on ? '<div class="xseg" style="margin-top:10px">' + MTK.filter(function (k) { return ligados.indexOf(k) >= 0 || p.mt === k; }).map(function (k) { return '<button class="' + (p.mt === k ? 'on' : '') + '" data-act="mtitemk" data-v="' + k + '">' + MTDEF[k].e + ' ' + esc(MTDEF[k].t.replace(/^Monte (seu|sua) /, '')) + '</button>'; }).join('') + '</div><small class="mut">Coloque o preço do menor tamanho. O cliente vê “a partir de” e o total vai somando o que ele escolher.</small>' : '') + '</div>';
+      (on ? '<div class="xseg" style="margin-top:10px">' + keys(s).filter(function (k) { return ligados.indexOf(k) >= 0 || p.mt === k; }).map(function (k) { return '<button class="' + (p.mt === k ? 'on' : '') + '" data-act="mtitemk" data-v="' + k + '">' + MTDEF[k].e + ' ' + esc(MTDEF[k].t.replace(/^Monte (seu|sua) /, '')) + '</button>'; }).join('') + '</div><small class="mut">Coloque o preço do menor tamanho. O cliente vê “a partir de” e o total vai somando o que ele escolher.</small>' : '') + '</div>';
     if (h.indexOf('<div class="pzed">') >= 0) return h.replace('<div class="pzed">', box + '<div class="pzed">');
     return h.replace(/(<div class="grid" style="grid-template-columns:1fr 1fr 1fr">)/, box + '$1');
   };
+  var _pzItem = ACT.pzitem;
+  if (_pzItem) ACT.pzitem = function (d) {
+    var p = UI.edit;
+    if (p && p.mt && !Array.isArray(p.pz) && !confirm('Trocar o montador deste produto pelo de pizza por tamanho?')) return;
+    var result = _pzItem.apply(this, arguments);
+    if (p && Array.isArray(p.pz)) delete p.mt;
+    return result;
+  };
   var _spM = ACT.saveprod;
-  ACT.saveprod = function (d) { var p = UI.edit; if (p && p.mt && !(p.preco > 0)) { toast('Coloque o preço do item (o do menor tamanho)'); return; } return _spM.apply(this, arguments); };
+  ACT.saveprod = function (d) { var p = UI.edit; if (p && p.mt && !keys(store()).includes(p.mt)) { toast('Este montador precisa do Max. Desative-o ou escolha uma opção clássica.'); return; } if (p && p.mt && !(p.preco > 0)) { toast('Coloque o preço do item (o do menor tamanho)'); return; } return _spM.apply(this, arguments); };
   Object.assign(ACT, {
-    mtitem: function () { var p = UI.edit, s = store(); if (p.mt) { delete p.mt; return; } var l = MTK.filter(function (k) { return s.mt && s.mt[k] && s.mt[k].on; }); if (!l.length) { toast('Ligue um montador em Recursos › Montadores'); return; } p.mt = l.indexOf(SEGMT[s.segId]) >= 0 ? SEGMT[s.segId] : l[0]; if (Array.isArray(p.pz)) delete p.pz; },
-    mtitemk: function (d) { UI.edit.mt = d.v; }
+    mtitem: function () { var p = UI.edit, s = store(); if (p.mt) { delete p.mt; return; } var l = keys(s).filter(function (k) { return s.mt && s.mt[k] && s.mt[k].on; }); if (!l.length) { toast('Ligue um montador em Recursos › Montadores'); return; } if (Array.isArray(p.pz) && !confirm('Substituir os preços por tamanho deste item pelas etapas do montador?')) return; p.porPeso = false; p.mt = l.indexOf(SEGMT[s.segId]) >= 0 ? SEGMT[s.segId] : l[0]; if (Array.isArray(p.pz)) delete p.pz; },
+    mtitemk: function (d) { if (keys(store()).includes(d.v)) UI.edit.mt = d.v; }
   });
-  /* loja nova de hambúrguer, açaí, marmita, japonês ou fit já nasce com o montador certo ligado */
+  /* Somente modelos habilitados para a nova loja entram no cadastro. */
   var _wc = ACT.wcreate;
   if (_wc && typeof previewStore === 'function') {
     var _pv = previewStore;
-    previewStore = function (w) { var o = _pv.apply(this, arguments); try { var k = SEGMT[w && w.seg]; if (k && o.tipo === 'comida') { o.mt = o.mt || {}; if (!o.mt[k]) o.mt[k] = { on: true, etapas: clone(MTDEF[k].etapas) }; } } catch (e) {} return o; };
+    previewStore = function (w) { var o = _pv.apply(this, arguments); try { var k = SEGMT[w && w.seg]; if (k && keys(o).includes(k) && o.tipo === 'comida') { o.mt = o.mt || {}; if (!o.mt[k]) o.mt[k] = { on: true, etapas: clone(preset(o,k).etapas) }; } } catch (e) {} return o; };
   }
 })();

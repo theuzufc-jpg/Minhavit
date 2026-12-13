@@ -39,6 +39,29 @@ for(const b of $$('[data-select-menu]'))b.addEventListener('click',()=>pickMenu(
 pickMenu('brasa');
 const inPed=$('#calc-pedidos'), inTicket=$('#calc-ticket'), inputTaxa=$('#calc-taxa');
 const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const reais=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const money=cents=>reais.format(cents/100);
+
+// Amostra do montador do Max. Não cria uma sacola nem envia pedidos.
+const extras=$$('[data-mx]'), burger=$('.mx-burger');
+const marcado=b=>b.getAttribute('aria-pressed')==='true';
+const montar=()=>{
+ let cents=2490;
+ for(const b of extras){
+   const ativo=marcado(b);
+   if(ativo)cents+=Number(b.dataset.cents);
+   if(b.dataset.mx==='extra')burger.classList.toggle('double',ativo);
+   else burger.classList.toggle('no-'+b.dataset.mx,!ativo);
+ }
+ $('#mx-sum').textContent=money(cents);
+};
+for(const b of extras){
+ b.setAttribute('aria-label',b.textContent+' + '+money(Number(b.dataset.cents)));
+ b.addEventListener('click',()=>{b.setAttribute('aria-pressed',String(!marcado(b)));montar()});
+}
+montar();
+
+const planos=$$('[data-monthly]');
 const calcular=()=>{
   const ped=Number(inPed.value), tk=Number(inTicket.value), taxa=Number(inputTaxa.value);
   const valor=ped*tk*30;
@@ -46,16 +69,24 @@ const calcular=()=>{
   $('#calc-ticket-valor').textContent=brl.format(tk);
   $('#calc-taxa-valor').textContent=taxa+'%';
   $('#calc-vendas-valor').textContent=brl.format(valor);
-  const comissao = valor * taxa / 100;
-  const economia = comissao - 39;
-  $('#commission').textContent = brl.format(comissao);
+  const selecionado=planos.find(marcado);
+  const mensalidade=Number(selecionado.dataset.monthly);
+  const comissao=Math.round(valor*taxa); // Valor em reais × percentual inteiro resulta em centavos.
+  const economia=comissao-mensalidade;
+  $('#calc-plan').textContent='Plano '+selecionado.textContent;
+  $('#calc-fee').textContent=money(mensalidade)+'/mês';
+  $('#commission').textContent=money(comissao);
   $('#result-caption').textContent = economia<0 ? 'Custo adicional estimado por mês' : 'Economia estimada por mês';
-  $('#calc-total').textContent = brl.format(Math.abs(economia));
-  $('#annual').textContent = brl.format(Math.abs(economia)*12)+(economia<0?' a mais':'')+' em 12 meses';
+  $('#calc-total').textContent = money(Math.abs(economia));
+  $('#annual').textContent = money(Math.abs(economia)*12)+(economia<0?' a mais':'')+' em 12 meses';
   inPed.setAttribute('aria-valuetext',ped+' pedidos por dia');
   inTicket.setAttribute('aria-valuetext',brl.format(tk));
   inputTaxa.setAttribute('aria-valuetext',taxa+'%');
 };
+for(const b of planos)b.addEventListener('click',()=>{
+  for(const opcao of planos)opcao.setAttribute('aria-pressed',String(b===opcao));
+  calcular();
+});
 calcular();
 for(const i of [inPed,inTicket,inputTaxa])i.addEventListener('input',calcular);
 
@@ -99,25 +130,33 @@ opBtns.forEach(b=>b.addEventListener('click',()=>pickOp(b.dataset.op)));pickOp('
 const M3D={
  hamburguer:{src:'/models/hamburguer.glb',alt:'Hambúrguer em 3D',credit:'Modelo 3D “burger” por Myrtille (Sketchfab), licença CC BY 4.0.',orbit:'20deg 72deg auto'},
  pizza:{src:'/models/pizza.glb',alt:'Pizza em 3D',credit:'Modelo 3D “Pizza” por erebus3d (Sketchfab), licença CC BY 4.0.',orbit:'0deg 55deg auto'},
- sushi:{src:'/models/sushi.glb',alt:'Combinado de sushi em 3D',credit:'Modelo 3D “Sushi” por seirogan (Sketchfab), licença CC BY 4.0.',orbit:'-25deg 58deg auto'}
+ sushi:{src:'/models/sushi.glb',alt:'Combinado de sushi em 3D',credit:'Modelo 3D “Sushi” por seirogan (Sketchfab), licença CC BY 4.0.',orbit:'-25deg 58deg auto'},
+ acai:{src:'/models/acai.glb',alt:'Açaí com frutas',orbit:'10deg 47deg auto'},
+ hotdog:{src:'/models/hotdog.glb',alt:'Cachorro-quente',orbit:'20deg 61deg auto'},
+ lamen:{src:'/models/lamen.glb',alt:'Lámen',orbit:'-10deg 42deg auto'},
+ milkshake:{src:'/models/milkshake.glb',alt:'Milk-shake de morango',orbit:'22deg 70deg auto'},
+ sorvete:{src:'/models/sorvete.glb',alt:'Casquinha de sorvete',orbit:'-18deg 72deg auto'},
+ panquecas:{src:'/models/panquecas.glb',alt:'Panquecas com frutas',orbit:'12deg 59deg auto'},
+ donut:{src:'/models/donut.glb',alt:'Donut de chocolate',orbit:'15deg 49deg auto'}
 };
 const try3d=$('#m3d-try'), stage=$('#m3d-stage'), picks=$$('[data-m3d]');
 let m3dKey='hamburguer', mv=null;
 const setModel=k=>{const m=M3D[k];if(!m)return;m3dKey=k;picks.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m3d===k)));
- if(mv){mv.setAttribute('src',m.src);mv.setAttribute('alt',m.alt);mv.setAttribute('camera-orbit',m.orbit);$('#m3d-credit').textContent=m.credit;}};
-const open3d=()=>new Promise(ok=>{
- if(mv)return ok();
+ if(mv){mv.setAttribute('src',m.src);mv.setAttribute('alt',m.alt);mv.setAttribute('camera-orbit',m.orbit);$('#m3d-credit').textContent=m.credit||'Modelo ilustrativo da Mypeddi.';}};
+const open3d=()=>{
+ if(mv||try3d.disabled)return;
  try3d.disabled=true;try3d.lastChild.textContent=' Carregando…';
  const show=()=>{const m=M3D[m3dKey];mv=document.createElement('model-viewer');
   for(const [k,v] of Object.entries({src:m.src,alt:m.alt,'camera-controls':'','auto-rotate':'','auto-rotate-delay':'0','rotation-per-second':'24deg','camera-orbit':m.orbit,ar:'','ar-modes':'webxr scene-viewer quick-look','ar-scale':'fixed','ar-placement':'floor','shadow-intensity':'1.2','shadow-softness':'.9','exposure':'1.1','environment-image':'neutral','interaction-prompt':'none','touch-action':'pan-y'}))mv.setAttribute(k,v);
+  if(reduce)mv.removeAttribute('auto-rotate');
   const btn=document.createElement('button');btn.slot='ar-button';btn.className='ar-btn';btn.textContent='Ver na minha mesa';mv.appendChild(btn);
   const bar=document.createElement('div');bar.slot='progress-bar';bar.className='m3d-progress';mv.appendChild(bar);
   mv.addEventListener('progress',e=>{bar.style.transform='scaleX('+e.detail.totalProgress+')';bar.style.opacity=e.detail.totalProgress>=1?'0':'1';});
-  stage.classList.add('is3d');stage.prepend(mv);$('#m3d-credit').hidden=false;$('#m3d-credit').textContent=m.credit;
-  try3d.hidden=true;ok();};
+  stage.classList.add('is3d');stage.prepend(mv);$('#m3d-credit').hidden=false;$('#m3d-credit').textContent=m.credit||'Modelo ilustrativo da Mypeddi.';
+  try3d.hidden=true;};
  if(customElements.get('model-viewer'))show();
  else{const sc=document.createElement('script');sc.type='module';sc.src='/vendor/model-viewer.min.js';sc.onload=show;sc.onerror=()=>{try3d.disabled=false;try3d.lastChild.textContent=' Tentar de novo';};document.head.appendChild(sc);}
-});
+};
 try3d.addEventListener('click',()=>open3d());
 picks.forEach(b=>b.addEventListener('click',()=>{setModel(b.dataset.m3d);open3d();const r=stage.getBoundingClientRect();if(r.bottom<80||r.top>innerHeight-120)stage.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});}));
 

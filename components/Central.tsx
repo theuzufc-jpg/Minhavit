@@ -5,7 +5,7 @@ import { formatBRL } from "@/lib/format";
 
 type Loja = {
   id: number; owner: string; slug: string; nome: string; dono: string; cidade: string; segmento: string; tipo: string; whatsapp: string; logo: string;
-  produtos: number; recebe: string; plano: "pago" | "atrasado" | "teste" | "expirado"; venc: number | null; testeFim: number; cartao: boolean;
+  produtos: number; recebe: string; tier: "Max" | "Essencial" | null; plano: "pago" | "atrasado" | "teste" | "expirado"; venc: number | null; testeFim: number; cartao: boolean;
   criada: string; ultimoPedido: string | null; pedidosTotal: number; mes: { n: number; v: number; fee: number };
   reviewRequest: { mapsUrl: string; status: "pendente" | "enviado"; requestedAt: string; sentAt?: string; reviewUrl?: string } | null;
   food3dWait: { requestedAt: string } | null;
@@ -119,7 +119,7 @@ export default function Central() {
   const dif = t.ganhoMes - t.ganhoMesAnt;
 
   async function dias(l: Loja, n: number) {
-    if (!confirm(`${n > 0 ? "Dar" : "Tirar"} ${Math.abs(n)} dias de Essencial para ${l.nome}?`)) return;
+    if (!confirm(`${n > 0 ? "Dar" : "Tirar"} ${Math.abs(n)} dias de ${l.tier || "Essencial"} para ${l.nome}?`)) return;
     setBusy("d" + l.id);
     try { await call("POST", { acao: "dias", storeId: l.id, dias: n }); await load(); } catch (e) { alert((e as Error).message); }
     setBusy("");
@@ -222,7 +222,7 @@ export default function Central() {
         <div className="ct-head" onClick={() => setOpen(ab ? null : l.id)}>
           <div className="ct-av" style={{ flex: "none" }}>{l.logo ? <img src={l.logo} alt="" /> : l.nome.slice(0, 1).toUpperCase()}</div>
           <div><b>{l.nome}</b><span className="ct-mut">{[l.dono, l.tipo === "cardapio" ? "Cardápio" : l.tipo === "vitrine" ? "Vitrine" : "", l.cidade].filter(Boolean).join(" · ") || "—"}</span></div>
-          <span className={`ct-pill ${p[1]}`}>{p[0]}</span>
+          <span className={`ct-pill ${p[1]}`}>{l.plano === "pago" ? l.tier || p[0] : l.tier ? l.tier + " · " + p[0] : p[0]}</span>
         </div>
         <span className="ct-mut">{l.plano === "teste" ? `Teste até ${dt(l.testeFim)}` : l.plano === "expirado" ? `Teste acabou em ${dt(l.testeFim)}` : `Pago até ${dt(l.venc)}${l.cartao ? " · cartão" : ""}`} · {l.pedidosTotal} pedidos · último {ago(l.ultimoPedido)}</span>
         <div className="ct-row">
@@ -247,7 +247,7 @@ export default function Central() {
             <button className="ct-btn" onClick={() => copiar(`${location.origin}/loja/${l.slug}`)}>Copiar link</button>
           </div>
           <div className="ct-row">
-            <button className="ct-btn" disabled={busy === "d" + l.id} onClick={() => dias(l, 7)}>+7 dias Essencial</button>
+            <button className="ct-btn" disabled={busy === "d" + l.id} onClick={() => dias(l, 7)}>+7 dias {l.tier || "Essencial"}</button>
             <button className="ct-btn" disabled={busy === "d" + l.id} onClick={() => dias(l, 30)}>+30 dias</button>
             {(l.plano === "pago" || l.plano === "atrasado") && <button className="ct-btn" disabled={busy === "d" + l.id} onClick={() => dias(l, -30)}>−30 dias</button>}
           </div>

@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { essencial } from "@/lib/app/plano";
+import { essencial, max } from "@/lib/app/plano";
 import { NextResponse } from "next/server";
 import { lojaCookie } from "@/lib/curStore";
 import { adminDb } from "@/lib/admin";
 import { requireUser, requireStore, errorResponse, HttpError } from "@/lib/auth";
 import { columnsFromConfig, stripDataUrls, tipoNorm, withServerFields } from "@/lib/app/store";
-import { publicModelUrl } from "@/lib/app/model3d";
+import { validaBiblioteca } from "@/lib/app/model3d";
 import { normalizeItemHours } from "@/lib/app/itemHours";
 
 const slugify = (s: string) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "minha-loja";
@@ -34,7 +34,7 @@ function storeCoverVideo(url: unknown, id: number): boolean {
 function clean(cfg: any, storeId?: number) {
   if (!cfg || typeof cfg !== "object") throw new HttpError(400, "Dados inválidos.");
   const c = tipoNorm(stripDataUrls(cfg));
-  delete c.id; delete c.assin; delete c.revision; delete c.food3dUsage; delete c.food3dWait;
+  delete c.id; delete c.sub; delete c.max; delete c.plano; delete c.assin; delete c.revision; delete c.food3dUsage; delete c.food3dWait;
   delete c.operacao;
   if (c.nicheSuggestions !== true || c.tipo !== "comida") delete c.nicheSuggestions;
   if (c.logo?.frame) c.logo.frame = frame(c.logo.frame);
@@ -120,6 +120,22 @@ function clean(cfg: any, storeId?: number) {
   return c;
 }
 
+function validarRecursos(c:any, row:any) {
+  const temMax = !!row && max(row);
+  const erro = validaBiblioteca(c, row, !!row && essencial(row), temMax);
+  if (erro) throw new HttpError(403, erro);
+  if (!temMax) {
+    for (const key of ["sushi", "pizza"]) {
+      const anterior = row?.config?.mt?.[key];
+      if (c.mt?.[key] && !anterior) throw new HttpError(403,"Esse montador está disponível no Max.");
+      if (anterior && c.mt?.[key]) c.mt[key] = anterior;
+    }
+    for (const item of c.prods || []) {
+      if (["pizza","sushi"].includes(item.mt) && !row?.config?.prods?.some((p:any)=>p.id===item.id && p.mt===item.mt))
+        throw new HttpError(403,"Esse montador está disponível no Max.");
+    }
+  }
+}
 async function freeSlug(db: any, wanted: string, selfId?: number) {
   const base = slugify(wanted); let slug = RESERVED.has(base) ? `${base}-loja` : base;
   for (let i = 2; i < 60; i++) {
@@ -139,6 +155,7 @@ export async function POST(req: Request) {
     const { data: has } = await db.from("stores").select("id").eq("owner_id", user.id);
     if (has?.length) throw new HttpError(400, "Você já tem uma loja.");
     const c = clean(config);
+    validarRecursos(c, null);
     if (c.tipo !== "comida" && c.tipo !== "produtos") throw new HttpError(400, "Escolha entre Loja e Delivery para continuar.");
     if (String(c.nome || "").trim().length < 2) throw new HttpError(400, "Digite o nome da loja.");
     const slug = await freeSlug(db, c.slug || c.nome);
@@ -158,11 +175,7 @@ export async function PUT(req: Request) {
     const { config } = await req.json();
     if (!config?.revision || config.revision !== row.updated_at) throw new HttpError(409, "A loja mudou em outra tela ou recebeu pedidos. Atualize o painel e confira antes de salvar.");
     const c = clean(config, row.id);
-    for (const p of c.prods || []) if (p.model3d) {
-      if (!publicModelUrl(p.model3d, row.id)) throw new HttpError(400, "Modelo 3D inválido.");
-      const previous = row.config?.prods?.find((x: any) => x.id === p.id);
-      if (previous?.model3d !== p.model3d) throw new HttpError(403, "Novos modelos 3D ainda não estão disponíveis. Entre na lista de interesse.");
-    }
+    validarRecursos(c, row);
     const patch: any = {};
     if (c.slug && slugify(c.slug) !== row.slug) { patch.slug = await freeSlug(db, c.slug, row.id); }
     c.slug = patch.slug ?? row.slug;
