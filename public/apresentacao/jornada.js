@@ -5,7 +5,7 @@
   const fields = $('panel').innerHTML;
   const format = cents => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
   const states = [
-    { phase: 0, screen: '01 / VISÃO DO CLIENTE', title: 'Faça teu pedido', help: 'Escolha os adicionais e envie o pedido para a cozinha.', status: 'Rascunho', action: 'Enviar pedido de teste' },
+    { phase: 0, screen: '01 / VISÃO DO CLIENTE', title: 'Faça seu pedido', help: 'Escolha os adicionais e envie o pedido para a cozinha.', status: 'Rascunho', action: 'Enviar pedido de teste' },
     { phase: 1, screen: '02 / FILA DA COZINHA', title: 'Chegou na cozinha', help: 'A equipe recebe os itens e as observações juntos.', status: 'Novo', action: 'Começar preparo', area: 'Fila de novos pedidos' },
     { phase: 1, screen: '02 / FILA DA COZINHA', title: 'Lanche em preparo', help: 'O pedido sai da fila de novos e muda de etapa.', status: 'Em preparo', action: 'Marcar como pronto', area: 'Fila de preparo' },
     { phase: 2, screen: '03 / PAINEL DE DELIVERY', title: 'Pronto para sair', help: 'O balcão vê o pedido pronto para entrega.', status: 'Pronto', action: 'Despachar entrega', area: 'Aguardando despacho' },

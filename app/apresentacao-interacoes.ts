@@ -14,18 +14,6 @@ const features={
  caixa:{tag:'CAIXA E RELATÓRIOS',title:'Veja o movimento do dia no painel.',text:'Acompanhe pedidos e vendas no Mypeddi. Essa visão é da operação da loja, não de uma contabilidade ou DRE completa.',checks:['Consulte os pedidos registrados','Veja as informações de vendas no painel'],path:'/apresentacao/simulacao.html?tela=caixa',cta:'Abrir simulação do caixa',steps:[['Pedidos registrados','Consulte o que entrou na operação'],['Caixa','Acompanhe os registros do turno'],['Relatórios','Entenda os números do período']]}
 };
 let currentMenu='brasa';
-const start3d=$("#start3d");
-start3d.addEventListener("click",()=>{
- start3d.disabled=true;start3d.textContent="Carregando modelo…";
- const viewer=document.createElement("model-viewer");
- const retry=()=>{start3d.disabled=false;start3d.textContent="Tentar carregar novamente";viewer.replaceWith(start3d)};
- const show=()=>{
- viewer.setAttribute("camera-controls","");viewer.setAttribute("alt","Lata de refrigerante em 3D");
- viewer.setAttribute("src","/models/coke_can.glb");viewer.addEventListener("error",retry,{once:true});start3d.replaceWith(viewer);
- };
- if(customElements.get("model-viewer"))show();
- else {const script=document.createElement("script");script.type="module";script.src="/vendor/model-viewer.min.js";script.onload=show;script.onerror=retry;document.head.appendChild(script)}
-});
 
 const toggle = $('#navtoggle'), nav = $('#links');
 function menuOpen(value) {
