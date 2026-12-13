@@ -57,3 +57,27 @@ test('merchant activates or restores the visual workbench from the native Resour
  host.ACT.mtbancada({v:'burger'});assert.equal(shop.mt.burger.etapas[0].n,'Original');
  assert.equal(saves,3);assert(!win.MP_SCENE_PRESETS.acai);
 });
+
+test('Max editor keeps its format selector inline and leaves other builders independently enabled',()=>{
+ const win={MV_MODE:'painel'};vm.runInNewContext(PS,{window:win});
+ const shop={max:true,tipo:'comida',prods:[],mt:{}},UI={};
+ const host={window:win,ACT:{},UI,document:{addEventListener(){}},sheetHTML:()=>'',pRecursos:()=>'',editHTML:()=>'',setIn:()=>{},save:()=>{},store:()=>shop,confirm:()=>true,esc:String,money:String,cents:()=>425,prodImg:()=>''};
+ vm.runInNewContext(source('public/app/max-presets.js'),host);
+ vm.runInNewContext(source('public/app/montar.js'),host);
+ host.ACT.mton({v:'burger'});
+ let html=host.pRecursos(shop);
+ assert.match(html,/class="mx-format"/);assert.doesNotMatch(html,/class="mx-view"/);
+ assert.match(html,/data-act="mxstage"/);
+ host.ACT.mxview({v:'burger',classic:'1'});
+ assert.equal(shop.mt.burger.classic,true);
+ host.ACT.mtbancada({v:'burger'});
+ html=host.pRecursos(shop);
+ assert.match(html,/class="mx-opt mx-bancada-opt/);
+ assert.doesNotMatch(html,/data-act="mxlib"|data-act="mteadd"/);
+ host.setIn('mto.burger.0.0.p','4,25');
+ assert.equal(shop.mt.burger.etapas[0].ops[0].p,425);
+ host.ACT.mxstock({v:'burger.0.0'});
+ assert.equal(shop.mt.burger.etapas[0].ops[0].off,true);
+ host.ACT.mton({v:'pizza'});host.ACT.mton({v:'sushi'});
+ assert.equal(shop.mt.burger.on&&shop.mt.pizza.on&&shop.mt.sushi.on,true);
+});

@@ -7,7 +7,7 @@ export default async function ExtraPage({ children }: { children: ReactNode }) {
   if (!(await currentUser())) redirect("/entrar");
   return (
     <div className="pn" style={{ paddingBottom: 30 }}>
-      <div className="pnTop"><div className="in"><a href="/painel#painel" className="brand">MINHA<span>VIT</span></a><a className="pill" href="/painel#painel">← Voltar ao painel</a></div></div>
+      <div className="pnTop"><div className="in"><a href="/painel#painel" className="brand"><img src="/logo.svg" width="25" height="19" alt="" /> Mypeddi</a><a className="pill" href="/painel#painel">← Voltar ao painel</a></div></div>
       <div className="pnBody">{children}</div>
     </div>
   );

@@ -37,7 +37,7 @@
     ['produtos', 'main b', 'Número do pedido do dia', '.oprow'],
     ['produtos', 'main h3', 'Pedido na mesa', '.card'],
     ['produtos', 'main h3', 'Vitrine estilo app de delivery', '.card'],
-    ['produtos', 'main h3', '🍕 Montador de pizza', '.card'],
+    ['produtos', 'main h3', '🍕 Pizza clássica por tamanho', '.card'],
     ['produtos', 'main h3', 'Montadores', '.card'],
     ['produtos', 'main button', 'Mesas e QR Code', 'button']
   ];

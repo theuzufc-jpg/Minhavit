@@ -27,8 +27,8 @@
     var actions=isLogo?(b.img?'<button class="btn sm" type="button" data-act="mvmclear" data-v="logo">Remover imagem</button>':''):
       '<label class="btn sm mv-file">Enviar vídeo<input type="file" accept="video/mp4,video/webm" data-cover-video></label>'+
       (b.video?'<button class="btn sm" type="button" data-act="mvmvideo">'+(b.tipo==='video'?'Voltar para a foto':'Usar o vídeo como capa')+'</button><button class="btn sm" type="button" data-act="mvmclear" data-v="video">Remover vídeo</button>':'');
-    return '<section class="mv-media"><b>'+ (isLogo?'Sua logo':b.tipo==='video'?'Seu vídeo de capa':'Sua foto de capa')+'</b><div class="mv-media-preview '+(isLogo?'mv-logo-preview':'')+'">'+(!isLogo&&b.tipo==='video'&&b.video?videoTag(b,true):mediaTag(s,im,b.frame,isLogo?128:360,isLogo))+'</div>'+
-      '<div class="row">'+actions+'</div>'+((im||b.video)?prefs(kind,b.frame,false):'')+(!isLogo?'<small class="mut">MP4 ou WebM, até 12 MB. O vídeo toca sem som na capa.</small>':'')+'</section>';
+    return '<section class="mv-media" data-mv-editor="'+kind+'"><div class="mv-media-title"><b>'+ (isLogo?'Sua logo':b.tipo==='video'?'Seu vídeo de capa':'Sua foto de capa')+'</b><span class="mv-live-tag">Ao vivo</span></div><div class="mv-media-preview '+(isLogo?'mv-logo-preview':'')+'">'+(!isLogo&&b.tipo==='video'&&b.video?videoTag(b,true):mediaTag(s,im,b.frame,isLogo?128:360,isLogo))+'</div>'+
+      '<div class="row">'+actions+'</div>'+((im||b.video)?prefs(kind,b.frame,false)+'<small class="mut" data-mv-frame-hint></small>':'')+(!isLogo?'<small class="mut">MP4 ou WebM, até 12 MB. O vídeo toca sem som na capa.</small>':'')+'</section>';
   }
   var appearance=pAparencia;
   pAparencia=function(s){
@@ -39,7 +39,7 @@
   var logos=logoSVG;
   logoSVG=function(s,sz){
     var h=logos(s,sz);
-    return s.logo&&s.logo.img&&s.logo.frame?h.replace('style="','style="'+decl(s.logo.frame)):h;
+    return s.logo&&s.logo.img?h.replace('<img ', '<img data-mv-frame="logo" ').replace('style="','style="'+decl(s.logo.frame)):h;
   };
   // Consume the model's actual cover slot when it renders the custom image. On
   // text-only designs a video banner gets its own slot before the model header.
@@ -47,18 +47,20 @@
     var hero=HERO[k];
     HERO[k]=function(s){
       var b=s.banner||{}, html=hero(s);
-      if(b.tipo==='padrao'||(!b.frame&&b.tipo!=='video'))return html;
+      if(b.tipo==='padrao')return html;
       var chosen=b.img||b.oldimg, hit=false;
       if(chosen){html=html.replace(/<img\b[^>]*>/g,function(tag){
-        if(hit||tag.indexOf('src="'+esc(chosen)+'"')<0||/\bfg-art\b/.test(tag))return tag;
+        if(hit||(tag.indexOf('src="'+esc(chosen)+'"')<0&&tag.indexOf('src="'+esc(chosen.split('#')[0])+'"')<0)||/\bfg-art\b/.test(tag))return tag;
         hit=true;
         if(b.tipo==='video'&&b.video){
           var style=(tag.match(/ style="([^"]*)"/)||[])[1]||'', classes=(tag.match(/ class="([^"]*)"/)||[])[1]||'';
-          return videoTag(b,false).replace('class="mv-cover-video"','class="mv-cover-video '+classes+'"').replace('style="','style="'+style+';');
+          return videoTag(b,false).replace('<video ', '<video data-mv-frame="banner" ').replace('class="mv-cover-video"','class="mv-cover-video '+classes+'"').replace('style="','style="'+style+';');
         }
+        tag=tag.replace('<img ', '<img data-mv-frame="banner" ');
+        if(!b.frame)return tag;
         return tag.indexOf('style="')>=0?tag.replace('style="','style="'+decl(b.frame)):tag.replace(/>$/,' style="'+decl(b.frame)+'">');
       });}
-      if(!hit&&b.tipo==='video'&&b.video)return '<div class="mv-video-fallback">'+videoTag(b,false)+'</div>'+html;
+      if(!hit&&b.tipo==='video'&&b.video)return '<div class="mv-video-fallback">'+videoTag(b,false).replace('<video ', '<video data-mv-frame="banner" ')+'</div>'+html;
       return html;
     };
   });
@@ -73,17 +75,44 @@
     if(m[1]==='logo'||m[1]==='banner'){target=s[m[1]].frame||(s[m[1]].frame={});}
     else if(p){p.mediaFrames=p.mediaFrames||{};target=p.mediaFrames[m[1]]||(p.mediaFrames[m[1]]={});}
     if(!target)return;
+    if(m[1]==='logo'||m[1]==='banner'){
+      target[m[2]]=(m[2]==='x'||m[2]==='y')?lim(v,50):v;
+      updateBrandPreview(m[1],target);save();return;
+    }
     target[m[2]]=v;
-    if(m[1]==='logo'||m[1]==='banner')save();
     var edit=document.querySelector('.sheet [data-in="mvm.'+m[1]+'.'+m[2]+'"]');
     var sheet=edit&&edit.closest('.sheet'), sc=sheet&&sheet.scrollTop;
     render();
     var newEdit=document.querySelector('.sheet [data-in="mvm.'+m[1]+'.'+m[2]+'"]');
     if(newEdit){var newSheet=newEdit.closest('.sheet');if(newSheet&&sc)newSheet.scrollTop=sc;newEdit.focus({preventScroll:true});}
   };
+  function applyFrame(media,f) {
+    if(!media)return;
+    media.style.setProperty('object-fit',f.fit,'important');
+    media.style.setProperty('object-position',f.x+'% '+f.y+'%','important');
+  }
+  function updateBrandPreview(kind,prefs) {
+    var editor=document.querySelector('[data-mv-editor="'+kind+'"]');
+    if(!editor)return;
+    var f=frame(prefs), media=editor.querySelector('.mv-media-preview > img,.mv-media-preview > video'), hint=editor.querySelector('[data-mv-frame-hint]');
+    applyFrame(media,f);
+    document.querySelectorAll('.phone [data-mv-frame="'+kind+'"]').forEach(function(photo){applyFrame(photo,f);});
+    if(hint){
+      hint.textContent=f.fit==='contain'?'“Mostrar inteira” não corta a imagem. Use “Preencher” para ajustar o recorte.':'Arraste os controles: a prévia muda na hora no eixo em que a imagem é cortada.';
+    }
+    editor.querySelectorAll('input[type="range"]').forEach(function(input){
+      input.setAttribute('aria-valuetext',input.value+'%');
+    });
+  }
   document.addEventListener('input',function(e){
     var el=e.target;
     if(!el.matches||!el.matches('input[type="range"][data-in^="mvm."]'))return;
+    var brand=el.closest('[data-mv-editor]');
+    if(brand){
+      var kind=brand.dataset.mvEditor, key='mvm.'+kind+'.';
+      updateBrandPreview(kind,{fit:brand.querySelector('[data-in="'+key+'fit"]').value,x:brand.querySelector('[data-in="'+key+'x"]').value,y:brand.querySelector('[data-in="'+key+'y"]').value});
+      return;
+    }
     var panel=el.closest('details')||el.closest('.mv-media');
     var inputs=panel&&panel.querySelectorAll('input[type="range"][data-in^="mvm."]');
     var preview=panel&&panel.querySelector('img,video');
@@ -126,6 +155,10 @@
     baseRender();
     // Apply only to a product's own image, not category icons or the hero.
     var root=document.getElementById('app'), ov=document.getElementById('ov'), s=store();
+    if(s){
+      if(s.logo)updateBrandPreview('logo',s.logo.frame);
+      if(s.banner)updateBrandPreview('banner',s.banner.frame);
+    }
     if(root&&s&&s.prods){
       var by=new Map(s.prods.filter(function(p){return p.mediaFrames&&p.mediaFrames.card;}).map(function(p){return [p.id,p];}));
       if(by.size)root.querySelectorAll('[data-act="prod"][data-id]').forEach(function(btn){

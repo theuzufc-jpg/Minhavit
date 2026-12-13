@@ -6,11 +6,11 @@
 #mtcard .mtrow .row > span, #mtcard .mtee .inp, #mtcard .mtnum label { min-width:0; overflow-wrap:anywhere; }
 #mtcard .mtnum { grid-template-columns:repeat(3,minmax(0,1fr)); }
 #mtcard .mtee .inp { width:100%; }
-#mtcard .mx-view { padding:12px; border:1px solid #d6e1ff; background:#f4f7ff; color:#152554; border-radius:15px; display:grid; gap:8px; }
-#mtcard .mx-view > div { display:flex; width:100%; max-width:330px; border-radius:12px; padding:4px; background:#e1e8ff; }
-#mtcard .mx-view button { flex:1; padding:10px 6px; color:#253976; font-weight:700; border-radius:9px; }
-#mtcard .mx-view [aria-pressed=true] { background:#1d3fe0; color:#fff; }
-#mtcard .mx-view small { line-height:1.5; }
+#mtcard .mx-format { padding:12px; border:1px solid #d6e1ff; background:#f4f7ff; color:#152554; border-radius:15px; display:grid; gap:8px; }
+#mtcard .mx-format > div { display:flex; width:100%; max-width:330px; border-radius:12px; padding:4px; background:#e1e8ff; }
+#mtcard .mx-format button { flex:1; min-height:44px; padding:8px 6px; color:#253976; font-weight:700; border-radius:9px; }
+#mtcard .mx-format [aria-pressed=true] { background:#1d3fe0; color:#fff; }
+#mtcard .mx-format small { line-height:1.5; }
 #mtcard .mx-stages { display:flex; flex-wrap:wrap; gap:6px; }
 #mtcard .mx-stages button { background:#eef2fe; color:#29395d; text-align:left; font-size:13px; font-weight:700; line-height:1.35; padding:9px 11px; border-radius:12px; max-width:100%; overflow-wrap:anywhere; }
 #mtcard .mx-stages [aria-pressed=true] { background:#17203d; color:#fff; }
@@ -75,3 +75,11 @@ dialog.mx-library::backdrop { background:#0c183a88; backdrop-filter:blur(4px); }
 /* Em Recursos, o título, o cartão de Pix e os montadores compartilham uma .row. */
 .main > .row:has(> #mtcard) { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
 .main > .row:has(> #mtcard) > .card { width:100%; min-width:0; }
+
+#mtcard .mx-stage-caption { display:grid; gap:4px; color:#17203d; margin-top:4px; }
+#mtcard .mx-stage-caption small { color:#52617a; }
+#mtcard .mx-opt.mx-bancada-opt { grid-template-columns:minmax(0,1fr) minmax(82px,120px); }
+#mtcard .mx-bancada-opt .mx-opt-name { min-width:0; overflow-wrap:anywhere; font-weight:700; padding-inline:4px; }
+#mtcard .mx-bancada-opt .mx-tools { grid-column:1/-1; }
+#mtcard .mx-bancada-opt .mx-tools button:last-child { margin-left:0; }
+#mtcard .mx-bancada-opt .mx-tools [aria-pressed=true] { color:#116040; }
