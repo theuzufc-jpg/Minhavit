@@ -44,8 +44,12 @@ test("same table QR is browse-only until the restaurant opens and the customer e
 test("waiter and bill use authorized table session; bill freezes buttons without opening a delivery checkout",async()=>{
  const {context:c,calls,setState}=browserFixture();await tick();await tick();setState("open");await c.poll();
  c.ACT.checkout();c.pinInput({target:{id:"mv-table-pin",value:"543210"}});c.ACT.tablejoin();await tick();
- c.ACT.tablewait();await tick();assert.match(c.renderCheckout({id:"s1"}),/Garçom chamado/);
- c.ACT.tablebill();await tick();assert.match(c.renderCheckout({id:"s1"}),/Conta solicitada/);
+ c.ACT.tablewait();assert.match(c.renderCheckout({id:"s1"}),/Por que você está chamando/);
+ c.ACT.tablewaitgo({id:"agua"});await tick();assert.match(c.renderCheckout({id:"s1"}),/Garçom a caminho/);
+ assert.equal(calls.find(v=>v?.action==="waiter").reason,"agua");
+ c.ACT.tablebill();assert.match(c.renderCheckout({id:"s1"}),/Como você quer pagar/);
+ c.ACT.tablebillgo({id:"pix"});await tick();assert.match(c.renderCheckout({id:"s1"}),/Conta solicitada/);
+ assert.equal(calls.find(v=>v?.action==="bill").method,"pix");
  assert.doesNotMatch(c.renderCheckout({id:"s1"}),/Enviar para a cozinha/);
  assert.equal(calls.find(v=>v?.action==="bill").token,fakeToken);
 });
