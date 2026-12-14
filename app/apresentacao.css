@@ -535,4 +535,38 @@ html:has(.mypeddi-apresentacao){scroll-behavior:smooth;scroll-padding-top:80px}
   & .mtv-card{flex:0 0 72%;scroll-snap-align:center}
   & .mtv-card .dev.cel{width:min(100%,210px);border-radius:36px;padding:9px}
  }
+
+ & .demo-now{max-width:100%;display:inline-flex;align-items:center;gap:10px;margin-top:16px;padding:9px 14px 9px 9px;border-radius:999px;background:#eef2ff;color:#1d3fe0;font-weight:800;font-size:14px;text-decoration:none;border:1px solid #d6defe}
+ & .demo-now b{background:#1d3fe0;color:#fff;border-radius:999px;padding:3px 9px;font-size:11px;letter-spacing:.04em}
+ & .salao{margin-top:clamp(50px,7vw,100px)}
+ & .salao-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(24px,5vw,64px);align-items:center}
+ & .salao-lead{color:var(--muted);font-size:17px;margin-top:12px;max-width:520px}
+ & .salao-list{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:14px}
+ & .salao-list li{display:grid;gap:2px;padding-left:30px;position:relative}
+ & .salao-list li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;border-radius:50%;background:#1d3fe0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 4 4L19 6'/%3E%3C/svg%3E") center/12px no-repeat}
+ & .salao-list b{font-size:16px}.salao-list span{color:var(--muted);font-size:14px}
+ & .salao-mock{display:grid;gap:10px;padding:16px;border-radius:26px;background:#fff7e8;border:1px solid #f4d9a6;box-shadow:0 30px 70px rgba(120,80,10,.14)}
+ & .sm-head{display:flex;align-items:center;gap:8px}.sm-head b{font-size:17px}.sm-head i{font-style:normal;background:#d97706;color:#fff;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800}.sm-head small{margin-left:auto;color:#8a6a35;font-size:12px}
+ & .sm-call{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:11px;border-radius:15px;background:#fff;border:1px solid #f1e2c4}
+ & .sm-call.late{border-color:#ef4444;box-shadow:0 0 0 2px #fee2e2}
+ & .sm-call strong{display:grid;place-items:center;width:52px;height:52px;border-radius:13px;background:#1d3fe0;color:#fff;font-size:22px;line-height:1}.sm-call strong small{font-size:8px;letter-spacing:.14em;opacity:.8}
+ & .sm-call.bill strong{background:#16a34a}
+ & .sm-call div{display:grid}.sm-call div b{font-size:15px}.sm-call div span{font-size:13px;color:#6b7280}.sm-call.late div span{color:#dc2626;font-weight:700}
+ & .sm-call em{font-style:normal;font-weight:800;font-size:13px;background:#1d3fe0;color:#fff;padding:9px 12px;border-radius:10px}.sm-call em.g{background:#eef2ff;color:#1d3fe0}
+ & .custo{margin-top:clamp(50px,7vw,100px)}
+ & .custo .intro{text-align:center;max-width:720px;margin:0 auto}.custo-lead{color:var(--muted);margin-top:10px;font-size:16px}
+ & .custo-grid{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:16px;margin-top:30px;align-items:stretch}
+ & .custo-grid article{padding:22px;border-radius:22px;background:#fff;border:1px solid #e5e9f5;display:flex;flex-direction:column;gap:12px}
+ & .custo-grid h3{font-size:19px}
+ & .custo-grid ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+ & .custo-grid li{position:relative;padding-left:26px;font-size:15px;line-height:1.4}
+ & .custo-grid li::before{content:"✓";position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900;background:#dcfce7;color:#15803d}
+ & .custo-grid li.no{color:#64748b}.custo-grid li.no::before{content:"✕";background:#fee2e2;color:#b91c1c}
+ & .custo-grid .best{background:linear-gradient(160deg,#1d3fe0,#13238f);color:#fff;border:0;box-shadow:0 30px 70px rgba(29,63,224,.3)}
+ & .custo-grid .best li::before{background:#fff;color:#1d3fe0}
+ & .custo-grid .best h3,.custo-grid .best li{color:#fff!important}
+ & .custo-grid .best h3{font-size:24px}
+ & .custo-grid .best .tag{align-self:flex-start;background:#fff;color:#1d3fe0;border-radius:999px;padding:3px 10px;font-weight:900;font-size:12px}
+ & .custo-grid .best .btn{margin-top:auto;background:#fff;color:#1d3fe0;justify-content:center}
+ @media(max-width:900px){& .salao-grid{grid-template-columns:1fr} & .custo-grid{grid-template-columns:1fr}}
 }

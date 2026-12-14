@@ -126,3 +126,13 @@
  .eq-table-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:350px){.eq-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.eq-calls{display:grid;gap:8px;margin:0 0 14px;padding:12px;border-radius:16px;background:#fff7e8;border:1px solid #f4d9a6}
+.eq-calls-title{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}.eq-calls-title b{background:#d97706;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px}.eq-calls-title span{margin-left:auto;font-weight:600;font-size:11px;color:#8a6a35}
+.eq-call{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:9px;border-radius:12px;background:#fff;border:1px solid #f1e2c4}
+.eq-call[data-late]{border-color:#ef4444;box-shadow:0 0 0 2px #fee2e2}
+.eq-call-n{display:grid;place-items:center;width:46px;height:46px;border-radius:11px;background:#1d3fe0;color:#fff;font-size:20px;line-height:1}.eq-call-n small{font-size:8px;letter-spacing:.12em;opacity:.8}
+.eq-call[data-kind="bill"] .eq-call-n{background:#16a34a}
+.eq-call-text{display:grid;min-width:0}.eq-call-text b{font-size:14px}.eq-call-text span{font-size:12px;color:#6b7280}.eq-call[data-late] .eq-call-text span{color:#dc2626;font-weight:700}
+.eq-call .eq-primary,.eq-call .eq-secondary{white-space:nowrap;text-decoration:none}
+.eq-table-card[data-kind="call"],.eq-table-card[data-kind="bill"]{border-color:#f4c26b;box-shadow:0 0 0 2px #fdf1d8}

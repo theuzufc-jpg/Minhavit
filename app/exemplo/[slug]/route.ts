@@ -18,5 +18,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const s = JSON.parse(JSON.stringify(base));
   const th = THEMES[s.template]; if (th && !estudio) s.pal = { ...th.pal };
   if (!estudio) s.logo = { ...s.logo, icone: ICON[s.segmento] ?? s.logo?.icone };
-  return html(appShell({ title: `${s.nome} · loja de exemplo | Mypeddi`, desc: s.bio, mode: "loja", data: { store: s, mesa: 0, balcao: false }, hash: "#loja", demo: true }));
+  const q = new URL(req.url).searchParams, minha = q.get("minha") === "1";
+  if (minha) {
+    const clean = (v: string | null, n: number) => (v ?? "").replace(/[<>"`\u0000-\u001f]/g, "").trim().slice(0, n);
+    const nome = clean(q.get("nome"), 40), cidade = clean(q.get("cidade"), 40), cor = q.get("cor") ?? "";
+    if (nome) { s.nome = nome; s.bio = `Peça online na ${nome}. Escolha, pague no Pix e acompanhe pelo celular.`; }
+    if (cidade) s.cidade = cidade;
+    if (/^#[0-9a-fA-F]{6}$/.test(cor)) s.pal = { ...(s.pal || {}), p: cor };
+  }
+  const page = appShell({ title: `${s.nome} · ${minha ? "prévia" : "loja de exemplo"} | Mypeddi`, desc: s.bio, mode: "loja", data: { store: s, mesa: 0, balcao: false }, hash: "#loja", demo: true, noindex: minha });
+  if (!minha) return html(page);
+  // Logo escolhida na demonstração: fica só neste aparelho (sessionStorage), nunca é enviada ao servidor.
+  const logo = `<script>try{var l=sessionStorage.getItem("mp-demo-logo");if(l&&/^data:image\\/(png|jpeg|webp);base64,/.test(l))window.MV_REAL.store.logo={img:l};}catch(e){}</script>`;
+  const bar = `<style>#mv-cookies-notice{bottom:calc(84px + env(safe-area-inset-bottom))!important}</style><div id="mp-demo-bar" style="position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:16px;background:#0f1630;color:#fff;font:600 13px/1.3 system-ui,sans-serif;box-shadow:0 14px 40px rgba(0,0,0,.35)"><span style="flex:1">Prévia da sua loja na Mypeddi. Gostou?</span><a href="/entrar?criar=1" style="background:#1d3fe0;color:#fff;text-decoration:none;padding:10px 14px;border-radius:11px;font-weight:800;white-space:nowrap">Criar a minha</a><a href="/demonstracao" aria-label="Mudar a prévia" style="color:#c7d2fe;text-decoration:none;padding:6px">Mudar</a></div>`;
+  return html(page.replace('<script src="/app/data.js', logo + '<script src="/app/data.js').replace("</body>", bar + "</body>"));
 }
