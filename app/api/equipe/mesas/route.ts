@@ -17,7 +17,7 @@ async function context(req:Request){
 export async function GET(req:Request){
  try{
   const {db,m,tables}=await context(req);
-  let q=db.from("table_sessions").select("id,table_no,pin,opened_at,waiter_at,bill_at").eq("store_id",m.store_id).is("closed_at",null);
+  let q=db.from("table_sessions").select("id,table_no,pin,opened_at,waiter_at,bill_at,waiter_reason,bill_method").eq("store_id",m.store_id).is("closed_at",null);
   if(m.role==="garcom"){
    if(!tables.length)return NextResponse.json({tables,sessions:[]},opts);
    q=q.in("table_no",tables);
@@ -53,7 +53,7 @@ export async function POST(req:Request){
    const {error}=await db.rpc("mv_close_table",{p_store:m.store_id,p_session:b.id,p_total:b.total,p_method:b.method});
    if(error)throw new HttpError(409,error.message);
   }else if(b.action==="attended"||b.action==="reopen"){
-   const patch=b.action==="reopen"?{bill_at:null}:{waiter_at:null};
+   const patch=b.action==="reopen"?{bill_at:null,bill_method:null}:{waiter_at:null,waiter_reason:null};
    let q=db.from("table_sessions").update(patch).eq("id",b.id).eq("store_id",m.store_id).is("closed_at",null);
    if(m.role==="garcom"){if(!tables.length)throw new HttpError(403,"Nenhuma mesa liberada.");q=q.in("table_no",tables);}
    const {error}=await q;

@@ -9,7 +9,7 @@
   VIEWS.pedido=function(){return '<div class="wrap" style="padding-top:12px"><a class="btn" href="/loja/'+encodeURIComponent(r.store.slug)+'?mesa='+encodeURIComponent(r.order.entrega.mesa)+'">Voltar ao cardápio da mesa</a></div>'+prior();};
  }
  if(window.MV_MODE!=='loja'||!r.mesa||!r.store)return;
- var slug=r.store.slug, mesa=Number(r.mesa), key='mv-table-access:'+slug+':'+mesa, token='', busy=false, state='loading', joined=false, waiter=false, fault='', pin='';
+ var slug=r.store.slug, mesa=Number(r.mesa), key='mv-table-access:'+slug+':'+mesa, token='', busy=false, state='loading', joined=false, waiter=false, fault='', pin='', pick='';
  try{token=localStorage.getItem(key)||'';}catch(e){}
  var endpoint='/api/app/mesa', query='?slug='+encodeURIComponent(slug)+'&mesa='+mesa;
  async function api(url,body){
@@ -43,7 +43,9 @@
   var actions='';
   if(state==='unavailable'||state==='closed')actions='<button type="button" class="btn sm" data-act="tablecheck">Consultar mesa</button>';
   else if(state!=='loading'&&!joined)actions='<div class="mv-table-actions"><input id="mv-table-pin" data-in="mvtable.pin" aria-label="Código da mesa" inputmode="numeric" autocomplete="off" maxlength="6" value="'+esc(pin)+'" placeholder="Código de 6 números"><button type="button" class="btn sm p" data-act="tablejoin"'+(busy?' disabled':'')+'>Confirmar código</button></div>';
-  else if(joined)actions='<div class="mv-table-actions"><button type="button" class="btn sm" data-act="tablewait"'+(busy||waiter?' disabled':'')+'>'+(waiter?'Garçom chamado':'Chamar garçom')+'</button><button type="button" class="btn sm p" data-act="tablebill"'+(busy||state==='bill'?' disabled':'')+'>'+(state==='bill'?'Conta solicitada':'Pedir a conta')+'</button></div>';
+  else if(joined&&pick==='waiter')actions='<div class="mv-table-pick"><b>Por que você está chamando?</b><div>'+[['pedido','Fazer pedido'],['agua','Água ou gelo'],['talheres','Talheres ou guardanapo'],['ajuda','Outra ajuda']].map(function(r){return '<button type="button" class="btn sm" data-act="tablewaitgo" data-id="'+r[0]+'"'+(busy?' disabled':'')+'>'+r[1]+'</button>';}).join('')+'</div><button type="button" class="mv-table-cancel" data-act="tablepickx">Voltar</button></div>';
+  else if(joined&&pick==='bill')actions='<div class="mv-table-pick"><b>Como você quer pagar?</b><div>'+[['pix','Pix'],['cartao','Cartão'],['dinheiro','Dinheiro']].map(function(r){return '<button type="button" class="btn sm" data-act="tablebillgo" data-id="'+r[0]+'"'+(busy?' disabled':'')+'>'+r[1]+'</button>';}).join('')+'</div><button type="button" class="mv-table-cancel" data-act="tablepickx">Voltar</button></div>';
+  else if(joined)actions='<div class="mv-table-actions"><button type="button" class="btn sm" data-act="tablewait"'+(busy||waiter?' disabled':'')+'>'+(waiter?'Garçom a caminho':'Chamar garçom')+'</button><button type="button" class="btn sm p" data-act="tablebill"'+(busy||state==='bill'?' disabled':'')+'>'+(state==='bill'?'Conta solicitada':'Pedir a conta')+'</button></div>';
   return '<section class="mv-table"><div><small>ATENDIMENTO NO SALÃO</small><strong>Mesa '+mesa+'</strong><p>'+line+'</p></div>'+actions+feedback()+'</section>';
  }
  var oldNote=closedNote;
@@ -69,10 +71,10 @@
   send('join',{pin:pin}).then(function(j){setToken(j.token);joined=true;pin='';}).catch(function(e){fault=e.message;}).finally(function(){busy=false;paint();void refresh();});
   return 'nav';
  };
- function call(action){if(busy||!joined)return 'nav';busy=true;fault='';paint();
-  send(action).then(function(j){state=j.state;waiter=j.waiter;toast(action==='bill'?'Conta solicitada.':'Garçom chamado.');}).catch(function(e){fault=e.message;}).finally(function(){busy=false;paint();void refresh();});
+ function call(action,extra){if(busy||!joined)return 'nav';busy=true;fault='';pick='';paint();
+  send(action,extra).then(function(j){state=j.state;waiter=j.waiter;toast(action==='bill'?'Conta solicitada.':'Garçom chamado.');}).catch(function(e){fault=e.message;}).finally(function(){busy=false;paint();void refresh();});
   return 'nav';}
- ACT.tablewait=function(){return call('waiter');};ACT.tablebill=function(){return call('bill');};
+ ACT.tablewait=function(){pick='waiter';paint();return 'nav';};ACT.tablebill=function(){pick='bill';paint();return 'nav';};ACT.tablepickx=function(){pick='';paint();return 'nav';};ACT.tablewaitgo=function(d){return call('waiter',{reason:d.id});};ACT.tablebillgo=function(d){return call('bill',{method:d.id});};
  ACT.tableplace=function(){
   if(busy||!joined||state!=='open')return 'nav';
   var s=store(), cart=UI.cart.filter(function(i){return i.sid===s.id;}).map(function(i){return {pid:i.pid,qtd:i.qtd,sel:i.sel||{},v:i.v,obs:i.obs||'',gramas:i.gramas};});

@@ -32,7 +32,7 @@ var ESS_LIST = PLANS[1].f;
     var k = UI.essLock; if (!k) return ''; var F = ESS[k] || ['Recurso do Essencial', ''], s = store(), T = testeInfo(s);
     return '<div class="scrim" data-act="essx"><div class="ups esssh" data-stop="1" role="dialog" aria-label="Recurso do plano Essencial"><button class="x" data-act="essx" aria-label="Fechar">' + ic('x', 20) + '</button><div class="esslk">' + ic('lock', 26) + '</div><small class="mut">A partir do plano Essencial</small><h2>' + esc(F[0]) + '</h2><p class="mut" style="margin:0">' + esc(F[1]) + '</p>' +
       '<ul class="essul">' + ESS_LIST.map(function (x) { return '<li>' + ic('check', 15, 3) + esc(x) + '</li>'; }).join('') + '</ul>' +
-      '<button class="btn p" data-act="essgo" style="width:100%">Ver planos a partir de R$ 49,90/mês</button><small class="mut" style="text-align:center">' + (T.acabou ? 'Seu teste grátis acabou.' : 'Seu teste grátis acaba em ' + T.dias + ' dia' + (T.dias === 1 ? '' : 's') + '.') + ' Sem fidelidade.</small></div></div>';
+      '<button class="btn p" data-act="essgo" style="width:100%">Ver planos a partir de R$ 79,90/mês</button><small class="mut" style="text-align:center">' + (T.acabou ? 'Seu teste grátis acabou.' : 'Seu teste grátis acaba em ' + T.dias + ' dia' + (T.dias === 1 ? '' : 's') + '.') + ' Sem fidelidade.</small></div></div>';
   }
   function banner(s) {
     if (essOn(s) || UI.tab === 'plano') return ''; var T = testeInfo(s);

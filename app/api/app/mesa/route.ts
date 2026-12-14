@@ -37,7 +37,9 @@ export async function POST(req:Request){
   const s=await authorizeTable(db,store.id,table,b.token);
   if(b.action!=="status"){
    const field=b.action==="bill"?"bill_at":"waiter_at";
-   const {error}=await db.from("table_sessions").update({[field]:new Date().toISOString()}).eq("id",s.id).is("closed_at",null).is(field,null);
+   const reason=["pedido","agua","talheres","ajuda"].includes(b.reason)?b.reason:null,method=["pix","cartao","dinheiro"].includes(b.method)?b.method:null;
+   const extra=b.action==="bill"?{bill_method:method}:{waiter_reason:reason};
+   const {error}=await db.from("table_sessions").update({[field]:new Date().toISOString(),...extra}).eq("id",s.id).is("closed_at",null).is(field,null);
    if(error)throw Error(error.message);
   }
   return NextResponse.json({state:s.bill_at||b.action==="bill"?"bill":"open",waiter:!!s.waiter_at||b.action==="waiter"},opts);

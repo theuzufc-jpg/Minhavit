@@ -1,8 +1,9 @@
 "use client";
 import {useCallback,useEffect,useRef,useState} from "react";
 import type {StaffRole} from "@/lib/app/staffRules";
-type Session={id:string;table_no:number;pin:string;total:number;count:number;waiter_at:string|null;bill_at:string|null};
+type Session={id:string;table_no:number;pin:string;total:number;count:number;waiter_at:string|null;bill_at:string|null;waiter_reason?:string|null;bill_method?:string|null};
 type Data={tables:number[];sessions:Session[]};
+const REASON:Record<string,string>={pedido:"Quer fazer pedido",agua:"Água ou gelo",talheres:"Talheres ou guardanapo",ajuda:"Precisa de ajuda"},METHOD:Record<string,string>={pix:"Pix",cartao:"Cartão",dinheiro:"Dinheiro"};
 const ago=(iso:string,now:number)=>{const m=Math.max(0,Math.floor((now-Date.parse(iso))/60000));return m<1?"agora":m===1?"há 1 min":"há "+m+" min";};
 type Call={s:Session;kind:"call"|"bill";at:string};
 function callsOf(d?:Data):Call[]{const out:Call[]=[];for(const s of d?.sessions||[]){if(s.waiter_at)out.push({s,kind:"call",at:s.waiter_at});if(s.bill_at)out.push({s,kind:"bill",at:s.bill_at});}return out.sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));}
@@ -40,7 +41,7 @@ export default function Comandas({shop,role,selected,owner}:{shop:number;role:St
    <p className="eq-calls-title">Chamados <b>{calls.length}</b><span>mais antigos primeiro</span></p>
    {calls.map(c=>{const late=now-Date.parse(c.at)>5*60000;return <div key={c.s.id+c.kind} className="eq-call" data-kind={c.kind} data-late={late||undefined}>
     <strong className="eq-call-n"><small>MESA</small>{String(c.s.table_no).padStart(2,"0")}</strong>
-    <div className="eq-call-text"><b>{c.kind==="bill"?"Pedir a conta":"Chamou o garçom"}</b><span>{ago(c.at,now)}{c.kind==="bill"?" · "+brl(c.s.total):""}</span></div>
+    <div className="eq-call-text"><b>{c.kind==="bill"?"Pedir a conta":(c.s.waiter_reason&&REASON[c.s.waiter_reason])||"Chamou o garçom"}</b><span>{ago(c.at,now)}{c.kind==="bill"?" · "+brl(c.s.total)+(c.s.bill_method&&METHOD[c.s.bill_method]?" · "+METHOD[c.s.bill_method]:""):""}</span></div>
     {c.kind==="call"?<button type="button" className="eq-primary" disabled={busy} onClick={()=>void act("attended",c.s.table_no,c.s)}>Resolvido</button>
      :<a className="eq-secondary" href={"#mesa-"+c.s.table_no}>Ver mesa</a>}
    </div>;})}
