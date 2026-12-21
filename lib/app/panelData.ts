@@ -1,3 +1,4 @@
+import { pages } from "@/lib/app/pages";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import "server-only";
 import { adminDb } from "@/lib/admin";
@@ -21,6 +22,6 @@ export async function panelData(user: { id: string; email?: string | null }) {
   await expireOverdue(db, row.id);
   const ordersSince = Date.now();
   const since = new Date(ordersSince - 90 * 864e5).toISOString();
-  const { data: orders } = await db.from("orders").select("*").eq("store_id", row.id).not("doc", "is", null).gte("created_at", since).order("created_at", { ascending: false }).limit(500);
+  const orders=await pages(()=>db.from("orders").select("*").eq("store_id", row.id).not("doc", "is", null).gte("created_at", since).order("created_at", { ascending: false }).order("id"));
   return { ...base, store: withServerFields(cfg, row), ordersSince, orders: (orders ?? []).map((o: any) => docOf(o)) };
 }

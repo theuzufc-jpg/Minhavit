@@ -1,3 +1,4 @@
+import { pages } from "@/lib/app/pages";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { lojaAtiva } from "@/lib/app/plano";
 import { NextResponse } from "next/server";
@@ -20,10 +21,10 @@ export async function GET(req: Request) {
     await expireOverdue(db, store.id);
     const now = Date.now();
     const since = Number(new URL(req.url).searchParams.get("since"));
-    let q = db.from("orders").select("*").eq("store_id", store.id).not("doc", "is", null).order("created_at", { ascending: false }).limit(300);
-    q = Number.isFinite(since) && since > 0 ? q.gte("updated_at", new Date(Math.min(since, now) - 5000).toISOString()) : q.gte("created_at", new Date(now - 90 * 864e5).toISOString());
-    const { data, error } = await q;
-    if (error) throw error;
+    const data=await pages(()=>{
+      let q=db.from("orders").select("*").eq("store_id",store.id).not("doc","is",null).lte("updated_at",new Date(now).toISOString()).order("id");
+      return Number.isFinite(since)&&since>0?q.gte("updated_at",new Date(Math.min(since,now)-5000).toISOString()):q.gte("created_at",new Date(now-90*864e5).toISOString());
+    });
     return NextResponse.json({ orders: (data ?? []).map((o: any) => docOf(o)), now });
   } catch (e) { return errorResponse(e); }
 }
@@ -46,6 +47,11 @@ export async function POST(req: Request) {
     const db = adminDb();
     const { data: found } = await db.from("stores").select("id").eq("slug", String(b.slug ?? "")).maybeSingle();
     if (!found) return fail("Loja não encontrada", 404);
+    const attempt=typeof b.attempt==="string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(b.attempt)?b.attempt:null;
+    if(attempt){
+      const {data:prior}=await db.from("orders").select("*").eq("store_id",found.id).eq("mp_attempt",attempt).maybeSingle().throwOnError();
+      if(prior) return NextResponse.json({order:publicDocOf(prior)});
+    }
     // Libera reservas de Pix vencidas antes de conferir o estoque desta compra.
     await expireOverdue(db, found.id);
     const { data: row } = await db.from("stores").select("*").eq("id", found.id).single();
@@ -60,9 +66,16 @@ export async function POST(req: Request) {
     const session = table === null ? null : await authorizeTable(db,row.id,table,b.tableToken,true);
     if (ck.modo === "local" && cfg.entrega?.local?.taxaModo === "distancia" && cfg.geo && isFinite(Number(ck.lat)) && isFinite(Number(ck.lng)))
       ck.kmRua = await kmRota(cfg.geo, { lat: Number(ck.lat), lng: Number(ck.lng) });
+    const reward=String(ck.cupom||"").trim().toUpperCase();
+    if(/^MPX[A-F0-9]{16}$/.test(reward)){
+      const {data:r}=await db.from("mp_rewards").select("amount,phone").eq("store_id",row.id).eq("code",reward).is("used_by",null).maybeSingle().throwOnError();
+      if(!r||r.phone!==String(ck.tel||"").replace(/\D/g,"").replace(/^55(?=\d{10,11}$)/,"")) return fail("Cupom indisponível para este telefone.");
+      cfg.rec.cupons={on:true,list:[{cod:reward,on:true,tipo:"valor",v:r.amount,min:r.amount+1}]};
+    }
     let P: any;
     try { P = priceOrder(cfg, b.cart, ck, { mpOk, table: table ?? undefined }); } catch (e) { return fail((e as Error).message); }
     if (P.error) return fail(P.error);
+    if(/^MPX[A-F0-9]{16}$/.test(reward)&&!P.cupom) return fail("O subtotal precisa superar o crédito. Verifique também o plano da loja.");
 
     // encomendas: limite por dia e um pedido por horário
     if (P.enc && cfg.enc?.on) {
@@ -113,7 +126,7 @@ export async function POST(req: Request) {
       const code = String(1001 + (count ?? 0) + attempt);
       doc.num = Number(code);
       const { data, error } = await db.from("orders").insert({
-        store_id: row.id, code, public_token: token, customer_name: P.nome, customer_phone: P.tel.replace(/\D/g, "").slice(0, 13),
+        store_id: row.id, mp_attempt:attempt, code, public_token: token, customer_name: P.nome, customer_phone: P.tel.replace(/\D/g, "").slice(0, 13),
         fulfillment: ful, address: P.entrega.end ? [P.entrega.end, P.entrega.bairro, P.entrega.ref && "Ref.: " + P.entrega.ref, P.entrega.mapa].filter(Boolean).join(" · ").slice(0, 600) : P.entrega.enderecoUnidade||null, table_label: P.entrega.mesa ? String(P.entrega.mesa) : null,
         notes:P.obs||null,
         items: P.itens.map((i: any) => ({ productId: 0, name: i.n + (i.ops.length ? ` (${i.ops.join(", ")})` : ""), priceCents: i.preco + i.extra, quantity: i.qtd })),
@@ -126,7 +139,7 @@ export async function POST(req: Request) {
     }
     if (!order) throw new Error("Não foi possível registrar o pedido. Tente de novo.");
     reserved = null;
-    if (P.cupom) await countCoupon(db, row.id, P.cupom);
+    if (P.cupom && !/^MPX[A-F0-9]{16}$/.test(reward)) await countCoupon(db, row.id, P.cupom);
     doc.id = "o" + order.id;
     const patch: any = { doc };
 
@@ -172,6 +185,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ order: publicDocOf(completed ?? { ...order, ...patch }) });
   } catch (e) {
     if (reserved) { try { await restockCfg(reserved.db, reserved.storeId, reserved.cart); } catch (releaseError) { console.error("Falha ao devolver estoque", releaseError); } }
+    const reason=String((e as any)?.message);
+    if(reason.includes("MP_STOCK")) return fail("Faltam ingredientes. Atualize a sacola.",409);
+    if(reason.includes("MP_VOUCHER")) return fail("Cupom já utilizado ou inválido.",409);
     if(e instanceof HttpError) return errorResponse(e);
     if((e as {code?:string})?.code==="P0001"&&String((e as {message?:string}).message).includes("comanda"))return fail("A comanda não está recebendo pedidos.",409);
     console.error(e); return fail("Erro ao criar pedido. Tente novamente.", 500);

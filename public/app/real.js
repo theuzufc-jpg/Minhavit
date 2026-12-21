@@ -172,7 +172,7 @@
       polling = true;
       api('/api/app/orders?since=' + last).then(function (r) {
         if (document.hidden) return; // não consumir os avisos enquanto a tela está oculta
-        last = r.now; var changed = false, novos = [];
+        window.mpSyncError=false; last = r.now; var changed = false, novos = [];
         r.orders.forEach(function (d) {
           var i = ST.orders.findIndex(function (x) { return x.id === d.id; }), loc = i >= 0 ? ST.orders[i] : null;
           if (loc && snap.orders[d.id] !== JSON.stringify(loc)) return; // alteração local ainda sendo salva
@@ -191,7 +191,7 @@
         var som = recOf(store()).som;
         if (novos.length && som.on && !document.hidden) beep(som.tipo);
         showOrderAlert(store(), novos);
-      }).catch(function () {}).then(function () { polling = false; });
+       }).catch(function () { if(!window.mpSyncError) toast('Sem sincronização de pedidos. Tentando novamente…'); window.mpSyncError=true; }).then(function () { polling = false; });
     }
     document.addEventListener('visibilitychange', pollOrders);
     // Chrome/Safari permitem áudio após a primeira interação real com o painel.
@@ -352,7 +352,7 @@
     function restoreSel(o, from) { if (!o) return; for (var j = from; j < UI.cart.length; j++) { var it = UI.cart[j], src = o.itens[j - from]; if (src) { it.sel = src.sel || {}; it.v = src.v; } } }
 
     /* finalizar: o servidor confere preços, frete, cupom, estoque e gera o Pix */
-    var pending = null, busy = false;
+    var pending = null, busy = false, retryKey, retryBody;
     var _place = placeOrder;
     placeOrder = function () {
       if (busy) return;
@@ -367,10 +367,12 @@
       o.__env = 1; busy = true; var p = pending; pending = null;
       var ck = p.ck; ck.mesa = UI.mesa || 0;
       var wait = document.createElement('div'); wait.className = 'mvbusy'; wait.textContent = 'Enviando seu pedido…'; document.body.appendChild(wait);
-      api('/api/app/orders', { body: { slug: s0.slug, cart: p.cart, ck: ck, source: R.balcao ? 'balcao' : 'loja' } }).then(function (r) {
+      var fingerprint=JSON.stringify([p.cart,ck.tel,ck.pag,ck.modo,ck.cupom,ck.end,ck.mesa,ck.nome]);
+      if(retryBody!==fingerprint){retryBody=fingerprint;retryKey=window.crypto.randomUUID();}
+      api('/api/app/orders', { body: { attempt:retryKey, slug: s0.slug, cart: p.cart, ck: ck, source: R.balcao ? 'balcao' : 'loja' } }).then(function (r) {
         if (!r || !r.order) throw new Error('Não foi possível registrar o pedido. Tente de novo.');
         busy = false; wait.remove();
-        var doc = r.order, i = ST.orders.indexOf(o); ST.orders[i] = doc; if (UI.orderId === o.id) UI.orderId = doc.id;
+        retryBody=null; var doc = r.order, i = ST.orders.indexOf(o); ST.orders[i] = doc; if (UI.orderId === o.id) UI.orderId = doc.id;
         remember();
         if (doc.pag.metodo === 'cartao' && doc.checkoutUrl) { location.href = doc.checkoutUrl; return; }
         render();

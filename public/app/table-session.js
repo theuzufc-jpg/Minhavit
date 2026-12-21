@@ -75,14 +75,16 @@
   send(action,extra).then(function(j){state=j.state;waiter=j.waiter;toast(action==='bill'?'Conta solicitada.':'Garçom chamado.');}).catch(function(e){fault=e.message;}).finally(function(){busy=false;paint();void refresh();});
   return 'nav';}
  ACT.tablewait=function(){pick='waiter';paint();return 'nav';};ACT.tablebill=function(){pick='bill';paint();return 'nav';};ACT.tablepickx=function(){pick='';paint();return 'nav';};ACT.tablewaitgo=function(d){return call('waiter',{reason:d.id});};ACT.tablebillgo=function(d){return call('bill',{method:d.id});};
+ let priorCart,priorAttempt;
  ACT.tableplace=function(){
   if(busy||!joined||state!=='open')return 'nav';
   var s=store(), cart=UI.cart.filter(function(i){return i.sid===s.id;}).map(function(i){return {pid:i.pid,qtd:i.qtd,sel:i.sel||{},v:i.v,obs:i.obs||'',gramas:i.gramas};});
   if(!cart.length)return 'nav';
   busy=true;fault='';paint();
-  api('/api/app/orders',{slug:slug,cart:cart,ck:{modo:'mesa',mesa:mesa,pag:'comanda'},tableToken:token}).then(function(d){
+  if(priorCart!==JSON.stringify(cart)){priorCart=JSON.stringify(cart);priorAttempt=crypto.randomUUID();}
+  api('/api/app/orders',{attempt:priorAttempt,slug:slug,cart:cart,ck:{modo:'mesa',mesa:mesa,pag:'comanda'},tableToken:token}).then(function(d){
    if(!d.order||!d.order.token)throw Error('Não foi possível ler a confirmação do pedido.');
-   UI.cart=UI.cart.filter(function(i){return i.sid!==s.id;});ST.orders.push(d.order);save();
+   priorCart=null;UI.cart=UI.cart.filter(function(i){return i.sid!==s.id;});ST.orders.push(d.order);save();
    location.assign('/pedido/'+encodeURIComponent(d.order.token)+'?mesa='+mesa);
   }).catch(function(e){fault=e.message;busy=false;paint();void refresh();});
   return 'nav';
