@@ -41,28 +41,6 @@ const inPed=$('#calc-pedidos'), inTicket=$('#calc-ticket'), inputTaxa=$('#calc-t
 const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
 const reais=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const money=cents=>reais.format(cents/100);
-const lab=$('#orderLab'),steps=['Sacola','Pagamento','Cozinha','Preparo','Entrega'];
-let phase=0,qty=1,cheese=false,bacon=false;
-function paintLab(){
- const amount=money(qty*(2490+300*Number(cheese)+500*Number(bacon)));
- const summary=qty+' × Duplo'+(cheese?' + cheddar':'')+(bacon?' + bacon':'');
- const titles=['Monte seu lanche','Pix de demonstração','Pedido #104 recebido','Em preparo','Saiu para entrega','Pedido entregue!'];
- const actions=['Ir ao pagamento','Simular Pix aprovado','Aceitar na cozinha','Finalizar preparo','Confirmar entrega','Simular novamente'];
- $('#stepper').innerHTML=steps.map((name,i)=>'<li class="'+(i<=phase?'done':'')+'">'+name+'</li>').join('');
- lab.innerHTML='<p class="marker">'+(phase<2?'CLIENTE':phase<4?'COZINHA':'ENTREGA')+' &nbsp; / &nbsp; SIMULAÇÃO</p><h3>'+titles[phase]+'</h3>'+
- '<div class="labrow"><img src="/apresentacao/duplo.webp" alt=""><b>'+summary+'</b></div>'+
- (phase===0?'<div class="labrow"><button data-lab="c" aria-pressed="'+cheese+'">Cheddar + R$ 3</button><button data-lab="b" aria-pressed="'+bacon+'">Bacon + R$ 5</button></div><div class="labrow"><button data-lab="minus" aria-label="Diminuir">−</button>'+qty+'<button data-lab="plus" aria-label="Aumentar">+</button></div>':phase===1?'<p>O pagamento é fictício. Nenhum Pix será gerado.</p>':'<p>✓ Pagamento simulado aprovado</p>')+
- '<strong>Total · '+amount+'</strong><button class="advance" data-lab="next">'+actions[phase]+' →</button>'+
- (phase===5?'<a href="/demonstracao">Personalizar minha loja ↗</a>':'<small>Sem cobrança ou envio para restaurantes.</small>');
-}
-lab.addEventListener('click',ev=>{
- const k=ev.target.dataset.lab;if(!k)return;
- if(k==='plus')qty=Math.min(20,qty+1);if(k==='minus')qty=Math.max(1,qty-1);
- if(k==='b')bacon=!bacon;if(k==='c')cheese=!cheese;
- if(k==='next'&&++phase===6){phase=0;qty=1;cheese=bacon=false}
- paintLab();lab.querySelector('[data-lab="'+k+'"]')?.focus({preventScroll:true});
-});
-paintLab();
 
 // Amostra do montador do Max. Não cria uma sacola nem envia pedidos.
 const extras=$$('[data-mx]'), burger=$('.mx-burger');
