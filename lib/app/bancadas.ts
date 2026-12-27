@@ -1,3 +1,4 @@
+import { configEssencial } from "./plano";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export const TIPOS_BANCADA = ["burger", "pizza", "sushi"] as const;
 const fronts = {
@@ -7,7 +8,7 @@ const fronts = {
 };
 export const isBancadaId = (v: unknown) => typeof v === "string" && /^mx-builder-(burger|pizza|sushi)$/.test(v);
 export function modeloBancada(s: any, k: string) {
-  if (s?.max !== true || s.tipo !== "comida" || !(TIPOS_BANCADA as readonly string[]).includes(k)) return null;
+  if (!configEssencial(s) || s.tipo !== "comida" || !(TIPOS_BANCADA as readonly string[]).includes(k)) return null;
   const M = s.bancadas?.[k] ?? s.mt?.[k];
   return M?.on === true && M.bancada === true && M.classic !== true && Array.isArray(M.etapas) && M.etapas.length ? M : null;
 }

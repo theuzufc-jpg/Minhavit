@@ -20,7 +20,7 @@ window.mpModeloProduto=simple;
 const chosen=(s,k)=>s?.bancadas?.[k]??s?.mt?.[k];
 function stageModel(s,k){
   const m=chosen(s,k);
-  return s?.max===true&&s.tipo==='comida'&&has(k)&&m?.on===true&&m.bancada===true&&!m.classic&&Array.isArray(m.etapas)&&m.etapas.length?m:null;
+  return (s?.max===true||s?.recursosEssencial===true)&&s.tipo==='comida'&&has(k)&&m?.on===true&&m.bancada===true&&!m.classic&&Array.isArray(m.etapas)&&m.etapas.length?m:null;
 }
 const amount=v=>Math.round(Math.max(0,Math.min(100000000,Number(v)||0)));
 window.mpBancadaModel=stageModel;
@@ -55,9 +55,9 @@ if(window.MV_MODE!=='painel')return;
 
 const copy=v=>JSON.parse(JSON.stringify(v));
 function editable(s,k){
-  if(s?.max!==true||s.tipo!=='comida'||!has(k)||!window.MP_SCENE_PRESETS?.[k])return null;
+  if((!s?.max&&!s?.recursosEssencial)||s.tipo!=='comida'||!has(k)||!window.MP_SCENE_PRESETS?.[k])return null;
   s.bancadas=s.bancadas||{};
-  if(s.bancadas[k])return s.bancadas[k];
+  if(s.bancadas[k])return enrich(s.bancadas[k],k);
   const old=stageModel(s,k);
   return s.bancadas[k]=old?copy(old):{bancada:true,on:false,classic:false,etapas:copy(window.MP_SCENE_PRESETS[k]),bancadaBase:0};
 }
@@ -74,26 +74,37 @@ function cardEditor(k,m){
     '<button type="button" class="btn sm" data-act="mxcardcolorsreset" data-v="'+k+'">Restaurar as cores da estampa</button>'+
     '<small class="mut">Prévia ao vivo</small>'+card(k,m,true,true)+'</section>';
 }
+function enrich(m,k){
+ if(!m?.bancada)return m;
+ for(const e of m.etapas){
+  const def=window.MP_SCENE_PRESETS[k]?.find(x=>x.id===e.id);
+  if(!def)continue;
+  for(const op of def.ops)if(op.r.startsWith('b:')&&!e.ops.some(x=>x.r===op.r))e.ops.push(copy(op));
+  if(/^q/.test(e.id))e.max=144;
+ }
+ return m;
+}
 function panel(s,k,m){
+ enrich(m,k);
   const d=catalog[k], stages=m.etapas, i=Math.max(0,Math.min(stages.length-1,(UI.mxFrontStage||{})[k]||0)), stage=stages[i];
   return '<div class="mp-feat-editor">'+
     cardEditor(k,m)+'<h4>Dentro do montador</h4>'+
-    '<div class="mp-feat-fields"><label>Estilo '+select(k,'bancadaTema',d.themes.map((v,i)=>[i,v]),m.bancadaTema||0)+'</label>'+
+    '<div class="mp-feat-fields"><label>Cor de fundo<input class="inp" type="color" data-in="mxf.'+k+'.surface" value="'+esc(m.surface||'#183ae9')+'"></label><label>Botões<input class="inp" type="color" data-in="mxf.'+k+'.accent" value="'+esc(m.accent||'#ffda41')+'"></label><label>Fonte '+select(k,'font',[['sans','Clássica'],['rounded','Suave'],['serif','Serifada']],m.font||'sans')+'</label><label>Formato '+select(k,'shape',[['round','Arredondado'],['square','Reto']],m.shape||'round')+'</label><label>Estilo '+select(k,'bancadaTema',d.themes.map((v,i)=>[i,v]),m.bancadaTema||0)+'</label>'+
     '<label>Preço base do pedido <input class="inp" inputmode="decimal" data-money data-in="mxf.'+k+'.bancadaBase" value="'+money(m.bancadaBase)+'"></label>'+
     (k==='sushi'?'<label>Bandeja '+select(k,'bancadaBandeja',[['r0','Bentô vermelha'],['t0','Retangular preta'],['t1','Retangular branca'],['t2','Barca'],['t3','Kraft'],['t4','Caixa estampada'],['t5','Bandeja dupla']],m.bancadaBandeja||'r0')+'</label><label>Limite de peças '+select(k,'bancadaPecas',[4,8,12,16,20,24].map(n=>[n,n+' peças']),m.bancadaPecas||8)+'</label><label>Venda '+select(k,'bancadaModo',[['combo','Combinado fechado'],['unit','Por unidade'],['group','Grupos de 4']],m.bancadaModo||'combo')+'</label>':'')+'</div>'+
     '<small class="mut">O preço base soma com os ingredientes escolhidos. As imagens vêm do catálogo da Mypeddi.</small>'+
     '<div class="mx-stages" role="group" aria-label="Etapas da bancada">'+stages.map((e,j)=>'<button type="button" data-act="mxfrontstage" data-v="'+k+'.'+j+'" aria-pressed="'+(i===j)+'">'+esc(e.n)+'</button>').join('')+'</div>'+
-    '<div class="mp-feat-ops">'+stage.ops.map((o,j)=>'<div class="mp-feat-op"><span>'+esc(o.n)+'</span><input class="inp" data-money inputmode="decimal" data-in="mxf.'+k+'.op.'+i+'.'+j+'" aria-label="Preço de '+esc(o.n)+'" value="'+money(o.p)+'"><button type="button" data-act="mxfrontstock" data-v="'+k+'.'+i+'.'+j+'" aria-pressed="'+(o.off!==true)+'">'+(o.off?'Desativado':'Disponível')+'</button></div>').join('')+'</div></div>';
+    '<input type="search" class="inp" placeholder="Buscar um ingrediente" aria-label="Buscar um ingrediente" data-mp-find="1"><div class="mp-feat-ops">'+stage.ops.map((o,j)=>'<div class="mp-feat-op"><span><i class="studio-small" style="'+studioArt(k,o)+'"></i>'+esc(o.n)+'</span><input class="inp" data-money inputmode="decimal" data-in="mxf.'+k+'.op.'+i+'.'+j+'" aria-label="Preço de '+esc(o.n)+'" value="'+money(o.p)+'"><button type="button" data-act="mxfrontstock" data-v="'+k+'.'+i+'.'+j+'" aria-pressed="'+(o.off!==true)+'">'+(o.off?'Desativado':'Disponível')+'</button></div>').join('')+'</div></div>';
 }
 const original=pRecursos;
 pRecursos=function(s){
   const h=original.apply(this,arguments);
-  if(s?.max!==true||s.tipo!=='comida')return h;
+  if((!s?.max&&!s?.recursosEssencial)||s.tipo!=='comida')return h;
   const rows=keys.map(k=>{
     const d=catalog[k], active=!!stageModel(s,k), open=UI.mxFront===k, m=chosen(s,k);
     return '<div class="mp-feat-row"><div class="mp-feat-label"><strong>'+d.name+'</strong><small class="'+(active?'mp-feat-on':'mut')+'">'+(active?'Visível no cardápio':'Oculto no cardápio')+'</small></div><div class="mp-feat-actions"><button type="button" class="btn sm'+(active?'':' p')+'" data-act="mxfronttoggle" data-v="'+k+'">'+(active?'Ocultar do cardápio':'Ativar no cardápio')+'</button>'+(m?.bancada?'<button type="button" class="btn sm" data-act="mxfrontedit" data-v="'+k+'" aria-expanded="'+open+'">'+(open?'Fechar edição':'Editar preços e visual')+'</button>':'')+'</div>'+(open&&m?.bancada?panel(s,k,m):'')+'</div>';
   }).join('');
-  const box='<section class="card" id="mx-featured-admin"><h3>Destaques para montar <span>MAX</span></h3><p class="mut">Ao ativar, aparece um botão “Começar a montar” no seu cardápio. Não precisa criar nem vincular um produto.</p>'+rows+'</section>';
+  const box='<section class="card" id="mx-featured-admin"><h3>Destaques para montar <span>Studio</span></h3><p class="mut">Ao ativar, aparece um botão “Começar a montar” no seu cardápio. Não precisa criar nem vincular um produto.</p><a class="btn sm" href="/studio/solicitacoes.html">Solicitar ingrediente e acompanhar</a>'+rows+'</section>';
   const marker='<section class="card" id="mtcard">';
   return h.includes(marker)?h.replace(marker,box+marker):box+h;
 };
@@ -106,7 +117,7 @@ ACT.mxfronttoggle=function(d){
 };
 ACT.mxfrontedit=function(d){
   const s=store();
-  if(s?.max!==true||!has(d.v)||!chosen(s,d.v)?.bancada)return;
+  if((!s?.max&&!s?.recursosEssencial)||!has(d.v)||!chosen(s,d.v)?.bancada)return;
   UI.mxFront=UI.mxFront===d.v?null:d.v;
 };
 ACT.mxfrontstage=function(d){
@@ -123,8 +134,15 @@ ACT.mxcardcolorsreset=function(d){
   const m=editable(store(),d.v);if(!m)return;
   delete m.cardBackground;delete m.cardButton;save();
 };
+document.addEventListener('input',function(e){
+ if(!e.target.matches('[data-mp-find]'))return;
+ const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ e.target.nextElementSibling.querySelectorAll('.mp-feat-op').forEach(r=>r.style.display=norm(r.querySelector('span').textContent).includes(norm(e.target.value))?'':'none');
+});
 const prior=setIn;
 setIn=function(k,v,ch){
+  const style=/^mxf\.(burger|pizza|sushi)\.(accent|surface|font|shape)$/.exec(k);
+  if(style){const m=editable(store(),style[1]);if(m){m[style[2]]=String(v).slice(0,12);if(ch)save()}return}
   const a=/^mxf\.(burger|pizza|sushi)\.(cardSize|cardPattern|cardBackground|cardButton)$/.exec(k);
   if(a){
     const key=a[1], field=a[2], patterns=window.mpCardPatterns;
@@ -145,7 +163,7 @@ setIn=function(k,v,ch){
   if(!f)return prior.apply(this,arguments);
   const m=editable(store(),f[1]);if(!m)return;
   if(f[3]!==undefined){const o=m.etapas[f[3]]?.ops?.[f[4]];if(!o)return;o.p=asCents(v);}
-  else m[f[2]]=f[2]==='bancadaBase'?asCents(v):String(v).slice(0,12);
+  else if(f[2]==='bancadaTema'){m.bancadaTema=String(v);delete m.surface;render()}else m[f[2]]=f[2]==='bancadaBase'?asCents(v):String(v).slice(0,12);
   save();
 };
 })();

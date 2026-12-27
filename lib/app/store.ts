@@ -92,7 +92,7 @@ export function publicConfig(cfg: any) {
     if (model.bancada && Array.isArray(model.bancadaBackup?.etapas)) model.simples = { etapas: model.bancadaBackup.etapas };
     delete model.bancadaBackup;
   }
-  if (c.max !== true || c.tipo !== "comida") delete c.bancadas;
+  if (!configEssencial(c) || c.tipo !== "comida") delete c.bancadas;
   if (Array.isArray(c.prods)) {
     c.prods = c.prods.filter((p: any) => !p.nicheDraft || p.ativo !== false);
     for (const p of c.prods) { delete p.modelJob; delete p.custoCentavos; delete p.nicheDraft; }
@@ -118,7 +118,7 @@ export function publicConfig(cfg: any) {
   if (c.rec?.cupons?.list) c.rec.cupons.list = c.rec.cupons.list.filter((x: any) => x.on && x.pub).map((x: any) => ({ ...x, usos: 0 }));
   if (c.rec?.fid) c.rec.fid.resg = {};
   restringirBiblioteca(c, configEssencial(c), c.max === true);
-  if (!c.max) {
+  if (!configEssencial(c)) {
     // Preservar configurações no painel sem vender montagens incompletas após downgrade.
     if (c.mt) { delete c.mt.pizza; delete c.mt.sushi; }
     if (Array.isArray(c.prods)) c.prods = c.prods.filter((p:any)=>p.mt !== "pizza" && p.mt !== "sushi");

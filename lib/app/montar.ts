@@ -1,3 +1,4 @@
+import { configEssencial } from "./plano";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* Montadores (hambúrguer, açaí, marmita, poke, salada): o servidor recalcula o preço do que o cliente montou.
    Regra (igual ao app, public/app/montar.js): preço = preço do item + soma das opções escolhidas.
@@ -13,7 +14,7 @@ export type MtSel = { k: string; e: number[][] };
 export function precoMontado(s: any, p: any, sel: MtSel): { error: string } | { extra: number; ops: string[]; sel: MtSel } {
   const k = String(sel?.k || "");
   const M = modeloProduto(s, p);
-  if (!(MT_TIPOS as readonly string[]).includes(k) || (["sushi","pizza"].includes(k) && !s?.max) || !M?.on || p?.mt !== k || s?.tipo !== "comida") return { error: `O item ${p?.n || ""} não pode mais ser montado. Atualize a página.` };
+  if (!(MT_TIPOS as readonly string[]).includes(k) || (["sushi","pizza"].includes(k) && !configEssencial(s)) || !M?.on || p?.mt !== k || s?.tipo !== "comida") return { error: `O item ${p?.n || ""} não pode mais ser montado. Atualize a página.` };
   const etapas: any[] = Array.isArray(M.etapas) ? M.etapas : [];
   const pick: number[][] = Array.isArray(sel.e) ? sel.e : [];
   let extra = 0; const ops: string[] = []; const limpo: number[][] = [];
@@ -21,7 +22,7 @@ export function precoMontado(s: any, p: any, sel: MtSel): { error: string } | { 
     const E = etapas[i] || {}; const L: any[] = Array.isArray(E.ops) ? E.ops : [];
     const raw = Array.isArray(pick[i]) ? pick[i] : [];
     const idx: number[] = [];
-    const repeat = (k === "sushi" || (k === "burger" && M.bancada === true)) && s.max && !M.classic && E.repeat === true;
+    const repeat = (k === "sushi" || (k === "burger" && M.bancada === true)) && configEssencial(s) && !M.classic && E.repeat === true;
     for (const n of raw) {
       if (!Number.isInteger(n) || !L[n] || L[n].off === true || (!repeat && idx.includes(n)))
         return { error: "Uma opção da montagem mudou. Confira o pedido." };

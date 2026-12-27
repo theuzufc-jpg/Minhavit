@@ -72,7 +72,7 @@
   function mtCalc(s, p, sel, model) {
     var M = model || productModel(s,p), extra = 0, ops = [], falta = null;
     (M.etapas || []).forEach(function (E, i) {
-      var repeat = (p.mt === 'sushi' || (p.mt === 'burger' && M.bancada === true)) && E.repeat === true && M.classic !== true && (s.max === true || preview);
+      var repeat = (p.mt === 'sushi' || (p.mt === 'burger' && M.bancada === true)) && E.repeat === true && M.classic !== true && (s.max === true || s.recursosEssencial === true || preview);
       var idx = (sel[i] || []).filter(function (n, at, list) { return E.ops[n] && E.ops[n].off !== true && (repeat || list.indexOf(n) === at); }), free = +E.free || 0, nomes = [];
       idx.forEach(function (n, j) { var o = E.ops[n], v = j < free ? 0 : (+o.p || 0); extra += v; nomes.push(o.n + (v ? ' (+' + (typeof brl === 'function' ? brl(v) : 'R$ ' + money(v)) + ')' : '')); });
       if (nomes.length) ops.push(E.n + ': ' + nomes.join(', '));
@@ -150,8 +150,8 @@
   function card(s) {
     var mt = s.mt || {}, aberto = UI.mtopen;
     return '<section class="card" id="mtcard"><h3>Montadores' + (window.mpBancadaProduto ? ' simples dos produtos' : s.max === true ? ' <span class="mx-level">MAX</span>' : '') + '</h3>' +
-      '<p class="mut mx-intro">Use este bloco para itens existentes que precisam de adicionais. Os destaques Max são configurados separadamente e não precisam de produto vinculado.</p>' +
-      (s.max !== true ? '<button class="btn sm mx-more" data-act="tab" data-v="plano">Conhecer os montadores visuais do Max</button>' : '') +
+      '<p class="mut mx-intro">Use este bloco para itens existentes que precisam de adicionais. Os destaques visuais são configurados separadamente e não precisam de produto vinculado.</p>' +
+      (!s.recursosEssencial && s.max !== true ? '<button class="btn sm mx-more" data-act="tab" data-v="plano">Conhecer os montadores visuais</button>' : '') +
       keys(s).map(function (k) {
         var D = preset(s,k), M = mt[k], on = !!(M && M.on), expanded = on && aberto === k, n = s.prods.filter(function (p) { return p.mt === k; }).length;
         return '<div class="mtrow"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:12px"><span><b>' + D.e + ' ' + esc(D.t) + '</b><small class="mut">' + esc(D.d) + (on ? ' · ' + (n ? n + ' ite' + (n > 1 ? 'ns' : 'm') + ' usando' : 'nenhum item ligado ainda') : '') + '</small></span><button class="sw' + (on ? ' on' : '') + '" data-act="mton" data-v="' + k + '" aria-label="' + esc(D.t) + '" aria-pressed="' + on + '"></button></div>' +

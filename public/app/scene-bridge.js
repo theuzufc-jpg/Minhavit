@@ -19,7 +19,7 @@ function config(x){
  const raw=Number(m.bancadaPecas),size=[4,8,12,16,20,24].includes(raw)?raw:8;
  const tray=['r0','t0','t1','t2','t3','t4','t5'].includes(m.bancadaBandeja)?m.bancadaBandeja:'r0';
  const max={r0:16,t0:24,t1:24,t2:12,t3:24,t4:24,t5:16}[tray];
- return {prices:Object.fromEntries(m.etapas.flatMap(e=>e.ops.map(op=>[e.id+':'+op.r,{price:Math.max(0,Number(op.p)||0),enabled:op.off!==true}]))),brand:String(s.nome||'Mypeddi').slice(0,32),color,theme:faceIx,sushiTheme:face.sushi[faceIx]||'urbano',tray,capacity:Math.min(size,max),mode};
+ return {stages:m.etapas,style:{accent:m.accent,surface:m.surface,font:m.font,shape:m.shape},prices:Object.fromEntries(m.etapas.flatMap(e=>e.ops.map(op=>[e.id+':'+op.r,{price:Math.max(0,Number(op.p)||0),enabled:op.off!==true}]))),brand:String(s.nome||'Mypeddi').slice(0,32),color,theme:faceIx,sushiTheme:face.sushi[faceIx]||'urbano',tray,capacity:Math.min(size,max),mode};
 }
 function fromPayload(x,payload,partial=false){
  if(!payload||payload.version!==1||payload.kind!==x.p.mt)return {error:'Esta montagem não pertence ao item aberto.'};
@@ -30,8 +30,9 @@ function fromPayload(x,payload,partial=false){
  };
  try{
   if(k==='burger'){
-   if(part(payload.items).length>52)throw Error('Há opções demais no lanche.');
+   if(part(payload.items).length>53)throw Error('Há opções demais no lanche.');
    for(const q of part(payload.items)){
+    if(/^b:\d+$|^x:\d+$/.test(q.id)){const e=x.m.etapas.find(e=>e.ops.some(o=>o.r===q.id));if(!e)throw Error('Opção indisponível');add(e.id,q.id,q.quantity);continue}
     const id=Number(q.id);if(!Number.isInteger(id)||id<0||id>51)throw Error('Ingrediente indisponível.');
     add([0,24,25,26,27].includes(id)?'bread':id>=44?'sides':id>=36?'sauces':'fill',id,q.quantity);
    }
@@ -55,11 +56,11 @@ function fromPayload(x,payload,partial=false){
   }else{
    if(![0,1,2].includes(o.size)||![0,1,2,3].includes(o.crust)||![0,1,2,3,4].includes(o.sauce))throw Error('Tamanho, massa ou molho inválido.');
    const plist=part(o.placements);
-   if(plist.length>45||(!partial&&!plist.length))throw Error('Coloque pelo menos um ingrediente na pizza.');
+   if(plist.length>144||(!partial&&!plist.length))throw Error('Coloque pelo menos um ingrediente na pizza.');
    add('size','size:'+o.size);add('crust','crust:'+o.crust);add('sauce','sauce:'+o.sauce);
    const seen=new Set();
    for(const z of plist){
-    if(!/^topping:(?:[0-9]|[1-3][0-9]|4[0-4])$/.test(z.id)||seen.has(z.id)||!Number.isInteger(z.mask)||z.mask<1||z.mask>15)throw Error('Confira os ingredientes em cada quarto da pizza.');
+    if(!/^[bx]:\d+$/.test(z.id)&&!/^topping:(?:[0-9]|[1-3][0-9]|4[0-4])$/.test(z.id)||seen.has(z.id)||!Number.isInteger(z.mask)||z.mask<1||z.mask>15)throw Error('Confira os ingredientes em cada quarto da pizza.');
     seen.add(z.id);for(let i=0;i<4;i++)if(z.mask&(1<<i))add('q'+i,z.id);
    }
   }
@@ -104,6 +105,6 @@ sheetHTML=function(){
  if(!live)return prior.apply(this,arguments);
  const k=live.p.mt,c=config(live);
  const query=new URLSearchParams({loja:c.brand,estilo:String(c.theme),inicio:k==='burger'?'zero':k==='pizza'?'massa':'',embedded:'1'});
- return '<div class="scrim mp-scene-shell" role="dialog" aria-modal="true" aria-label="Montador"><section class="mp-scene-panel"><header><strong>'+esc(live.p.n)+'</strong><span>O item vai para a sacola do cardápio</span><button type="button" data-act="closesheet" aria-label="Fechar montador">×</button></header><iframe id="mp-scene-frame" title="Bancada de montagem" src="/montadores/'+k+'/index.html?'+esc(query.toString())+'"></iframe></section></div>';
+ return '<div class="scrim mp-scene-shell" role="dialog" aria-modal="true" aria-label="Montador"><section class="mp-scene-panel"><header><strong>'+esc(live.p.n)+'</strong><span>O item vai para a sacola do cardápio</span><button type="button" data-act="closesheet" aria-label="Fechar montador">×</button></header><iframe id="mp-scene-frame" title="Bancada de montagem" src="/studio/index.html?tipo='+k+'&amp;'+esc(query.toString())+'"></iframe></section></div>';
 };
 })();

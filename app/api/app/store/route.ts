@@ -129,7 +129,7 @@ function cleanBancadas(dict:any) {
     const etap = m.etapas.filter((e:any) => e && /^[a-z0-9]{1,12}$/.test(e.id) && Array.isArray(e.ops) && e.ops.length).map((e:any) => ({
       id:e.id, n:String(e.n || "").slice(0,42), min:Math.max(0,Math.min(144,Math.floor(Number(e.min)||0))),
       max:Math.max(1,Math.min(e.id==="sides"?4:144,Math.floor(Number(e.max)||1))), free:0, repeat:e.repeat===true,
-      ops:e.ops.slice(0,100).filter((o:any)=>o && typeof o.r==="string" && /^[a-z0-9:]{1,24}$/.test(o.r)).map((o:any)=>({r:o.r,n:String(o.n||"").slice(0,90),p:Math.max(0,Math.min(100000000,Math.round(Number(o.p)||0))),off:o.off===true,img:""})),
+      ops:e.ops.slice(0,180).filter((o:any)=>o && typeof o.r==="string" && /^[a-z0-9:]{1,24}$/.test(o.r)).map((o:any)=>({r:o.r,n:String(o.n||"").slice(0,90),p:Math.max(0,Math.min(100000000,Math.round(Number(o.p)||0))),off:o.off===true,img:""})),
     }));
     const expected = k==="burger"?["bread","fill","sauces","sides"]:k==="pizza"?["size","crust","sauce","q0","q1","q2","q3"]:["pieces","extras","temakis","tops"];
     if (etap.map((e:any)=>e.id).join(",") !== expected.join(",") || etap.some((e:any)=>!e.ops.length || new Set(e.ops.map((o:any)=>o.r)).size!==e.ops.length)) throw new HttpError(400,"O catálogo da bancada é inválido. Reabra o painel.");
@@ -140,13 +140,14 @@ function cleanBancadas(dict:any) {
       ...(Number.isInteger(m.cardPattern) && m.cardPattern >= 0 && m.cardPattern < limit ? { cardPattern:m.cardPattern } : {}),
       ...(validHex(m.cardBackground) ? { cardBackground:m.cardBackground.toLowerCase() } : {}),
       ...(validHex(m.cardButton) ? { cardButton:m.cardButton.toLowerCase() } : {}),
+      ...(validHex(m.accent)?{accent:m.accent}:{}),...(validHex(m.surface)?{surface:m.surface}:{}),font:["rounded","serif","sans"].includes(m.font)?m.font:"sans",shape:m.shape==="square"?"square":"round",
       on:m.on===true,bancada:true,classic:false,etapas:etap,bancadaBase:Math.max(0,Math.min(100000000,Math.round(Number(m.bancadaBase)||0))),bancadaTema:Math.max(0,Math.min(k==="sushi"?7:3,Math.floor(Number(m.bancadaTema)||0))),bancadaBandeja:["r0","t0","t1","t2","t3","t4","t5"].includes(m.bancadaBandeja)?m.bancadaBandeja:"r0",bancadaPecas:[4,8,12,16,20,24].includes(+m.bancadaPecas)?+m.bancadaPecas:8,bancadaModo:["combo","unit","group"].includes(m.bancadaModo)?m.bancadaModo:"combo"};
   }
   return safe;
 }
 function validarRecursos(c:any, row:any) {
   const temMax = !!row && max(row);
-  if (temMax && c.tipo === "comida") { if (c.bancadas) c.bancadas = cleanBancadas(c.bancadas); }
+  if (row && recursosEssencial(row) && c.tipo === "comida") { if (c.bancadas) c.bancadas = cleanBancadas(c.bancadas); }
   else if (row?.config?.bancadas) c.bancadas = row.config.bancadas;
   else delete c.bancadas;
   const erro = validaBiblioteca(c, row, recursosEssencial(row), temMax);
