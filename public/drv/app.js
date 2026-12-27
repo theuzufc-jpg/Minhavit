@@ -30,9 +30,11 @@
   function ago(t) { var m = Math.max(0, Math.round((Date.now() - t) / 6e4)); return m < 1 ? 'agora' : m < 60 ? 'há ' + m + ' min' : 'há ' + Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : ''); }
   function hora(t) { return new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
   function fone(f) { f = String(f || '').replace(/\D/g, ''); if (f.length > 11 && f.indexOf('55') === 0) f = f.slice(2); return f ? '55' + f : ''; }
-  function dest(o) { return o.lat != null ? o.lat + ',' + o.lng : encodeURIComponent([o.end, o.bairro, B.cidade].filter(Boolean).join(', ')); }
+  function validPoint(o) { return [o.lat,o.lng].every(function(v){return v!=null&&String(v).trim()!==''&&Number.isFinite(Number(v))}) && Math.abs(+o.lat)<=90 && Math.abs(+o.lng)<=180 && (+o.lat!==0||+o.lng!==0); }
+  function address(o) { return [o.end,o.bairro,B.cidade].filter(Boolean).join(', '); }
+  function dest(o) { return validPoint(o) ? Number(o.lat)+','+Number(o.lng) : encodeURIComponent(address(o)); }
   function gmaps(o) { return 'https://www.google.com/maps/dir/?api=1&destination=' + dest(o) + '&travelmode=driving'; }
-  function waze(o) { return o.lat != null ? 'https://waze.com/ul?navigate=yes&ll=' + o.lat + ',' + o.lng : 'https://waze.com/ul?navigate=yes&q=' + dest(o); }
+  function waze(o) { return validPoint(o) ? 'https://waze.com/ul?navigate=yes&ll=' + dest(o) : 'https://waze.com/ul?navigate=yes&q=' + dest(o); }
   function lojaNav() { var g = st.data && st.data.loja.geo; return g ? 'https://www.google.com/maps/dir/?api=1&destination=' + g.lat + ',' + g.lng : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((st.data && st.data.loja.end) || B.nome); }
   function osm(p, lbl, o) {
     if (B.mbx && window.MVMap && p && p.lat != null) {
@@ -64,7 +66,7 @@
     var place = toLoja
       ? '<div class="addr">' + ic('store') + '<span><b>' + esc(st.data.loja.nome) + '</b><small>' + esc(st.data.loja.end || 'Endereço da loja') + '</small></span></div>' + osm(st.data.loja.geo, 'Loja', o)
       : '<div class="who"><span class="av">' + esc(String(o.nome || '?').charAt(0).toUpperCase()) + '</span><div><b>' + esc(o.nome || 'Cliente') + '</b><small>' + (kmOf(o) != null ? kmT(kmOf(o)) + ' da loja · ' : '') + 'pedido ' + ago(o.criado) + '</small></div></div>' +
-        '<div class="addr">' + ic('pin') + '<span><b>' + esc(o.end || 'Endereço no mapa') + '</b>' + (o.bairro ? '<small>' + esc(o.bairro) + '</small>' : '') + (o.ref ? '<small>Ref.: ' + esc(o.ref) + '</small>' : '') + (o.lat != null ? '<small class="gps">Ponto exato marcado pelo cliente</small>' : '') + '</span></div>' + osm(o.lat != null ? o : null, 'Cliente', o);
+        '<div class="addr">' + ic('pin') + '<span><b>' + esc(o.end || 'Endereço no mapa') + '</b>' + (o.bairro ? '<small>' + esc(o.bairro) + '</small>' : '') + (o.ref ? '<small>Ref.: ' + esc(o.ref) + '</small>' : '') + (validPoint(o) ? '<small class="gps">Ponto exato marcado pelo cliente</small>' : '') + '<button type="button" style="color:inherit;text-decoration:underline;padding:8px 0" data-a="copyaddr" data-address="' + esc(o.end ? address(o) : validPoint(o) ? dest(o) : address(o)) + '">Copiar destino</button></span></div>' + osm(validPoint(o) ? o : null, 'Cliente', o);
     var acts = '<div class="acts">' + (toLoja ? '<a href="' + lojaNav() + '" target="_blank" rel="noopener">' + ic('nav') + 'Ir à loja</a>' + (st.data.loja.wa ? '<a href="https://wa.me/' + fone(st.data.loja.wa) + '" target="_blank" rel="noopener">' + ic('wa') + 'Loja</a>' : '<span></span>') + '<span></span><span></span>'
       : '<a href="' + gmaps(o) + '" target="_blank" rel="noopener">' + ic('nav') + 'Maps</a><a href="' + waze(o) + '" target="_blank" rel="noopener">' + ic('route') + 'Waze</a>' + (f ? '<a href="tel:+' + f + '">' + ic('phone') + 'Ligar</a><a href="https://wa.me/' + f + '?text=' + encodeURIComponent('Olá, ' + String(o.nome || '').split(' ')[0] + '! Sou ' + B.me + ', entregador da ' + B.nome + '. ' + (s >= 3 ? 'Cheguei com o seu pedido #' + o.num + '.' : 'Estou a caminho com o seu pedido #' + o.num + '.')) + '" target="_blank" rel="noopener">' + ic('wa') + 'Mensagem</a>' : '<span></span><span></span>')) + '</div>';
     var pay = o.pago ? '<div class="pay pg">' + ic('check') + '<span>Já está pago</span><big>' + brl(o.total) + '</big></div>'
@@ -232,6 +234,13 @@
     var t = ev.target.closest('[data-a]'); if (!t) return;
     if (t.dataset.a === 'x' && ev.target.closest('[data-stop]') && t.classList.contains('sh')) return;
     var a = t.dataset.a, id = +t.dataset.id;
+    if(a==='copyaddr'){
+      var addressText=t.dataset.address;
+      if(!addressText)return toast('Endereço indisponível');
+      function manualCopy(){window.prompt('Copie o destino',addressText)}
+      if(!navigator.clipboard)return manualCopy();
+      navigator.clipboard.writeText(addressText).then(function(){toast('Destino copiado')}).catch(manualCopy);return;
+    }
     try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {}
     if (a === 'som') { st.som = !st.som; ls('som', st.som ? '1' : '0'); draw(); return; }
     if (a === 'testsom') { var s0 = st.som; st.som = true; beep(); st.som = s0; return; }

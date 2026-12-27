@@ -5,6 +5,7 @@ const $=id=>document.getElementById(id),cash=n=>(n/100).toLocaleString('pt-BR',{
 const api=parent!==window&&parent.MypeddiMenuCart, config=api&&api.getBuilderConfig(k);
 if(![burger,pizza,sushi].some(Boolean)||query.has('embedded')&&!config){$('msg').textContent='Reabra o montador pelo cardápio da loja.';return}
 const full=config?.stages||MP_SCENE_PRESETS[k],stages=pizza?full.slice(0,4):full, cap=config?.capacity||8,mode=config?.mode||'combo';
+if(!config)for(const stage of full)for(const o of stage.ops)if(o.off&&o.r.startsWith('b:')){o.off=false;o.p=pizza?100:stage.id==='bread'?800:300}
 const style=config?.style||{},theme=config?.theme||0,colors=(burger?['#183ae9','#922625','#edaa3e','#1c1b20']:pizza?['#bc3521','#13634e','#2f2633','#84983d']:['#12213b','#783e20','#346a47','#e6e2db','#23222b','#faf8ef','#ffc3d5','#422b90']);
 const bg=style.surface||colors[theme]||colors[0],ac=style.accent||'#ffda41';
 function contrast(c){const rgb=c.match(/[a-f0-9]{2}/gi).map(v=>Math.pow(parseInt(v,16)/255,2.2));return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.18?'#10192b':'#fff'}
@@ -124,7 +125,7 @@ $('back').onclick=()=>{if(step)go(step-1);else if(history.length){({sel,parts,to
 $('submit').onclick=()=>{
  if(step<stages.length-1)return go(step+1);
  let missing=stages.findIndex((e,i)=>sel[i].length<e.min);
- if(sushi&&(!sel[0].length&&!sel[2].length||mode==='combo'&&sel[0].length%4))missing=0;
+ if(sushi&&(!sel[0].length&&!sel[2].length||mode==='combo'&&(!sel[0].length||sel[0].length%4)))missing=0;
  if(pizza&&!sel[3].length)missing=3;
  if(missing>=0){go(missing);$('msg').textContent='Complete esta etapa antes de continuar.';return}
  if(subtotal()==null)return $('msg').textContent='Confira as opções disponíveis nesta loja.';
