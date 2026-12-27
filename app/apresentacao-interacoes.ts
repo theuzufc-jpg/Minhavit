@@ -43,23 +43,81 @@ const reais=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const money=cents=>reais.format(cents/100);
 
 // Amostra do montador do Max. Não cria uma sacola nem envia pedidos.
-const extras=$$('[data-mx]'), burger=$('.mx-burger');
+const extras=$$('[data-mx]');
 const marcado=b=>b.getAttribute('aria-pressed')==='true';
-const montar=()=>{
- let cents=2490;
- for(const b of extras){
-   const ativo=marcado(b);
-   if(ativo)cents+=Number(b.dataset.cents);
-   if(b.dataset.mx==='extra')burger.classList.toggle('double',ativo);
-   else burger.classList.toggle('no-'+b.dataset.mx,!ativo);
+const quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const heights=[45,33,34,29,28,23,0,0,23,26,21,28,24,24];
+const step=[29,15,14.5,5.3,8.4,5.8,0,0,7,9,5.5,6,7,7];
+function montar(added){
+ const selected=extras.filter(marcado);
+ const stack=[1,...selected.map(b=>Number(b.dataset.mx)),0];
+ const height=stack.reduce((v,n)=>v+step[n],0);
+ let y=50+height/2;
+ $('.mp-layers').style.transform='scale('+Math.min(1,86/height)+')';
+ for(const layer of $$('[data-layer]')){
+  const n=Number(layer.dataset.layer);
+  layer.hidden=!stack.includes(n);
+  if(layer.hidden)continue;
+  layer.style.top=(y-step[n]/2+(n===0?-1.8:n===1?-2.3:[3,11].includes(n)?2.5:0))+'%';
+  y-=step[n];
+  layer.style.height=heights[n]+'%';
+  layer.style.width=([8,10,12,13].includes(n)?86:n===4?104:100)+'%';
+  if(!quiet&&added!==undefined){
+   const img=layer.firstChild;
+   img.getAnimations().forEach(a=>a.cancel());
+   if(!n)img.animate([{transform:'none'},{transform:'translateY(-48%) rotate(3deg)',offset:.34},{transform:'none'}],460);
+   else if(n===added)img.animate([{transform:'translateY(-130%) scale(.6)',opacity:0},{transform:'none',opacity:1}],340);
+  }
  }
- $('#mx-sum').textContent=money(cents);
-};
+ $('#mx-sum').textContent=money(selected.reduce((v,b)=>v+Number(b.dataset.cents),990));
+ $('#mx-reset').disabled=!selected.length;
+}
 for(const b of extras){
  b.setAttribute('aria-label',b.textContent+' + '+money(Number(b.dataset.cents)));
- b.addEventListener('click',()=>{b.setAttribute('aria-pressed',String(!marcado(b)));montar()});
+ b.addEventListener('click',()=>{b.setAttribute('aria-pressed',String(!marcado(b)));montar(+b.dataset.mx)});
 }
+$('#mx-reset').onclick=()=>{extras.forEach(b=>b.setAttribute('aria-pressed','false'));montar()};
 montar();
+
+const chats=[
+ ['Oi! Tem lanche sem carne?','Tem sim! O Horta leva cogumelos, alface, tomate e abacate.','Quanto custa com batata?','O Horta sai por R$ 28,90 e a batata por R$ 8. Juntos ficam R$ 36,90.','Gostei! Me manda o cardápio?','Claro! É só tocar em “Ver cardápio” aqui embaixo.'],
+ [null,'Oi, Bia! Seu carrinho ficou salvo com um Duplo e uma batata. Quer continuar?','Quero! Dá pra tirar o bacon?','Sim. Abra o carrinho e desmarque o bacon no Duplo.','Pronto, consegui!','Ótimo! Agora é só conferir o endereço e finalizar.'],
+ ['Meu pedido já saiu?','O pedido #42 está na chapa. Posso avisar quando sair?','Sim, por favor!','Saiu para entrega! Deve chegar entre 20h e 20h15.','Valeu!'],
+ ['Preciso mudar o endereço de entrega.','Seu pedido já está em preparo. Quer falar com a equipe?','Quero, por favor.','Já passei o pedido #42 para a Ana.','Obrigada!','Oi, aqui é a Ana. Qual é o novo endereço?']
+];
+const tabs=$$('[data-chat]'), bubbles=$('#mp-bubbles'), pause=$('#mp-pause');
+let scene=0, line=0, paused=quiet, visible=false, typing=false, clock;
+function queue(ms){
+ clearTimeout(clock);
+ if(!paused&&visible)clock=setTimeout(advance,ms);
+}
+function advance(){
+ if(!root.isConnected)return;
+ if(line>=chats[scene].length){choose((scene+1)%tabs.length);return}
+ if(line%2&&!typing&&!paused){
+  typing=true;$('#mp-online').textContent='digitando…';queue(950);return;
+ }
+ $('#mp-online').textContent=scene===3&&line===5?'Ana · Atendimento':'Assistente virtual';
+ typing=false;
+ const msg=document.createElement('div');
+ msg.className=line%2?'mp-reply':'mp-client';
+ msg.textContent=chats[scene][line++];
+ if(!scene&&line===6){const card=document.createElement('b');card.textContent='Ver cardápio';msg.append(card)}
+ bubbles.append(msg);bubbles.scrollTop=bubbles.scrollHeight;
+ queue(line===chats[scene].length?4200:2100);
+}
+function choose(i){
+ scene=i;line=chats[i][0]?0:1;typing=false;
+ tabs.forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));
+ bubbles.replaceChildren();advance();
+ if(paused)while(line<chats[i].length)advance();
+}
+tabs.forEach((b,i)=>b.onclick=()=>choose(i));
+pause.textContent=paused?'Reproduzir':'Pausar';
+pause.onclick=()=>{paused=!paused;pause.textContent=paused?'Reproduzir':'Pausar';if(!paused&&line===chats[scene].length)choose(scene);else queue(700)};
+$('#mp-repeat').onclick=()=>{paused=false;pause.textContent='Pausar';choose(scene)};
+choose(0);
+new IntersectionObserver(es=>{visible=es[0].isIntersecting;queue(1200)}).observe(bubbles);
 
 const planos=$$('[data-monthly]');
 const calcular=()=>{
@@ -167,7 +225,12 @@ let pastHero=false, atEnd=false, atBuilder=false;
 const upd=()=>{const on=pastHero&&!atEnd&&!atBuilder;bar.classList.toggle('on',on);bar.setAttribute('aria-hidden',String(!on));for(const a of bar.querySelectorAll('a'))a.tabIndex=on?0:-1;};
 new IntersectionObserver(es=>{pastHero=!es[0].isIntersecting;upd();}).observe(heroEl);
 new IntersectionObserver(es=>{atEnd=es[0].isIntersecting;upd();}).observe(endEl);
-new IntersectionObserver(es=>{atBuilder=es[0].isIntersecting;upd();},{rootMargin:'-15% 0px -10% 0px'}).observe($('#montadores'));
+const activeDemos=new Set();
+const demosObserver=new IntersectionObserver(es=>{
+ for(const e of es)e.isIntersecting?activeDemos.add(e.target):activeDemos.delete(e.target);
+ atBuilder=activeDemos.size>0;upd();
+});
+for(const id of ['#montadores','#whatsapp','#mypeddi-3d'])demosObserver.observe($(id));
 $('#demo-form').addEventListener('submit',e=>{
  e.preventDefault();
  const f=new FormData(e.currentTarget), get=k=>String(f.get(k)||'').trim();
