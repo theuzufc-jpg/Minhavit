@@ -1244,5 +1244,240 @@
       }
     },
     "plano": "Profissional"
-  }
+  },
+{
+  "id": "estudio-sushi",
+  "tipo": "comida",
+  "segmento": "Japonês",
+  "nome": "Meu Sushi",
+  "bio": "Niguiris de exemplo para conhecer o cardápio da Mypeddi. Nenhuma cobrança ou pedido real.",
+  "template": "nc-vidro-1",
+  "pal": {
+    "p": "#CE7554",
+    "a": "#FBCA95",
+    "bg": "#131210",
+    "tx": "#F8F3EB"
+  },
+  "logo": {
+    "icone": "tigela"
+  },
+  "banner": {
+    "tipo": "foto",
+    "img": "/app/img/wo-sushi.jpg"
+  },
+  "horarios": {
+    "abre": "00:00",
+    "fecha": "23:59",
+    "dias": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "pausada": false,
+  "preparo": {
+    "min": 30,
+    "max": 45
+  },
+  "agendamento": true,
+  "cats": [
+    {
+      "id": "niguiris",
+      "n": "Niguiris"
+    }
+  ],
+  "prods": [
+    {
+      "id": "demo-niguiri-0",
+      "n": "Niguiri de salmão",
+      "d": "Salmão sobre arroz temperado. Porção com 2 peças.",
+      "preco": 1390,
+      "img": "/montadores/sushi/img/a0.webp",
+      "imgs": [
+        "/montadores/sushi/img/a0.webp"
+      ],
+      "cat": "niguiris",
+      "dest": true,
+      "grupos": [
+        {
+          "n": "Molhos",
+          "obrig": false,
+          "min": 0,
+          "max": 2,
+          "ops": [
+            {
+              "n": "Shoyu",
+              "p": 0
+            },
+            {
+              "n": "Tarê",
+              "p": 150
+            }
+          ]
+        }
+      ],
+      "ativo": true,
+      "serve": 1
+    },
+    {
+      "id": "demo-niguiri-1",
+      "n": "Niguiri de atum",
+      "d": "Atum sobre arroz temperado. Porção com 2 peças.",
+      "preco": 1490,
+      "img": "/montadores/sushi/img/a1.webp",
+      "imgs": [
+        "/montadores/sushi/img/a1.webp"
+      ],
+      "cat": "niguiris",
+      "dest": false,
+      "grupos": [
+        {
+          "n": "Molhos",
+          "obrig": false,
+          "min": 0,
+          "max": 2,
+          "ops": [
+            {
+              "n": "Shoyu",
+              "p": 0
+            },
+            {
+              "n": "Tarê",
+              "p": 150
+            }
+          ]
+        }
+      ],
+      "ativo": true,
+      "serve": 1
+    },
+    {
+      "id": "demo-niguiri-2",
+      "n": "Niguiri de camarão",
+      "d": "Camarão sobre arroz temperado. Porção com 2 peças.",
+      "preco": 1590,
+      "img": "/montadores/sushi/img/a2.webp",
+      "imgs": [
+        "/montadores/sushi/img/a2.webp"
+      ],
+      "cat": "niguiris",
+      "dest": false,
+      "grupos": [
+        {
+          "n": "Molhos",
+          "obrig": false,
+          "min": 0,
+          "max": 2,
+          "ops": [
+            {
+              "n": "Shoyu",
+              "p": 0
+            },
+            {
+              "n": "Tarê",
+              "p": 150
+            }
+          ]
+        }
+      ],
+      "ativo": true,
+      "serve": 1
+    },
+    {
+      "id": "demo-niguiri-3",
+      "n": "Niguiri de avocado",
+      "d": "Avocado e alga sobre arroz temperado. Porção com 2 peças.",
+      "preco": 1190,
+      "img": "/montadores/sushi/img/a3.webp",
+      "imgs": [
+        "/montadores/sushi/img/a3.webp"
+      ],
+      "cat": "niguiris",
+      "dest": false,
+      "grupos": [
+        {
+          "n": "Molhos",
+          "obrig": false,
+          "min": 0,
+          "max": 2,
+          "ops": [
+            {
+              "n": "Shoyu",
+              "p": 0
+            },
+            {
+              "n": "Tarê",
+              "p": 150
+            }
+          ]
+        }
+      ],
+      "ativo": true,
+      "serve": 1
+    }
+  ],
+  "marketing": {
+    "videos": [],
+    "promo": {}
+  },
+  "entrega": {
+    "local": {
+      "on": true,
+      "minimo": 2000,
+      "gratisAcima": 0,
+      "bairros": []
+    },
+    "retirada": {
+      "on": true,
+      "endereco": "Somente demonstração",
+      "tempo": "20 min"
+    },
+    "brasil": {
+      "on": false,
+      "conectado": false,
+      "transp": []
+    }
+  },
+  "slug": "estudio-sushi",
+  "whatsapp": "",
+  "cidade": "Demonstração",
+  "pag": {},
+  "receb": {
+    "modo": "chave",
+    "mpOk": false,
+    "auto": {},
+    "chave": {
+      "v": "",
+      "nome": "Minha hamburgueria"
+    }
+  },
+  "rec": {
+    "aval": {
+      "on": false,
+      "list": []
+    },
+    "mesa": {
+      "on": false
+    },
+    "fid": {
+      "on": false
+    },
+    "cupons": {
+      "on": false,
+      "list": []
+    },
+    "comanda": {
+      "on": false,
+      "auto": false
+    },
+    "som": {
+      "on": false
+    }
+  },
+  "plano": "Profissional"
+}
 ]

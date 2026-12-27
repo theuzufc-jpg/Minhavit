@@ -4,7 +4,7 @@ export const dynamic = "force-static";
 
 const TIPOS: [string, string, string][] = [
   ["estudio-acai", "Açaí", "🍇"], ["estudio-hamburgueria", "Hambúrguer", "🍔"], ["estudio-pizzaria", "Pizza", "🍕"],
-  ["doce-encanto", "Doces e bolos", "🎂"], ["gelato-mar", "Sorvete", "🍦"], ["cafe-esquina", "Lanche e café", "☕"], ["adega-gelada", "Adega", "🍷"],
+  ["estudio-sushi", "Sushi", "🍣"], ["doce-encanto", "Doces e bolos", "🎂"], ["gelato-mar", "Sorvete", "🍦"], ["cafe-esquina", "Lanche e café", "☕"], ["adega-gelada", "Adega", "🍷"],
 ];
 const CORES = ["#1D3FE0", "#7C3AED", "#E11D48", "#EA580C", "#16A34A", "#0F766E", "#111827"];
 

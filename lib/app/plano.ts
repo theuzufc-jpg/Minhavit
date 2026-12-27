@@ -2,6 +2,7 @@
 export const TRIAL_DAYS = 18;
 const DAY = 864e5;
 export const PLAN_PRICES = { essencial: 7990, max: 12990 } as const;
+export const formatPlanPrice = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 export const PLAN_PRICES_YEAR = { essencial: PLAN_PRICES.essencial * 10, max: PLAN_PRICES.max * 10 } as const;
 export type Tier = keyof typeof PLAN_PRICES;
 // O enum plan_tier e a RPC transacional já possuem um nível superior.

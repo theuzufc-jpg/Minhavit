@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import EXEMPLOS from "@/lib/exemplos.json";
 import ESTUDIO from "@/lib/exemplosStudio.json";
+import { demoSlug } from "@/lib/app/exemplo-slugs";
 import { THEMES } from "@/lib/themes";
 import { appShell, html } from "@/lib/app/shell";
 
@@ -11,10 +12,10 @@ const ICON: Record<string, string> = { "Açaíteria": "tigela", Hamburgueria: "c
 
 /** Loja de exemplo completa, com fotos, para quem quer conhecer o MINHAVIT antes de criar a sua. */
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+  const slug = demoSlug((await params).slug);
   const estudio = (ESTUDIO as any[]).find((s) => s.slug === slug);
   const base = estudio ?? (EXEMPLOS as any[]).find((s) => s.slug === slug);
-  if (!base) return Response.redirect(new URL("/#exemplos", req.url), 302);
+  if (!base) return html('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Exemplo não encontrado | Mypeddi</title><body style="font-family:system-ui;max-width:34rem;margin:3rem auto;padding:1rem"><h1>Cardápio de exemplo não encontrado</h1><p>Este link pode ter mudado. Selecione uma das lojas disponíveis.</p><a href="/#tipos">Ver cardápios de exemplo</a></body></html>', 404);
   const s = JSON.parse(JSON.stringify(base));
   const th = THEMES[s.template]; if (th && !estudio) s.pal = { ...th.pal };
   if (!estudio) s.logo = { ...s.logo, icone: ICON[s.segmento] ?? s.logo?.icone };

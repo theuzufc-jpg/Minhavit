@@ -1,8 +1,9 @@
 import LegalPage, { CONTATO } from "@/components/LegalPage";
+import { PLAN_PRICES, TRIAL_DAYS, formatPlanPrice } from "@/lib/app/plano";
 export const metadata = { title: "Termos de Uso | Mypeddi" };
 export default function Page() {
   return (
-    <LegalPage title="Termos de Uso" updated="01/12/2026">
+    <LegalPage title="Termos de Uso" updated="26/12/2026">
       <p>Ao criar uma conta ou usar a Mypeddi (mypeddi.vercel.app), você concorda com estes termos. Se não concordar, não use o serviço.</p>
       <h2>1. O serviço</h2>
       <p>A Mypeddi permite criar uma loja ou cardápio online, receber pedidos pelo link e acompanhá-los num painel. A Mypeddi não vende os produtos das lojas: cada loja é responsável pelo que vende.</p>
@@ -10,8 +11,8 @@ export default function Page() {
       <p>Você precisa informar dados verdadeiros e manter seu acesso em segurança. Você é responsável por tudo o que for feito na sua conta.</p>
       <h2>3. Planos e pagamento</h2>
       <ul>
-        <li>Toda loja nova tem 18 dias grátis para testar.</li>
-        <li>Depois, a loja continua no ar com a assinatura do plano escolhido (Essencial: R$ 39 por mês, ou o valor anual mostrado no painel).</li>
+        <li>Toda loja nova tem {TRIAL_DAYS} dias grátis para testar.</li>
+        <li>Depois, a loja continua no ar com a assinatura do plano escolhido (Essencial: {formatPlanPrice(PLAN_PRICES.essencial)} por mês; Max: {formatPlanPrice(PLAN_PRICES.max)} por mês). Os valores anuais são mostrados no painel.</li>
         <li>O Pix na chave do próprio lojista não tem taxa da Mypeddi. Pedidos pagos online pelo Mercado Pago conectado têm taxa de R$ 0,49 por pedido de R$ 20 ou mais, além das tarifas do próprio Mercado Pago.</li>
         <li>Sem pagamento da assinatura, a loja pode ser pausada até a regularização. Os dados não são apagados na hora.</li>
         <li>Você pode cancelar quando quiser. O período já pago não é devolvido, mas a loja fica ativa até o fim dele.</li>
