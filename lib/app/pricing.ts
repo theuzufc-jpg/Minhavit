@@ -1,3 +1,4 @@
+import { configEssencial } from "./plano";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { meOn, lerCotacao } from "@/lib/melhorenvio";
 import { precoMontado } from "@/lib/app/montar";
@@ -195,7 +196,7 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
   } else return fail("Escolha como quer receber.");
   if (food && !mesaOn && !isOpenCfg(s) && !ck.agendar) return fail("A loja está fechada. Escolha um horário para agendar.");
 
-  const ess = s.plano === "Essencial" || s.max === true; /* cupom e desconto no Pix são do plano Essencial */
+  const ess = configEssencial(s); /* cupom e desconto no Pix são do plano Essencial */
   const cp = ess ? findCoupon(s, ck.cupom) : null; let desc = 0;
   if (cp && sub >= (cp.min || 0)) {
     if (cp.tipo === "pct") desc = Math.round(sub * cp.v / 100);

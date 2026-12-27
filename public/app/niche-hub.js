@@ -46,7 +46,26 @@
     var oldPreview=previewStore;
     previewStore=function(w){
       var s=oldPreview(w),r=profile(w.seg);
-      if(r&&s.tipo==='comida')s.nicheProfiles=[r.id];
+      if(r&&s.tipo==='comida'){
+        s.nicheProfiles=[r.id];
+        if(w.exemplo && Array.isArray(r.drafts) && r.drafts.length){
+          var categories=Object.create(null);
+          s.cats=[]; s.prods=r.drafts.slice(0,15).map(function(d){
+            if(!categories[d.category]){
+              categories[d.category]='nc'+(s.cats.length+1);
+              s.cats.push({id:categories[d.category],n:d.category});
+            }
+            return {id:'n'+uid(),n:d.name,d:d.description,cat:categories[d.category],preco:d.price,
+              img:'svg:copo:'+s.pal.p,grupos:JSON.parse(JSON.stringify(d.groups||[])),
+              ativo:false,nicheDraft:true};
+          });
+        }
+      }
+      if(w.exemplo) s.prods=(s.prods||[]).slice(0,15);
+      if(w.exemplo) (s.prods||[]).forEach(function(p){
+        p.ativo=false; p.nicheDraft=true;
+        delete p.mt; delete p.bancada; delete p.modelJob;
+      });
       return s;
     };
   }

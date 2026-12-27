@@ -6,7 +6,7 @@
   /* ---------- utilidades ---------- */
   function api(url, opt) {
     opt = opt || {};
-    return fetch(url, { method: opt.method || (opt.body ? 'POST' : 'GET'), headers: opt.body ? { 'Content-Type': 'application/json' } : {}, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store', credentials: 'same-origin' })
+    return fetch(url, { method: opt.method || (opt.body ? 'POST' : 'GET'), headers: opt.body ? { 'Content-Type': 'application/json' } : {}, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store', credentials: 'same-origin', signal: opt.signal })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
           if (r.status === 401 && M === 'painel') { location.href = '/entrar'; }
@@ -165,14 +165,23 @@
     };
     window.addEventListener('beforeunload', function () { if (saveT) { clearTimeout(saveT); sync(); } });
 
-    /* Pedidos reais, sem permissões: retoma a consulta assim que o painel fica visível. */
-    var last = Number(R.ordersSince) || Date.now() - 60000, polling = false;
+    /* O painel continua mostrando os pedidos ao vivo, sem perder o que chegou durante uma edição. */
+    var last = Number(R.ordersSince) || Date.now() - 60000, polling = false, ordersNeedRender = false;
+    function renderPendingOrders() {
+      if (ordersNeedRender && !document.hidden && !typing() && !UI.edit) {
+        ordersNeedRender = false;
+        render();
+      }
+    }
     function pollOrders() {
+      renderPendingOrders();
       if (!ST.stores.length || document.hidden || polling) return;
       polling = true;
-      api('/api/app/orders?since=' + last).then(function (r) {
-        if (document.hidden) return; // não consumir os avisos enquanto a tela está oculta
-        last = r.now; var changed = false, novos = [];
+      var request = new AbortController();
+      var timeout = setTimeout(function () { request.abort(); }, 15000);
+      api('/api/app/orders?since=' + last, { signal: request.signal }).then(function (r) {
+        if (document.hidden || !Array.isArray(r.orders) || !Number.isFinite(r.now)) return;
+        var changed = false, novos = [];
         r.orders.forEach(function (d) {
           var i = ST.orders.findIndex(function (x) { return x.id === d.id; }), loc = i >= 0 ? ST.orders[i] : null;
           if (loc && snap.orders[d.id] !== JSON.stringify(loc)) return; // alteração local ainda sendo salva
@@ -187,20 +196,25 @@
           else ST.orders[i] = d;
           snap.orders[d.id] = JSON.stringify(d); changed = true;
         });
-        if (changed && !typing() && !UI.edit) render();
+        last = r.now;
+        ordersNeedRender = ordersNeedRender || changed;
+        renderPendingOrders();
         var som = recOf(store()).som;
         if (novos.length && som.on && !document.hidden) beep(som.tipo);
         showOrderAlert(store(), novos);
-      }).catch(function () {}).then(function () { polling = false; });
+      }).catch(function () {}).finally(function () { clearTimeout(timeout); polling = false; });
     }
     document.addEventListener('visibilitychange', pollOrders);
+    document.addEventListener('focusout', function () { setTimeout(renderPendingOrders, 0); });
+    window.addEventListener('pageshow', pollOrders);
+    window.addEventListener('online', pollOrders);
     // Chrome/Safari permitem áudio após a primeira interação real com o painel.
     function soundUnlock(e) {
       if (e.isTrusted && ST.stores.length && recOf(store()).som.on) unlockBeep();
     }
     document.addEventListener('pointerup', soundUnlock, { passive: true });
     document.addEventListener('keydown', soundUnlock);
-    setInterval(pollOrders, 8000);
+    setInterval(pollOrders, 5000);
     pollOrders();
 
     /* cadastro guiado → cria a loja de verdade */

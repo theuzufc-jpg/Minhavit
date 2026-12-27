@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { lojaAtiva } from "@/lib/app/plano";
+import { lojaAtiva, recursosEssencial } from "@/lib/app/plano";
 import { adminDb } from "@/lib/admin";
-import { drvTheme, findDriver, planoPago } from "@/lib/entregador";
+import { drvTheme, findDriver } from "@/lib/entregador";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (!row || !me) return aviso("Link inválido", "Esse link do entregador não funciona mais. Peça o link novo para a loja.");
   const cfg = row.config || {};
   if (!lojaAtiva(row)) return aviso("App pausado", "A loja está com o plano vencido. O app volta a funcionar quando a loja assinar o Essencial.");
-  const t = drvTheme(planoPago(row) ? cfg : { ...cfg, drvTheme: "padrao" });
+  const t = drvTheme(recursosEssencial(row) ? cfg : { ...cfg, drvTheme: "padrao" });
   const nome = cfg.nome || row.name || "Loja";
   const logo = typeof cfg.logo?.img === "string" && /^https?:/.test(cfg.logo.img) ? cfg.logo.img : "";
   const boot = JSON.stringify({ slug, k, nome, me: me.nome, logo, ini: String(nome).trim().charAt(0).toUpperCase(), wa: String(cfg.whatsapp || row.whatsapp || "").replace(/\D/g, ""), cidade: cfg.cidade || row.city || "", mbx: process.env.MAPBOX_TOKEN || "" }).replace(/</g, "\\u003c");

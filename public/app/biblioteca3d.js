@@ -22,7 +22,7 @@
 
   var draft, index, expanded;
   function rights(s, p) {
-    var max = s.max === true || s.plano === 'Max', paid = max || s.plano === 'Essencial';
+    var max = s.max === true || s.plano === 'Max', paid = essOn(s);
     var count = s.prods.filter(function (x) {
       var m = find(x.model3d);
       return p.id !== x.id && m && (!m.max || max);

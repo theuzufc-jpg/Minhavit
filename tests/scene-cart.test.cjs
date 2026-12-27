@@ -89,7 +89,7 @@ test('Max editor keeps its format selector inline and leaves other builders inde
 
 test('direct Max feature is orderable at server prices without any linked product',()=>{
  const x=use('burger'), s=x.s;
- const pricing=moduleFor('lib/app/pricing.ts',key=>key.endsWith('/bancadas')?bancada:key.endsWith('/montar')?rules:key.endsWith('/itemHours')?{itemOrderable:()=>true}:{});
+ const pricing=moduleFor('lib/app/pricing.ts',key=>key.endsWith('/bancadas')?bancada:key.endsWith('/montar')?rules:key.endsWith('/plano')?moduleFor('lib/app/plano.ts'):key.endsWith('/deliveryPayment')?moduleFor('lib/app/deliveryPayment.ts'):key.endsWith('/itemHours')?{itemOrderable:()=>true}:{});
  s.prods=[];
  s.bancadas={burger:{...x.M,bancadaBase:700}};
  s.entrega={retirada:{on:true}};s.pag={dinheiro:true};

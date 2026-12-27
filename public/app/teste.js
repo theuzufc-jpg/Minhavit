@@ -1,14 +1,21 @@
 /* MINHAVIT · teste grátis de 18 dias + planos Essencial e Max
-   - no teste: o básico liberado e os recursos do Essencial com cadeado
+   - no teste: recursos do Essencial liberados, sem cobrança nem acesso ao Max
    - teste acabou sem assinar: a loja sai do ar e o painel mostra só a assinatura */
 var TESTE_DIAS = 18;
-function essOn(s) { return !!s && (s.plano === 'Essencial' || s.plano === 'Max' || s.max === true) && (!s.assin || (s.assin.status !== 'expirado' && s.assin.status !== 'suspenso')); }
+function assinaturaAtiva(s) { return !!s && (s.plano === 'Essencial' || s.plano === 'Max' || s.max === true) && (!s.assin || (s.assin.status !== 'expirado' && s.assin.status !== 'suspenso')); }
+function essOn(s) {
+  if (!s || s.recursosEssencial === false) return false;
+  var A = s.assin || {};
+  if (A.status === 'expirado' || A.status === 'suspenso') return false;
+  if (s.plano === 'Teste grátis' && A.testeFim) return s.recursosEssencial === true && !testeInfo(s).acabou;
+  return s.recursosEssencial === true || assinaturaAtiva(s);
+}
 function testeInfo(s) {
   var A = s.assin || (s.assin = {}); if (!A.testeFim) A.testeFim = Date.now() + TESTE_DIAS * 864e5;
   var ms = A.testeFim - Date.now(); return { fim: A.testeFim, dias: Math.max(0, Math.ceil(ms / 864e5)), acabou: ms <= 0 };
 }
-function lojaExpirada(s) { if (!s || essOn(s)) return false; var A = s.assin || {}; return A.status === 'expirado' || A.status === 'suspenso' || testeInfo(s).acabou; }
-/* o que é só do Essencial (aparece com cadeado no teste) */
+function lojaExpirada(s) { if (!s || assinaturaAtiva(s)) return false; var A = s.assin || {}; return A.status === 'expirado' || A.status === 'suspenso' || testeInfo(s).acabou; }
+/* Recursos do Essencial (cadeado quando o acesso não está ativo). */
 var ESS = {
   msgs: ['Mensagens prontas por status', 'Avisa o cliente no WhatsApp a cada etapa do pedido com um toque.'],
   pix: ['Desconto no Pix', 'Quem paga no Pix ganha desconto, mostrado em todos os produtos.'],
@@ -35,7 +42,7 @@ var ESS_LIST = PLANS[1].f;
       '<button class="btn p" data-act="essgo" style="width:100%">Ver planos a partir de R$ 79,90/mês</button><small class="mut" style="text-align:center">' + (T.acabou ? 'Seu teste grátis acabou.' : 'Seu teste grátis acaba em ' + T.dias + ' dia' + (T.dias === 1 ? '' : 's') + '.') + ' Sem fidelidade.</small></div></div>';
   }
   function banner(s) {
-    if (essOn(s) || UI.tab === 'plano') return ''; var T = testeInfo(s);
+    if (assinaturaAtiva(s) || UI.tab === 'plano') return ''; var T = testeInfo(s);
     return '<div class="tsban' + (T.dias <= 3 ? ' warn' : '') + '"><span>' + ic('clock', 18) + '<span><b>Teste grátis: ' + (T.dias ? 'falta' + (T.dias === 1 ? '' : 'm') + ' ' + T.dias + ' dia' + (T.dias === 1 ? '' : 's') : 'último dia') + '</b><small>Depois, a loja sai do ar até você assinar.</small></span></span><button class="btn sm p" data-act="tab" data-v="plano">Assinar</button></div>';
   }
   function expirada(s) {
@@ -43,7 +50,7 @@ var ESS_LIST = PLANS[1].f;
   }
 
   function planCard(s, p, annual) {
-    var current = essOn(s) && p.n === s.plano;
+    var current = assinaturaAtiva(s) && p.n === s.plano;
     var isMax = p.n === 'Max', A = s.assin || {};
     var price = annual ? p.a : p.m;
     var actions = '';
@@ -51,7 +58,7 @@ var ESS_LIST = PLANS[1].f;
       actions += '<button class="btn ' + (isMax ? 'p' : 'd') + '" data-act="planpay" data-v="' + p.n + '">' + ic('pix', 17) +
         ' ' + (current ? 'Renovar' : 'Assinar') + ' ' + p.n + ' no Pix</button>';
       if (window.mvApi) actions += '<button class="btn" data-act="cardopen" data-v="' + p.n + '">' + ic('card', 17) + ' ' + p.n + ' no cartão</button>';
-    } else if (essOn(s) && !current && A.venc > Date.now()) {
+    } else if (assinaturaAtiva(s) && !current && A.venc > Date.now()) {
       actions = '<small class="mut">Você pode mudar para o ' + p.n + ' no vencimento do ' + esc(s.plano) + ' em ' + dmy(A.venc) + (A.metodo === 'cartao' ? ', se cancelar a renovação automática' : '') + '.</small>';
     }
     return '<section class="plc6' + (isMax ? ' pro' : '') + (current ? ' on' : '') + '" style="min-width:0">' +
@@ -62,7 +69,7 @@ var ESS_LIST = PLANS[1].f;
   }
 
   pPlano = function (s) {
-    var A = s.assin || {}, an = !!UI.anual, ess = essOn(s), T = testeInfo(s), head = '';
+    var A = s.assin || {}, an = !!UI.anual, ess = assinaturaAtiva(s), T = testeInfo(s), head = '';
     if (ess) {
       var dias = Math.ceil(((A.venc || Date.now()) - Date.now()) / 864e5);
       var total = A.status === 'atrasado' ? 'Vencido · até 3 dias de tolerância' : 'Em dia';
@@ -70,7 +77,7 @@ var ESS_LIST = PLANS[1].f;
         '<div class="pli6"><div><span>Vencimento</span><b>' + dmy(A.venc || Date.now()) + (dias > 0 ? ' · ' + dias + (dias === 1 ? ' dia' : ' dias') : '') + '</b></div><div><span>Renovação</span><b>' + (A.metodo === 'cartao' ? 'Automática' : 'Manual') + '</b></div></div></div>';
     } else if (!lojaExpirada(s)) {
       head = '<div class="card plh6 tshead"><div class="row" style="justify-content:space-between"><h2 style="font-size:22px">Teste grátis</h2><span class="pill warn">' + T.dias + (T.dias === 1 ? ' dia restante' : ' dias restantes') + '</span></div>' +
-        '<div class="tsbar"><i style="width:' + Math.min(100, Math.max(4, Math.round((TESTE_DIAS - T.dias) / TESTE_DIAS * 100))) + '%"></i></div><p class="mut" style="margin:6px 0 0;font-size:14px">Teste até ' + dmy(T.fim) + ' com até 15 produtos, pedidos e Pix direto na sua conta. Para continuar recebendo pedidos depois, escolha um plano.</p></div>';
+        '<div class="tsbar"><i style="width:' + Math.min(100, Math.max(4, Math.round((TESTE_DIAS - T.dias) / TESTE_DIAS * 100))) + '%"></i></div><p class="mut" style="margin:6px 0 0;font-size:14px">Teste até ' + dmy(T.fim) + ' com recursos do Essencial e até 15 produtos. Para continuar recebendo pedidos depois, escolha um plano.</p></div>';
     }
     var cmp = '<div class="row" style="justify-content:space-between;gap:8px"><h3>Compare os planos</h3><div class="seg">' +
       '<button class="' + (an ? '' : 'on') + '" aria-pressed="' + !an + '" data-act="anual" data-v="0">Mensal</button>' +
@@ -88,7 +95,7 @@ var ESS_LIST = PLANS[1].f;
   };
   XT.plano = function (s) { return pPlano(s); };
 
-  /* ações bloqueadas no teste */
+  /* Bloqueios quando o acesso ao Essencial não está ativo. */
   function guard(name, key, test) {
     var f = ACT[name]; if (!f) return;
     ACT[name] = function (d) { var s = store(); if (!essOn(s) && (!test || test(d))) { UI.essLock = key; return; } return f.apply(this, arguments); };
@@ -126,7 +133,7 @@ var ESS_LIST = PLANS[1].f;
     var s = store(); if (s && lojaExpirada(s)) return expirada(s);
     var h = _rp(); if (!s) return h;
     h = h.replace(/<div class="pban6 (warn|bad)">[\s\S]*?<\/button><\/div>/, '');
-    if (!essOn(s)) h = h.replace('<main class="main">', '<main class="main">' + banner(s));
+    if (!assinaturaAtiva(s)) h = h.replace('<main class="main">', '<main class="main">' + banner(s));
     return h + lockSheet();
   };
   var _r = render;

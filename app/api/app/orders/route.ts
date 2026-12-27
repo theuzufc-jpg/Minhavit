@@ -21,10 +21,14 @@ export async function GET(req: Request) {
     const now = Date.now();
     const since = Number(new URL(req.url).searchParams.get("since"));
     let q = db.from("orders").select("*").eq("store_id", store.id).not("doc", "is", null).order("created_at", { ascending: false }).limit(300);
-    q = Number.isFinite(since) && since > 0 ? q.gte("updated_at", new Date(Math.min(since, now) - 5000).toISOString()) : q.gte("created_at", new Date(now - 90 * 864e5).toISOString());
+    if (Number.isFinite(since) && since > 0) {
+      // Uma inserção nova deve ser entregue mesmo antes do primeiro update no registro.
+      const cutoff = new Date(Math.min(since, now) - 5000).toISOString();
+      q = q.or(`updated_at.gte.${cutoff},created_at.gte.${cutoff}`);
+    } else q = q.gte("created_at", new Date(now - 90 * 864e5).toISOString());
     const { data, error } = await q;
     if (error) throw error;
-    return NextResponse.json({ orders: (data ?? []).map((o: any) => docOf(o)), now });
+    return NextResponse.json({ orders: (data ?? []).map((o: any) => docOf(o)), now }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) { return errorResponse(e); }
 }
 

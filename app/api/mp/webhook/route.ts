@@ -30,21 +30,31 @@ export async function POST(req: Request) {
       await syncPix(db, id);
       return NextResponse.json({ ok: true });
     }
-    const { data: store } = await db.from("stores").select("*").eq("id", Number(u.searchParams.get("s"))).maybeSingle();
+    const storeId = Number(u.searchParams.get("s"));
+    if (!Number.isSafeInteger(storeId) || storeId <= 0) return NextResponse.json({ ok: true });
+    const { data: store, error: storeError } = await db.from("stores").select("*").eq("id", storeId).maybeSingle();
+    if (storeError) throw storeError;
     if (!store) return NextResponse.json({ ok: true });
     const p = await mpFetch(`/v1/payments/${id}`, await sellerToken(db, store));
     const [kind, orderId] = String(p.external_reference ?? "").split(":");
-    const { data: o } = await db.from("orders").select("id, pay_status, status, items, doc, total_cents, mp_payment_id").eq("store_id", store.id).eq("id", Number(orderId)).maybeSingle();
-    if (kind !== "order" || !o || p.currency_id !== "BRL" || (store.mp_user_id && String(p.collector_id) !== String(store.mp_user_id)) ||
+    const numericOrderId = Number(orderId);
+    if (kind !== "order" || !Number.isSafeInteger(numericOrderId) || numericOrderId <= 0) return NextResponse.json({ ok: true });
+    const { data: o, error: orderError } = await db.from("orders").select("id, pay_status, status, items, doc, total_cents, mp_payment_id").eq("store_id", store.id).eq("id", numericOrderId).maybeSingle();
+    if (orderError) throw orderError;
+    if (!o || p.currency_id !== "BRL" || (store.mp_user_id && String(p.collector_id) !== String(store.mp_user_id)) ||
       o.total_cents !== Math.round(Number(p.transaction_amount) * 100) || (o.mp_payment_id && o.mp_payment_id !== String(p.id))) return NextResponse.json({ ok: true });
     if (p.status === "approved" && o.pay_status !== "pago") {
       if (o.doc) {
         const doc = markPaidDoc(o.doc, "Pagamento confirmado pelo Mercado Pago");
-        await db.from("orders").update({ doc, ...statusColumns(doc), paid_at: new Date().toISOString(), paid_late: o.pay_status === "expirado", mp_payment_id: String(p.id), updated_at: new Date().toISOString() }).eq("id", o.id).neq("pay_status", "pago");
-      } else
-      await db.from("orders").update({ pay_status: "pago", paid_at: new Date().toISOString(), paid_late: o.pay_status === "expirado", mp_payment_id: String(p.id), status: o.status }).eq("id", o.id).neq("pay_status", "pago");
+        const { error } = await db.from("orders").update({ doc, ...statusColumns(doc), paid_at: new Date().toISOString(), paid_late: o.pay_status === "expirado", mp_payment_id: String(p.id), updated_at: new Date().toISOString() }).eq("id", o.id).neq("pay_status", "pago");
+        if (error) throw error;
+      } else {
+        const { error } = await db.from("orders").update({ pay_status: "pago", paid_at: new Date().toISOString(), paid_late: o.pay_status === "expirado", mp_payment_id: String(p.id), status: o.status }).eq("id", o.id).neq("pay_status", "pago");
+        if (error) throw error;
+      }
     } else if (["rejected", "cancelled"].includes(p.status) && o.pay_status === "aguardando") {
-      await db.from("orders").update({ mp_payment_id: String(p.id) }).eq("id", o.id);
+      const { error } = await db.from("orders").update({ mp_payment_id: String(p.id) }).eq("id", o.id).eq("pay_status", "aguardando");
+      if (error) throw error;
     }
     return NextResponse.json({ ok: true });
   } catch (e) { console.error("webhook", e); return NextResponse.json({ ok: false }, { status: 500 }); }

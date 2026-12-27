@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { essencial, max } from "@/lib/app/plano";
+import { essencial, max, recursosEssencial } from "@/lib/app/plano";
 import { NextResponse } from "next/server";
 import { lojaCookie } from "@/lib/curStore";
 import { adminDb } from "@/lib/admin";
@@ -35,7 +35,7 @@ function storeCoverVideo(url: unknown, id: number): boolean {
 function clean(cfg: any, storeId?: number) {
   if (!cfg || typeof cfg !== "object") throw new HttpError(400, "Dados inválidos.");
   const c = tipoNorm(stripDataUrls(cfg));
-  delete c.id; delete c.sub; delete c.max; delete c.plano; delete c.assin; delete c.revision; delete c.food3dUsage; delete c.food3dWait;
+  delete c.id; delete c.sub; delete c.max; delete c.recursosEssencial; delete c.plano; delete c.assin; delete c.revision; delete c.food3dUsage; delete c.food3dWait;
   delete c.operacao;
   if (c.nicheSuggestions !== true || c.tipo !== "comida") delete c.nicheSuggestions;
   if (c.logo?.frame) c.logo.frame = frame(c.logo.frame);
@@ -149,7 +149,7 @@ function validarRecursos(c:any, row:any) {
   if (temMax && c.tipo === "comida") { if (c.bancadas) c.bancadas = cleanBancadas(c.bancadas); }
   else if (row?.config?.bancadas) c.bancadas = row.config.bancadas;
   else delete c.bancadas;
-  const erro = validaBiblioteca(c, row, !!row && essencial(row), temMax);
+  const erro = validaBiblioteca(c, row, recursosEssencial(row), temMax);
   if (erro) throw new HttpError(403, erro);
   if (!temMax) {
     for (const key of ["sushi", "pizza"]) {

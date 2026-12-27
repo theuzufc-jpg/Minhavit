@@ -1,9 +1,11 @@
+import { recursosEssencial } from "@/lib/app/plano";
 import { NextResponse } from "next/server";
-import { requireStore, errorResponse } from "@/lib/auth";
+import { requireStore, errorResponse, HttpError } from "@/lib/auth";
 
 export async function GET(req: Request) {
   try {
     const { store, db } = await requireStore();
+    if (!recursosEssencial(store)) throw new HttpError(403, "Reative sua loja para acessar este recurso.");
     const u = new URL(req.url);
     const from = u.searchParams.get("from") ?? new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
     const to = u.searchParams.get("to") ?? new Date().toISOString().slice(0, 10);

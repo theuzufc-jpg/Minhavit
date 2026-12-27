@@ -147,7 +147,7 @@ export const homeMarkup = `
  <article class="price trial">
   <p class="smallcap">Para experimentar</p><h3>Teste grátis</h3>
   <p class="amount">R$ 0 <small>por 18 dias</small></p>
-  <ul><li>Até 15 produtos cadastrados</li><li>Cardápio digital com suas cores</li><li>Recebimento de pedidos</li><li>Pix direto na sua conta</li><li>Sem cartão de crédito</li></ul>
+  <ul><li>Até 15 produtos cadastrados</li><li>Recursos do Essencial: QR de mesa, cupons, caixa e relatórios</li><li>Pedidos e Pix direto na sua conta</li><li>Sem cartão de crédito</li></ul>
   <a class="btn quiet" href="/entrar?criar=1">Criar meu acesso</a>
  </article>
  <article class="price paid">

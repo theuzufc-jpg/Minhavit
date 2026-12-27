@@ -1,3 +1,4 @@
+import { recursosEssencial } from "@/lib/app/plano";
 import { NextResponse } from "next/server";
 import { requireStore, errorResponse, HttpError } from "@/lib/auth";
 
@@ -20,6 +21,7 @@ async function summary(db: any, storeId: number, session: any) {
 export async function GET() {
   try {
     const { store, db } = await requireStore();
+    if (!recursosEssencial(store)) throw new HttpError(403, "Reative sua loja para acessar este recurso.");
     const { data: open } = await db.from("cash_sessions").select("*").eq("store_id", store.id).is("closed_at", null).maybeSingle();
     const { data: past } = await db.from("cash_sessions").select("*").eq("store_id", store.id).not("closed_at", "is", null).order("opened_at", { ascending: false }).limit(10);
     return NextResponse.json({ current: await summary(db, store.id, open), past: past ?? [] });
@@ -29,6 +31,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const { store, db } = await requireStore();
+    if (!recursosEssencial(store)) throw new HttpError(403, "Reative sua loja para acessar este recurso.");
     const b = await req.json();
     const amount = Math.max(0, Math.round(Number(b.amountCents) || 0));
     const { data: open } = await db.from("cash_sessions").select("*").eq("store_id", store.id).is("closed_at", null).maybeSingle();

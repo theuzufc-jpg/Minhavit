@@ -1,11 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { browserDb } from "@/lib/supabase-browser";
 
 export default function LoginForm({ initial = "entrar", erro, next = "/painel" }: { initial?: "entrar" | "criar"; erro?: string; next?: "/painel" | "/equipe" }) {
   const [tab, setTab] = useState<"entrar" | "criar">(initial);
   const [f, setF] = useState({ name: "", email: "", password: "" });
   const [busy, setBusy] = useState(false);
+  const resendAfter = useRef(0);
   const [msg, setMsg] = useState<string | null>(erro ?? null);
 
   const submit = async (e: React.FormEvent) => {
@@ -21,7 +22,7 @@ export default function LoginForm({ initial = "entrar", erro, next = "/painel" }
         return;
       }
       const { error } = await browserDb().auth.signInWithPassword({ email: f.email.trim().toLowerCase(), password: f.password });
-      if (error) throw new Error(/invalid/i.test(error.message) ? "E-mail ou senha errados." : error.message);
+      if (error) throw new Error(error.code === "email_not_confirmed" ? "Confirme seu e-mail antes de entrar. Você pode reenviar o link abaixo." : /invalid/i.test(error.message) ? "E-mail ou senha errados." : error.message);
       window.location.href = next === "/equipe" ? "/equipe" : "/acesso";
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "Erro");
@@ -41,6 +42,24 @@ export default function LoginForm({ initial = "entrar", erro, next = "/painel" }
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "Erro"); setBusy(false);
     }
+  };
+
+  const resend = async () => {
+    if (busy) return;
+    const email = f.email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setMsg("Digite seu e-mail para reenviar a confirmação.");
+    if (Date.now() < resendAfter.current) return setMsg("Aguarde um minuto antes de pedir um novo link.");
+    resendAfter.current = Date.now() + 60_000;
+    setBusy(true);
+    try {
+      const { error } = await browserDb().auth.resend({ type: "signup", email,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${next}` } });
+      if (error?.status === 429) return setMsg("Muitas tentativas de reenvio. Aguarde antes de tentar novamente.");
+      if (error && (!error.status || error.status >= 500)) throw error;
+      setMsg("Se houver uma confirmação pendente, você receberá o link. Confira também a pasta de spam.");
+    } catch {
+      setMsg("Não deu para solicitar o link agora. Tente novamente em instantes.");
+    } finally { setBusy(false); }
   };
 
   const reset = async () => {
@@ -64,9 +83,10 @@ export default function LoginForm({ initial = "entrar", erro, next = "/painel" }
       {tab === "criar" && <label className="lbl">Seu nome<input className="inp" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="name" /></label>}
       <label className="lbl">E-mail<input className="inp" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" placeholder="voce@email.com" /></label>
       <label className="lbl">Senha<input className="inp" type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete={tab === "entrar" ? "current-password" : "new-password"} placeholder="mínimo 8 caracteres" /></label>
-      {msg && <div className="note">{msg}</div>}
+      {msg && <div className="note" role="status">{msg}</div>}
       <button className="btnP" disabled={busy}>{busy ? "Aguarde..." : tab === "entrar" ? "Entrar" : "Criar conta"}</button>
       {tab === "entrar" && <button type="button" className="link" onClick={reset}>Esqueci minha senha</button>}
+      <button type="button" className="link" onClick={resend} disabled={busy}>Reenviar e-mail de confirmação</button>
       <p className="lgTerms">Ao continuar, você concorda com os <a href="/termos">Termos de uso</a> e a <a href="/privacidade">Política de privacidade</a>.</p>
     </form>
   );

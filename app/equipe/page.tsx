@@ -35,7 +35,7 @@ const orderStage=(o:O)=>o.cozinhaPronto&&o.etapa===2?3:o.etapa;
 export default function Equipe(){
  const [data,setData]=useState<D|null>(null),[loja,setLoja]=useState<number|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState<number|null>(null),[mesa,setMesa]=useState(0),[authStatus,setAuthStatus]=useState(0);
  const [view,setView]=useState<"orders"|"tables">("orders"),[stage,setStage]=useState<Stage>(0),[orderError,setOrderError]=useState(""),[updating,setUpdating]=useState(false);
- const seenResponse=useRef(0),shopParam=useRef<number|null>(null),moveToReady=useRef(false);
+ const pendingRefresh=useRef<AbortController|null>(null),shopParam=useRef<number|null>(null),moveToReady=useRef(false);
  const menu=useRef<HTMLDetailsElement>(null);
 
  useEffect(()=>{const n=Number(new URLSearchParams(window.location.search).get("loja"));if(Number.isSafeInteger(n)&&n>0)shopParam.current=n;},[]);
@@ -57,10 +57,15 @@ export default function Equipe(){
   }catch{setSoundError("O som não foi liberado. Confira o volume e tente de novo.");}
   finally{setSoundStarting(false);}
  }
- const refresh=useCallback(async()=>{
-  const ticket=++seenResponse.current, shop=loja||shopParam.current;
+ const refresh=useCallback(async(force=false)=>{
+  // Uma consulta lenta não deve ser invalidada a cada novo tick.
+  if(pendingRefresh.current&&!force)return;
+  pendingRefresh.current?.abort();
+  const request=new AbortController(),shop=loja||shopParam.current;
+  pendingRefresh.current=request;
+  const timeout=setTimeout(()=>request.abort(),15000);
   setUpdating(true);
-  try{const r=await fetch("/api/equipe"+(shop?"?loja="+shop:""),{cache:"no-store"}),d=await r.json();if(ticket!==seenResponse.current)return;if(!r.ok){setAuthStatus(r.status);if(r.status===401||r.status===403)setData(null);throw Error(d.error||"Falha ao carregar pedidos.");}
+  try{const r=await fetch("/api/equipe"+(shop?"?loja="+encodeURIComponent(shop):""),{cache:"no-store",signal:request.signal}),d=await r.json();if(request!==pendingRefresh.current||request.signal.aborted)return;if(!r.ok){setAuthStatus(r.status);if(r.status===401||r.status===403)setData(null);throw Error(d.error||"Falha ao carregar pedidos.");}
    const ids=teamAlertIds(d.orders,d.role,d.tables);
    if(soundOn.current&&audio.current&&hasNewTeamAlert(old.current,ids)){
     try{
@@ -70,15 +75,21 @@ export default function Equipe(){
     }catch{soundOn.current=false;setSound(false);setSoundError("Não deu para tocar o alerta. Toque em Ativar som.");}
    }
    old.current=ids;setData(d);setError("");setAuthStatus(0);setMesa(m=>d.tables.includes(m)?m:0);
-  }catch(e){if(ticket===seenResponse.current)setError(e instanceof Error?e.message:"Erro ao atualizar.");}
-  finally{if(ticket===seenResponse.current)setUpdating(false);}
+  }catch(e){if(request===pendingRefresh.current)setError(request.signal.aborted?"A atualização demorou. Tentaremos de novo automaticamente.":e instanceof Error?e.message:"Erro ao atualizar.");}
+  finally{clearTimeout(timeout);if(request===pendingRefresh.current){pendingRefresh.current=null;setUpdating(false);}}
  },[loja]);
  useEffect(()=>{
   void refresh();
   const whenVisible=()=>{if(!document.hidden)void refresh();};
   const timer=setInterval(whenVisible,5000);
   document.addEventListener("visibilitychange",whenVisible);
-  return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",whenVisible);};
+  window.addEventListener("online",whenVisible);
+  window.addEventListener("pageshow",whenVisible);
+  return()=>{
+   clearInterval(timer);document.removeEventListener("visibilitychange",whenVisible);
+   window.removeEventListener("online",whenVisible);window.removeEventListener("pageshow",whenVisible);
+   pendingRefresh.current?.abort();pendingRefresh.current=null;
+  };
  },[refresh]);
  async function advance(o:O){
   if(busy!==null||!data)return;
@@ -87,7 +98,7 @@ export default function Equipe(){
    const r=await fetch("/api/equipe?loja="+data.active,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:o.dbId,etapa:o.etapa+1})}),v=await r.json();
    if(!r.ok)throw Error(v.error||"Não foi possível avançar.");
   }catch(e){setOrderError(e instanceof Error?e.message:"Falha ao atualizar.");}
-  finally{await refresh();setBusy(null);}
+  finally{await refresh(true);setBusy(null);}
  }
  async function signOut(){
   if(menu.current)menu.current.open=false;
@@ -117,7 +128,7 @@ export default function Equipe(){
   setView("orders");setStage(3);
  }
  function selectShop(id:number){
-  old.current=null;seenResponse.current++;setMesa(0);setStage(0);setView("orders");setOrderError("");setData(null);setLoja(id);
+  old.current=null;pendingRefresh.current?.abort();pendingRefresh.current=null;setMesa(0);setStage(0);setView("orders");setOrderError("");setData(null);setLoja(id);
   window.history.replaceState(null,"","/equipe?loja="+id);
  }
  const selected=(data?.orders||[]).filter(o=>!o.cancelado&&(role!=="garcom"||!mesa||Number(o.entrega?.mesa)===mesa));

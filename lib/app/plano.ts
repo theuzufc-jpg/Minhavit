@@ -21,9 +21,15 @@ export function planState(row: any): PlanState {
   if (now < testeFim) return { st: "teste", testeFim, venc, inicio };
   return { st: "expirado", testeFim, venc, inicio };
 }
-/** Recursos do Essencial liberados? (pago, ou em atraso dentro da tolerância) */
+/** Assinatura paga ou em atraso dentro da tolerância (não inclui teste). */
 export function essencial(row: any) { const s = planState(row).st; return s === "pago" || s === "atrasado"; }
 // Nunca ler a escolha de plano da configuração enviada pelo lojista.
 export function max(row: any) { return row?.plan === "profissional" && essencial(row); }
+/** Os recursos do Essencial também estão disponíveis durante o teste ativo. */
+export function recursosEssencial(row: any) { return !!row && planState(row).st !== "expirado"; }
+/** Configuração normalizada no servidor (inclui compatibilidade com demos antigas). */
+export function configEssencial(cfg: any) {
+  return cfg?.recursosEssencial ?? (cfg?.plano === "Essencial" || cfg?.plano === "Max" || cfg?.max === true);
+}
 /** A loja pode receber pedidos? (teste em andamento ou plano em dia) */
 export function lojaAtiva(row: any) { return planState(row).st !== "expirado"; }
