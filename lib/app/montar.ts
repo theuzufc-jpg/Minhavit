@@ -5,7 +5,7 @@
 
 import { isBancadaId, modeloProduto } from "@/lib/app/bancadas";
 
-export const MT_TIPOS = ["burger", "acai", "marmita", "poke", "salada", "pizza", "sushi", "sushi_base"] as const;
+export const MT_TIPOS = ["burger", "acai", "marmita", "poke", "salada", "pizza", "sushi"] as const;
 const brl = (c: number) => "R$ " + (c / 100).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
 export type MtSel = { k: string; e: number[][] };
@@ -13,7 +13,7 @@ export type MtSel = { k: string; e: number[][] };
 export function precoMontado(s: any, p: any, sel: MtSel): { error: string } | { extra: number; ops: string[]; sel: MtSel } {
   const k = String(sel?.k || "");
   const M = modeloProduto(s, p);
-  if (!(MT_TIPOS as readonly string[]).includes(k) || (["sushi","pizza"].includes(k) && !s?.max) || (k === "sushi_base" && s?.plano !== "Essencial" && s?.max !== true) || !M?.on || p?.mt !== k || s?.tipo !== "comida") return { error: `O item ${p?.n || ""} não pode mais ser montado. Atualize a página.` };
+  if (!(MT_TIPOS as readonly string[]).includes(k) || (["sushi","pizza"].includes(k) && !s?.max) || !M?.on || p?.mt !== k || s?.tipo !== "comida") return { error: `O item ${p?.n || ""} não pode mais ser montado. Atualize a página.` };
   const etapas: any[] = Array.isArray(M.etapas) ? M.etapas : [];
   const pick: number[][] = Array.isArray(sel.e) ? sel.e : [];
   let extra = 0; const ops: string[] = []; const limpo: number[][] = [];
@@ -21,7 +21,7 @@ export function precoMontado(s: any, p: any, sel: MtSel): { error: string } | { 
     const E = etapas[i] || {}; const L: any[] = Array.isArray(E.ops) ? E.ops : [];
     const raw = Array.isArray(pick[i]) ? pick[i] : [];
     const idx: number[] = [];
-    const repeat = (k === "sushi_base" && E.repeat === true) || (k === "sushi" || (k === "burger" && M.bancada === true)) && s.max && !M.classic && E.repeat === true;
+    const repeat = (k === "sushi" || (k === "burger" && M.bancada === true)) && s.max && !M.classic && E.repeat === true;
     for (const n of raw) {
       if (!Number.isInteger(n) || !L[n] || L[n].off === true || (!repeat && idx.includes(n)))
         return { error: "Uma opção da montagem mudou. Confira o pedido." };

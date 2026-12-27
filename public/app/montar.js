@@ -48,10 +48,6 @@
       { n: 'Molho', min: 1, max: 1, free: 0, ops: [O('Mostarda e mel', 0, 'mel'), O('Caesar', 0, 'maionese'), O('Iogurte e ervas', 0, 'maionese-verde'), O('Azeite e limão', 0, 'azeite')] }
     ] }
   };
-  MTDEF.sushi_base = { t: 'Monte seu combinado', e: '🍣', d: 'Pares de sushi, molhos e acompanhamentos.', etapas: [
-    { n: 'Pares de sushi', min: 4, max: 4, free: 0, repeat: true, ops: [O('2 hossomakis de salmão', 600, 'salmao'), O('2 uramakis de salmão', 750, 'sushi'), O('2 sashimis de salmão', 800, 'salmao'), O('2 hots de salmão', 700, 'sushi')] },
-    { n: 'Molhos', min: 0, max: 2, free: 1, ops: [O('Shoyu', 100, 'shoyu'), O('Tarê', 150), O('Gengibre', 200)] }
-  ] };
   var classic = Object.assign({}, MTDEF);
   var visual = window.mpPreparePresets ? window.mpPreparePresets(classic) : {burger:classic.burger, acai:classic.acai};
   var visualKeys = ['burger', 'pizza', 'acai', 'sushi'].filter(function (k) { return !!visual[k]; });
@@ -59,8 +55,7 @@
   function visualMode(s, k) { return s && s.max === true && visualKeys.includes(k); }
   function preset(s, k) { return visualMode(s,k) ? visual[k] : classic[k]; }
   function keys(s) {
-    var current = s && s.max === true ? visualKeys.slice() : ['burger', 'acai'];
-    if(s && (s.plano === 'Essencial'||s.max===true)) current.push('sushi_base');
+    var current = s && s.max === true ? visualKeys : ['burger', 'acai'];
     // As lojas que já usam um dos antigos montadores podem continuar a editá-lo.
     return current.concat(['marmita','poke','salada'].filter(function (k) { return !!(s && s.mt && s.mt[k]); }));
   }
@@ -77,7 +72,7 @@
   function mtCalc(s, p, sel, model) {
     var M = model || productModel(s,p), extra = 0, ops = [], falta = null;
     (M.etapas || []).forEach(function (E, i) {
-      var repeat = (p.mt === 'sushi_base' && E.repeat === true) || (p.mt === 'sushi' || (p.mt === 'burger' && M.bancada === true)) && E.repeat === true && M.classic !== true && (s.max === true || preview);
+      var repeat = (p.mt === 'sushi' || (p.mt === 'burger' && M.bancada === true)) && E.repeat === true && M.classic !== true && (s.max === true || preview);
       var idx = (sel[i] || []).filter(function (n, at, list) { return E.ops[n] && E.ops[n].off !== true && (repeat || list.indexOf(n) === at); }), free = +E.free || 0, nomes = [];
       idx.forEach(function (n, j) { var o = E.ops[n], v = j < free ? 0 : (+o.p || 0); extra += v; nomes.push(o.n + (v ? ' (+' + (typeof brl === 'function' ? brl(v) : 'R$ ' + money(v)) + ')' : '')); });
       if (nomes.length) ops.push(E.n + ': ' + nomes.join(', '));
@@ -99,36 +94,34 @@
     var M = productModel(s,p), D = MTDEF[p.mt] || {}, sel = sh.mt || (sh.mt = M.etapas.map(function () { return []; })), C = mtCalc(s, p, sel), base = p.promo || p.preco || 0;
     var resumo = [];
     M.etapas.forEach(function (E, i) { (sel[i] || []).forEach(function (n) { var o = E.ops[n]; if (o) resumo.push('<span class="mtchip">' + (o.img ? '<i>' + prodImg(o.img, o.n) + '</i>' : '') + esc(o.n) + '</span>'); }); });
-    var guiado = window.mpGuiaTema?.(s,p.mt), vistas = M.etapas.map(function (E, i) {
+    var etapas = M.etapas.map(function (E, i) {
       var ch = sel[i] || [], free = +E.free || 0, max = Math.max(1, +E.max || 1), min = +E.min || 0, ok = ch.length >= min, full = ch.length >= max;
       var q = (sh.mtq || {})[i] || '', L = E.ops.map(function (o, j) { return [o, j]; }).filter(function (x) { return x[0].off !== true && (!q || apNorm(x[0].n).indexOf(apNorm(q)) >= 0); });
       var hint = (min ? 'Escolha ' + (min === max ? min : min + ' a ' + max) : 'Escolha até ' + max) + (free ? ' · ' + (free === 1 ? 'a 1ª é grátis' : 'as ' + free + ' primeiras são grátis') : '');
       return '<div class="pzs mts" id="mte' + i + '"><div class="pzh mth"><span><b>' + (i + 1) + '. ' + esc(E.n) + '</b><small>' + esc(hint) + '</small></span><span class="mtcnt">' + ch.length + '/' + max + '</span>' + (min ? (ok ? '<span class="apok">' + ic('check', 14) + '</span>' : '<span class="apob">Obrigatório</span>') : '<small class="mut">opcional</small>') + '</div>' +
         (E.ops.length > 8 ? '<label class="mtq">' + ic('search', 16) + '<input class="inp" data-in="mtq.' + i + '" value="' + esc(q) + '" placeholder="Buscar em ' + esc(String(E.n).toLowerCase()) + '"></label>' : '') +
         L.map(function (x) {
-          var o = x[0], j = x[1], pos = ch.indexOf(j), on = pos >= 0, repeat = p.mt==='sushi_base' && E.repeat===true, n=repeat?ch.filter(function(a){return a===j}).length:0, gratis = repeat ? ch.length<free : on ? pos < free : ch.length < free, v = +o.p || 0;
+          var o = x[0], j = x[1], pos = ch.indexOf(j), on = pos >= 0, gratis = on ? pos < free : ch.length < free, v = +o.p || 0;
           var pr = v ? (gratis ? '<em class="mtfree"><s>+ ' + brl(v) + '</s> grátis</em>' : '<em>+ ' + brl(v) + '</em>') : '<em class="mtfree">grátis</em>';
-          return (repeat?'<div class="mpg-repeat">':'')+'<button class="pzo mto' + (on ? ' on' : '') + (!on && full && max > 1 ? ' dis' : '') + '" data-act="mtop" data-e="' + i + '" data-o="' + j + '" aria-pressed="' + on + '">' + (o.img ? '<span class="mtim">' + prodImg(o.img, o.n) + '</span>' : '') + '<span class="mtn"><b>' + esc(o.n) + (n ? ' · ' + n + '×' : '') + '</b></span>' + pr + '<i class="mtck' + (max === 1 ? ' rd' : '') + '">' + (repeat ? '+' : on ? ic('check', 15, 3) : '') + '</i></button>' + (repeat ? '<button type="button" class="mpg-minus" data-act="mtop" data-remove="1" data-e="'+i+'" data-o="'+j+'" aria-label="Remover um par de '+esc(o.n)+'" '+(n?'':'disabled')+'>−</button></div>' : '');
+          return '<button class="pzo mto' + (on ? ' on' : '') + (!on && full && max > 1 ? ' dis' : '') + '" data-act="mtop" data-e="' + i + '" data-o="' + j + '" aria-pressed="' + on + '">' + (o.img ? '<span class="mtim">' + prodImg(o.img, o.n) + '</span>' : '') + '<span class="mtn"><b>' + esc(o.n) + '</b></span>' + pr + '<i class="mtck' + (max === 1 ? ' rd' : '') + '">' + (on ? ic('check', 15, 3) : '') + '</i></button>';
         }).join('') + (!L.length ? '<p class="mut">Nada com “' + esc(q) + '”.</p>' : '') + '</div>';
-    });
-    var obs='<label class="lbl" style="margin-top:6px">Alguma observação?<textarea class="inp" data-in="obs" rows="2" placeholder="Ex.: sem cebola, molho à parte">'+esc(sh.obs||'')+'</textarea></label>';
-    var etapas = guiado ? window.mpGuiaHtml(sh,guiado,vistas,M.etapas.map(function(e){return e.n;}),'<h3>Revise sua montagem</h3><ul class="mpg-review">'+C.ops.map(function(o){return '<li>'+esc(o)+'</li>';}).join('')+'</ul>'+obs,M.etapas.map(function(e,i){return (sel[i]||[]).length<(+e.min||0)?'Complete “'+e.n+'” antes de continuar.':'';})) : vistas.join('')+obs;
+    }).join('');
     var tot = (base + C.extra) * sh.qtd, closed = !isOpen(s);
-    var foot = '<div class="pzfoot mtfoot">' + (closed ? '<div class="pzclosed">' + esc(openTxt(s)) + ' · você pode montar a sacola e agendar.</div>' : '') + '<div class="pzfr"><div class="stp pzq"><button data-act="qm" aria-label="Menos">−</button><b>' + sh.qtd + '</b><button data-act="qp" aria-label="Mais">+</button></div>' + (guiado && sh.guiaEtapa<vistas.length?'<output class="mpg-pending-total">'+brl(tot)+'</output>':C.falta ? '<button class="go apmiss" data-act="mtfalta">' + esc(C.falta.t.charAt(0).toUpperCase() + C.falta.t.slice(1)) + '</button>' : '<button class="go" data-act="mtadd">Adicionar <span>' + brl(tot) + '</span></button>') + '</div></div>';
+    var foot = '<div class="pzfoot mtfoot">' + (closed ? '<div class="pzclosed">' + esc(openTxt(s)) + ' · você pode montar a sacola e agendar.</div>' : '') + '<div class="pzfr"><div class="stp pzq"><button data-act="qm" aria-label="Menos">−</button><b>' + sh.qtd + '</b><button data-act="qp" aria-label="Mais">+</button></div>' + (C.falta ? '<button class="go apmiss" data-act="mtfalta">' + esc(C.falta.t.charAt(0).toUpperCase() + C.falta.t.slice(1)) + '</button>' : '<button class="go" data-act="mtadd">Adicionar <span>' + brl(tot) + '</span></button>') + '</div></div>';
     return '<div class="scrim" data-act="closesheet"><div class="sheet ps pzsheet mtsheet ' + (typeof sfCls === 'function' ? sfCls(s) : 't-' + s.template) + '" style="' + vars(s) + '" data-stop="1" role="dialog" aria-label="' + esc(D.t || 'Montar') + ' ' + esc(p.n) + '"><button class="x" data-act="closesheet" aria-label="Fechar">×</button><div class="pzimg">' + prodImg(p.img, p.n) + '</div><div class="pzbody"><small class="pzk">' + esc(String(M.t || 'Monte o seu').toUpperCase()) + '</small><h2>' + esc(p.n) + '</h2>' + (p.d ? '<p class="mut">' + esc(p.d) + '</p>' : '') + (base ? '<p class="mtbase">A partir de <b>' + brl(base) + '</b> + o que você escolher</p>' : '') +
-      (resumo.length ? '<div class="mtres"><small>Seu pedido até agora</small><div>' + resumo.join('') + '</div></div>' : '') + etapas + '</div>' + foot + '</div></div>';
+      (resumo.length ? '<div class="mtres"><small>Seu pedido até agora</small><div>' + resumo.join('') + '</div></div>' : '') + etapas +
+      '<label class="lbl" style="margin-top:6px">Alguma observação?<textarea class="inp" data-in="obs" rows="2" placeholder="Ex.: sem cebola, molho à parte">' + esc(sh.obs || '') + '</textarea></label></div>' + foot + '</div></div>';
   };
   Object.assign(ACT, {
     mtop: function (d) {
       var sh = UI.sheet, s = store(sh.sid), p = s.prods.find(function (x) { return x.id === sh.pid; }), E = productModel(s,p).etapas[+d.e], ch = sh.mt[+d.e], j = +d.o, max = Math.max(1, +E.max || 1), at = ch.indexOf(j);
-      if(p.mt==='sushi_base'&&E.repeat===true){if(d.remove){if(at>=0)ch.splice(ch.lastIndexOf(j),1);}else if(ch.length<max&&E.ops[j]&&E.ops[j].off!==true)ch.push(j);else toast('Em “'+E.n+'” dá para escolher até '+max);return;}
       if (E.repeat === true && p.mt === 'sushi' && s.max === true && !productModel(s,p).classic && !d.remove && ch.length < max) ch.push(j);
       else if (at >= 0) ch.splice(at, 1);
       else if (max === 1) { ch.length = 0; ch.push(j); }
       else if (ch.length < max) ch.push(j);
       else { toast('Em “' + E.n + '” dá para escolher até ' + max); return; }
       /* etapa completa: rola para a próxima */
-      if (max === 1 && at < 0 && !window.mpGuiaTema?.(s,p.mt)) setTimeout(function () { var el = document.getElementById('mte' + (+d.e + 1)); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+      if (max === 1 && at < 0) setTimeout(function () { var el = document.getElementById('mte' + (+d.e + 1)); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
     },
     mtfalta: function () {
       var sh = UI.sheet, s = store(sh.sid), p = s.prods.find(function (x) { return x.id === sh.pid; }), C = mtCalc(s, p, sh.mt);
@@ -162,8 +155,8 @@
       keys(s).map(function (k) {
         var D = preset(s,k), M = mt[k], on = !!(M && M.on), expanded = on && aberto === k, n = s.prods.filter(function (p) { return p.mt === k; }).length;
         return '<div class="mtrow"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:12px"><span><b>' + D.e + ' ' + esc(D.t) + '</b><small class="mut">' + esc(D.d) + (on ? ' · ' + (n ? n + ' ite' + (n > 1 ? 'ns' : 'm') + ' usando' : 'nenhum item ligado ainda') : '') + '</small></span><button class="sw' + (on ? ' on' : '') + '" data-act="mton" data-v="' + k + '" aria-label="' + esc(D.t) + '" aria-pressed="' + on + '"></button></div>' +
-          (on ? '<button class="btn sm" data-act="mtedit" data-v="' + k + '" aria-expanded="' + expanded + '" aria-controls="mt-editor-' + k + '" style="align-self:flex-start;margin-top:8px">' + (expanded ? 'Fechar configuração' : 'Configurar etapas e preços') + '</button>' : '') + (expanded ? editor(s, k) : '') + (on && ['burger','sushi_base'].includes(k) ? (window.mpGuiaOpcoes?.(s,k)||'') : '') + '</div>';
-      }).join('') + (s.pz?.on ? '<div class="mtrow"><b>🍕 Pizza por tamanho e sabores</b>'+(window.mpGuiaOpcoes?.(s,'pizza')||'')+'</div>' : '') + '</section>';
+          (on ? '<button class="btn sm" data-act="mtedit" data-v="' + k + '" aria-expanded="' + expanded + '" aria-controls="mt-editor-' + k + '" style="align-self:flex-start;margin-top:8px">' + (expanded ? 'Fechar configuração' : 'Configurar etapas e preços') + '</button>' : '') + (expanded ? editor(s, k) : '') + '</div>';
+      }).join('') + '</section>';
   }
   function bancadaEditor(s,k,M) {
     if(window.mpBancadaProduto || s.max!==true || !window.MP_SCENE_PRESETS?.[k]) return '';

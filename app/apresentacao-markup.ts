@@ -153,7 +153,7 @@ export const homeMarkup = `
  <article class="price paid">
   <p class="smallcap">Para vender todo dia</p><h3>Essencial</h3>
   <p class="amount">R$ ${essencial} <small>/mês</small></p>
-  <ul><li>Produtos ilimitados e modelos de cardápio</li><li><b>Montador em etapas</b> com temas para <a href="/exemplo-montador/burger">hambúrguer</a>, <a href="/exemplo-montador/pizza">pizza</a> e <a href="/exemplo-montador/sushi">sushi</a></li><li>Modelos da biblioteca 3D em até <b>3 produtos</b></li><li>Pedidos por QR Code na mesa e comanda impressa</li><li>Mensagens prontas no WhatsApp</li><li>Cupons, fidelidade e desconto no Pix</li><li>Caixa e relatórios de venda</li></ul>
+  <ul><li>Produtos ilimitados e modelos de cardápio</li><li><b>Montador clássico</b> com opções e adicionais</li><li>Modelos da biblioteca 3D em até <b>3 produtos</b></li><li>Pedidos por QR Code na mesa e comanda impressa</li><li>Mensagens prontas no WhatsApp</li><li>Cupons, fidelidade e desconto no Pix</li><li>Caixa e relatórios de venda</li></ul>
   <a class="btn" href="/entrar?criar=1">Começar o teste grátis</a>
  </article>
  <article class="price mx-plan">
