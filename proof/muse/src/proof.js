@@ -79,7 +79,7 @@ export async function buildProof(issuer,state,{testClient}={}){
     if(i.uid!==req.params.uid)return res.sendStatus(403);
     const csrf=`<input type="hidden" name="csrf" value="${formToken(interactionForm(i))}">`;
     if(i.prompt.name==='login'){
-      return res.send(html('Entrar na Mypeddi de teste',`<p>Conta fictícia independente. Não informe seu e-mail, senha real ou dados da sua loja.</p><form method="post">${csrf}<label>Identificador fictício<input name="alias" pattern="[a-zA-Z0-9_-]{6,40}" required autocomplete="off"></label><label>Senha exclusiva desta prova<input type="password" name="password" minlength="12" maxlength="96" required autocomplete="new-password"></label><label><input name="adulto" type="checkbox" value="sim" required> Tenho 18 anos ou mais.</label><br><button name="mode" value="criar">Criar login fictício</button><button class="plain" name="mode" value="entrar">Entrar no login de teste</button></form>`));
+      return res.send(html('Entrar na Mypeddi de teste',`<p>Conta fictícia independente. Não informe seu e-mail, senha real ou dados da sua loja.</p><form method="post">${csrf}<label for="alias">Identificador fictício</label><br><small id="alias-hint">Exemplo: <strong>brasa.teste</strong>. Use de 6 a 40 caracteres: letras sem acento, números, ponto, hífen ou sublinhado. Não use e-mail.</small><input id="alias" name="alias" minlength="6" maxlength="40" placeholder="brasa.teste" required autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="alias-hint"><label for="password">Senha exclusiva desta prova</label><br><small id="password-hint">De 12 a 96 caracteres. Não é obrigatório incluir número, maiúscula ou símbolo. Não use uma senha real.</small><input id="password" type="password" name="password" minlength="12" maxlength="96" required autocomplete="new-password" aria-describedby="password-hint"><label><input name="adulto" type="checkbox" value="sim" required> Tenho 18 anos ou mais.</label><br><button name="mode" value="criar">Criar login fictício</button><button class="plain" name="mode" value="entrar">Entrar no login de teste</button></form>`));
     }
     if(i.prompt.name!=='consent')return res.sendStatus(400);
     return res.send(html('Autorizar somente leitura',`<p>O aplicativo solicitou a confirmação do vínculo fictício. Ele receberá apenas o nome da loja de teste, seu cargo de Dono e a permissão de leitura. Nenhuma venda ou cliente será compartilhado.</p><form method="post">${csrf}<button name="mode" value="permitir">Permitir leitura</button><button class="plain" name="mode" value="recusar">Recusar</button></form>`));
@@ -89,8 +89,13 @@ export async function buildProof(issuer,state,{testClient}={}){
     if(i.uid!==req.params.uid||!validForm(req.body?.csrf,interactionForm(i)))return res.status(403).send('Formulário expirado ou inválido. Abra o link de autorização novamente.');
     const {mode,alias,password,adulto}=req.body;
     if(i.prompt.name==='login'){
-      if(adulto!=='sim'||typeof alias!=='string'||!/^[a-zA-Z0-9_-]{6,40}$/.test(alias)||typeof password!=='string'||password.length<12||password.length>96||!['criar','entrar'].includes(mode))return res.status(400).send('Use apenas um login fictício válido e confirme a idade mínima.');
-      const accountId=hash(alias.toLowerCase());
+      const loginError=(status,message)=>res.status(status).send(html('Confira o login de teste',`<p role="alert">${escaped(message)}</p><a href="/prova/autorizar/${escaped(i.uid)}">Voltar ao formulário</a>`));
+      const normalized=typeof alias==='string'?alias.trim().toLowerCase():'';
+      if(adulto!=='sim')return loginError(400,'Marque a confirmação de 18 anos ou mais para testar.');
+      if(!/^[a-z0-9._-]{6,40}$/.test(normalized))return loginError(400,'Identificador inválido. Use de 6 a 40 caracteres: letras sem acento, números, ponto, hífen ou sublinhado. Exemplo: brasa.teste. Não use e-mail.');
+      if(typeof password!=='string'||password.length<12||password.length>96)return loginError(400,'A senha de teste precisa ter de 12 a 96 caracteres, sem exigência de número, maiúscula ou símbolo.');
+      if(!['criar','entrar'].includes(mode))return loginError(400,'Escolha Criar login fictício ou Entrar no login de teste.');
+      const accountId=hash(normalized);
       const limits=await state.change(s=>{
         const k=hash(i.uid);
         const count=(readRow(s,'Attempts',k)??0)+1; putRow(s,'Attempts',k,count,600);return count;
@@ -104,8 +109,8 @@ export async function buildProof(issuer,state,{testClient}={}){
           if(readRow(s,'FixtureAccount',accountId))return false;
           putRow(s,'FixtureAccount',accountId,{salt,digest:digest.toString('base64url')},86400);return true;
         });
-        if(!saved)return res.status(409).send('Identificador de teste já usado. Volte e escolha outro.');
-      }else if(!current||!timingSafeEqual(digest,Buffer.from(current.digest,'base64url')))return res.status(401).send('Login fictício inválido.');
+        if(!saved)return loginError(409,'Identificador de teste já usado. Escolha outro ou toque em Entrar no login de teste se já tiver criado o seu.');
+      }else if(!current||!timingSafeEqual(digest,Buffer.from(current.digest,'base64url')))return loginError(401,'Identificador ou senha incorretos. Se é a primeira vez, toque em Criar login fictício.');
       return provider.interactionFinished(req,res,{login:{accountId}},{mergeWithLastSubmission:false});
     }
     if(i.prompt.name!=='consent'||!i.session?.accountId)return res.sendStatus(400);

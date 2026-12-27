@@ -5,7 +5,7 @@ Aplicação isolada, não importada pelo site da Mypeddi. Sem conexão com Supab
 **5 minutos (um lojista de 18+ com seu próprio Muse):**
 
 1. No app Muse, peça um conector personalizado MCP Streamable HTTP com OAuth e registro dinâmico; passe a URL HTTPS exata do preview seguida de `/mcp`. Não passe credenciais no chat.
-2. Abra a tela “Entrar na Mypeddi de teste” indicada pelo Muse. Crie um identificador fictício e uma senha nova só para a prova. Não digite e-mail de verdade nem uma senha usada em outro serviço.
+2. Abra a tela “Entrar na Mypeddi de teste” indicada pelo Muse. Crie um identificador fictício (por exemplo, `brasa.teste`; de 6 a 40 caracteres, sem e-mail) e uma senha nova de 12 a 96 caracteres só para a prova. Não digite e-mail de verdade nem uma senha usada em outro serviço.
 3. Confirme somente leitura. No Muse pergunte: “Qual loja, cargo e leitura foram autorizados?”. Esperado: Hamburgueria Horizonte (fictícia), Dono, somente leitura.
 4. No mesmo navegador acesse `/prova/desconectar`, clique em “Revogar acesso agora” e repita a pergunta. Peça ao Muse que chame a ferramenta novamente, em vez de repetir a mensagem anterior. Reconectar exige login/consentimento novo.
 5. Se o Muse não abrir a tela, ou falhar na volta, anote o texto exato do erro sem copiar a URL se ela contiver parâmetros, códigos ou tokens.
