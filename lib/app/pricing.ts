@@ -93,7 +93,7 @@ export function priceOrder(s: any, cart: CartLine[], ck: Ck, opts: { mpOk: boole
     if (!p || p.ativo === false) return fail("Um item da sacola não está mais disponível. Atualize a página.");
     if (!itemOrderable(p.itemHours, placedAt)) return fail(`“${p.n}” está fora do horário para pedidos. Retire o item da sacola.`);
     const qtd = Math.max(1, Math.min(99, Math.floor(Number(line.qtd) || 1)));
-    if ((p.mt === "sushi" || p.mt === "pizza") && !s.max) return fail("Montagem indisponível. Atualize o cardápio.");
+    if (((p.mt === "sushi" || p.mt === "pizza") && !s.max) || (p.mt === "sushi_base" && s.plano !== "Essencial" && s.max !== true)) return fail("Montagem indisponível. Atualize o cardápio.");
     if ((bancada || (p.mt && s.mt?.[p.mt]?.on && s.tipo === "comida")) && (!(line.sel as any)?.mt || (line.sel as any)?.pz)) return fail("Complete a montagem de " + p.n + ".");
     const Z = s.pz; const pzSel = (line.sel as any)?.pz;
     if (Z?.on && s.tipo === "comida" && Array.isArray(p.pz) && pzSel) {

@@ -132,7 +132,7 @@ pConfig = function (s) {
 /* ---------- Meu plano (mensalidade da MINHAVIT) ---------- */
 var PLANS = [
   { n: 'Teste grátis', m: 0, a: 0, f: ['18 dias para testar', 'Até 15 produtos', 'Pedidos e Pix direto na sua conta', 'Designs de cardápio', 'Entregas por bairro e retirada'] },
-  { n: 'Essencial', m: 7990, a: 79900, f: ['Produtos ilimitados', 'Montadores clássicos', 'Até 3 produtos com 3D da biblioteca', 'Pedidos por QR Code na mesa', 'Comanda impressa e WhatsApp', 'Cupons, desconto no Pix e fidelidade', 'Relatórios, caixa e extrato'] },
+  { n: 'Essencial', m: 7990, a: 79900, f: ['Produtos ilimitados', 'Montador em etapas com temas ou lista clássica', 'Até 3 produtos com 3D da biblioteca', 'Pedidos por QR Code na mesa', 'Comanda impressa e WhatsApp', 'Cupons, desconto no Pix e fidelidade', 'Relatórios, caixa e extrato'] },
   { n: 'Max', m: 12990, a: 129900, f: ['Tudo do Essencial', '4 montadores visuais · Hambúrguer, açaí, sushi e pizza', 'Prévia animada a cada escolha', 'Biblioteca de ingredientes', 'Cadastro de ingredientes próprios', 'Até 10 produtos com 3D da biblioteca'] }
 ];
 function paidPlan(name) {

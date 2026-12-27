@@ -123,6 +123,8 @@ export function publicConfig(cfg: any) {
     if (Array.isArray(c.prods)) c.prods = c.prods.filter((p:any)=>p.mt !== "pizza" && p.mt !== "sushi");
   }
   if (c.plano !== "Essencial" && !c.max) { /* no teste grátis, recursos do Essencial não aparecem para o cliente */
+    if (c.mt) delete c.mt.sushi_base;
+    if (Array.isArray(c.prods)) c.prods = c.prods.filter((p:any)=>p.mt !== "sushi_base");
     if (c.rec?.cupons) c.rec.cupons.list = [];
     if (c.rec?.fid) c.rec.fid.on = false;
     if (c.rec?.mesa) c.rec.mesa.on = false;

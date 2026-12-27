@@ -40,7 +40,7 @@
   }
   var data = window.MV_REAL || {}, s = data.store;
   if (window.MV_MODE !== 'loja' || !s || data.mesa || data.balcao || s.tipo !== 'comida') return;
-  var key = 'mp:bag:1:' + s.id;
+  var key = window.MV_IS_DEMO ? 'mp:demo-bag:2:' + s.id + ':' + location.pathname + location.search : 'mp:bag:1:' + s.id;
   var items = function () { return UI.cart.filter(function (i) { return i.sid === s.id; }); };
   var originalCart = cartHTML;
   cartHTML = function () {

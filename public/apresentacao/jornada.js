@@ -37,6 +37,7 @@
   }
   function render(focus = true) {
     const s = states[step];
+    $('launch-trial').hidden = step !== states.length - 1;
     $('screen-label').textContent = s.screen; $('scene-title').textContent = s.title;
     $('scene-help').textContent = s.help; $('badge').textContent = s.status; $('next').textContent = s.action;
     parts.forEach((el, i) => {

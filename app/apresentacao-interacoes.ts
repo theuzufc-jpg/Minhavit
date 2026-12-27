@@ -163,10 +163,11 @@ picks.forEach(b=>b.addEventListener('click',()=>{setModel(b.dataset.m3d);open3d(
 
 // Barra fixa: aparece depois do topo e some perto do fim.
 const bar=$('#stickybar'), heroEl=$('.start'), endEl=$('.end');
-let pastHero=false, atEnd=false;
-const upd=()=>{const on=pastHero&&!atEnd;bar.classList.toggle('on',on);bar.setAttribute('aria-hidden',String(!on));for(const a of bar.querySelectorAll('a'))a.tabIndex=on?0:-1;};
+let pastHero=false, atEnd=false, atBuilder=false;
+const upd=()=>{const on=pastHero&&!atEnd&&!atBuilder;bar.classList.toggle('on',on);bar.setAttribute('aria-hidden',String(!on));for(const a of bar.querySelectorAll('a'))a.tabIndex=on?0:-1;};
 new IntersectionObserver(es=>{pastHero=!es[0].isIntersecting;upd();}).observe(heroEl);
 new IntersectionObserver(es=>{atEnd=es[0].isIntersecting;upd();}).observe(endEl);
+new IntersectionObserver(es=>{atBuilder=es[0].isIntersecting;upd();},{rootMargin:'-15% 0px -10% 0px'}).observe($('#montadores'));
 $('#demo-form').addEventListener('submit',e=>{
  e.preventDefault();
  const f=new FormData(e.currentTarget), get=k=>String(f.get(k)||'').trim();
