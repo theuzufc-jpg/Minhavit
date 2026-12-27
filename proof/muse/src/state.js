@@ -1,4 +1,4 @@
-import {get,put,BlobPreconditionFailedError} from '@vercel/blob';
+import {get,head,put,BlobPreconditionFailedError,BlobNotFoundError} from '@vercel/blob';
 import {errors} from 'oidc-provider';
 
 const file='muse-proof/sandbox-state-v1.json';
@@ -11,10 +11,17 @@ export function memoryState() {
 }
 export function blobState(){
   const read=async()=>{
-    const item=await get(file,{access:'private',useCache:false});
-    if(!item)return {value:fresh(),etag:null};
-    if(item.statusCode!==200||!item.blob.etag)throw Error('Estado de teste indisponível');
-    return {value:await new Response(item.stream).json(),etag:item.blob.etag};
+    for(let i=0;i<6;i++){
+      let before;
+      try{before=await head(file)}catch(e){if(e instanceof BlobNotFoundError)return {value:fresh(),etag:null};e.proofStage='blob-head';throw e}
+      const item=await get(file,{access:'private',useCache:false});
+      if(!item||item.statusCode!==200)throw Error('Estado de teste indisponível');
+      const value=await new Response(item.stream).json();
+      const after=await head(file);
+      // CAS must use the version supplied by the Blob API, not the download response ETag.
+      if(before.etag&&before.etag===after.etag)return {value,etag:after.etag};
+    }
+    throw Error('Versão do estado de teste indisponível');
   };
   return {async read(){return (await read()).value},async change(edit){
     for(let i=0;i<8;i++){
@@ -27,7 +34,7 @@ export function blobState(){
       try{
         await put(file,json,{access:'private',contentType:'application/json',cacheControlMaxAge:60,addRandomSuffix:false,...(etag?{ifMatch:etag}:{allowOverwrite:false})});
         return result;
-      }catch(e){if(!(e instanceof BlobPreconditionFailedError||(!etag&&/already exists/i.test(e?.message))))throw e;}
+      }catch(e){if(!(e instanceof BlobPreconditionFailedError||(!etag&&/already exists/i.test(e?.message)))){e.proofStage='blob-write';throw e;}}
     }
     throw Error('Prova ocupada; tente novamente');
   }};

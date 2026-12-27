@@ -1,6 +1,6 @@
 import express from 'express';
 import Provider,{errors} from 'oidc-provider';
-import {randomBytes,createHash,scryptSync,timingSafeEqual,generateKeyPairSync} from 'node:crypto';
+import {randomBytes,createHash,createHmac,scryptSync,timingSafeEqual,generateKeyPairSync} from 'node:crypto';
 import {adapter,readRow,putRow,revokeRows} from './state.js';
 const SCOPE='mypeddi.read';
 const PROFILE=Object.freeze({loja:'Hamburgueria Horizonte (fictícia)',cargo:'Dono',permissao:'somente leitura'});
@@ -16,7 +16,7 @@ const urlreq=(req)=>String(req.originalUrl).split('?')[0];
 export async function buildProof(issuer,state,{testClient}={}){
   const resource=issuer+'/mcp', secure=new URL(issuer).protocol==='https:';
   const app=express(); app.disable('x-powered-by'); app.set('trust proxy',1);
-  app.use((req,res,next)=>{res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https:; frame-ancestors 'none'; base-uri 'none'"});next()});
+  app.use((req,res,next)=>{res.set({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https:; frame-ancestors 'none'; base-uri 'none'"});next()});
   let {config}=await state.read();
   if(!config){
     const privateKey=generateKeyPairSync('rsa',{modulusLength:2048}).privateKey.export({format:'jwk'});
@@ -42,9 +42,22 @@ export async function buildProof(issuer,state,{testClient}={}){
     findAccount:async(_ctx,id)=>readRow(await state.read(),'FixtureAccount',id)?{accountId:id,claims:async()=>({sub:id})}:undefined,
   });
   provider.proxy=true;
+  provider.on('server_error',(ctx,e)=>{
+    const n=String(e?.name??'Error').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,45);
+    const name=safeStage(e);
+    ctx.set('X-Proof-Error',n+':'+name);
+  });
+  function safeStage(e){
+    const m=String(e?.message??'');
+    if(e?.proofStage)return e.proofStage;
+    if(/body|json|stream|parse/i.test(m))return 'request-body';
+    if(/estado|ocupada|limite da prova/i.test(m))return 'state';
+    return 'provider';
+  }
   const browserForm=express.urlencoded({extended:false,limit:'6kb',parameterLimit:10});
   function sameOrigin(req,res,next){
-    if(req.get('origin')!==issuer||req.get('sec-fetch-site')==='cross-site')return res.status(403).send('Origem não autorizada');
+    const origin=req.get('origin');
+    if((origin&&origin!=='null'&&origin!==issuer)||req.get('sec-fetch-site')==='cross-site')return res.status(403).send('Origem não autorizada');
     next();
   }
   app.get('/',(_req,res)=>res.send(html('Prova de conexão',`<p>Conector somente leitura. Esta página não está ligada à Mypeddi de produção.</p><ol><li>No app Muse, uma pessoa adulta pede um conector remoto MCP com login OAuth, usando <code>${escaped(resource)}</code>.</li><li>Abra o link do Muse. Crie um login fictício na tela da Mypeddi e autorize leitura. Não use senha, e-mail ou dados de uma loja real.</li><li>Peça ao Gerente Mypeddi: “Qual loja e cargo foram autorizados?”</li><li>Neste mesmo navegador, <a href="/prova/desconectar">revogue o acesso</a> e repita a consulta.</li></ol><p>Só existe uma ferramenta: conferir vínculo de teste. Sem pedidos, vendas ou dados reais.</p>`)));
@@ -52,11 +65,19 @@ export async function buildProof(issuer,state,{testClient}={}){
   app.get('/.well-known/oauth-protected-resource/mcp',(_req,res)=>res.json({resource,authorization_servers:[issuer],scopes_supported:[SCOPE],bearer_methods_supported:['header'],resource_name:'Gerente Mypeddi (prova)'}));
   app.get('/.well-known/oauth-protected-resource',(_req,res)=>res.redirect(307,'/.well-known/oauth-protected-resource/mcp'));
   app.get('/.well-known/oauth-authorization-server',(req,res)=>{req.url='/.well-known/openid-configuration';return provider.callback()(req,res)});
-  const formGuard=(req)=> req.body && typeof req.body.csrf==='string'&&req.body.csrf===req.params.uid;
+  // Some in-app browsers omit Origin or send an opaque origin on form navigation.
+  // Require a server-generated proof tied to the current signed OAuth interaction
+  // (or to the private browser revocation handle), independently of those headers.
+  const formToken=(context)=>createHmac('sha256',config.keys[0]).update(context).digest('base64url');
+  function validForm(value,context){
+    if(typeof value!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(value))return false;
+    return timingSafeEqual(Buffer.from(value),Buffer.from(formToken(context)));
+  }
+  const interactionForm=(i)=>'interaction:'+i.uid+':'+i.prompt.name;
   app.get('/prova/autorizar/:uid',async(req,res)=>{
     const i=await provider.interactionDetails(req,res);
     if(i.uid!==req.params.uid)return res.sendStatus(403);
-    const csrf=`<input type="hidden" name="csrf" value="${escaped(i.uid)}">`;
+    const csrf=`<input type="hidden" name="csrf" value="${formToken(interactionForm(i))}">`;
     if(i.prompt.name==='login'){
       return res.send(html('Entrar na Mypeddi de teste',`<p>Conta fictícia independente. Não informe seu e-mail, senha real ou dados da sua loja.</p><form method="post">${csrf}<label>Identificador fictício<input name="alias" pattern="[a-zA-Z0-9_-]{6,40}" required autocomplete="off"></label><label>Senha exclusiva desta prova<input type="password" name="password" minlength="12" maxlength="96" required autocomplete="new-password"></label><label><input name="adulto" type="checkbox" value="sim" required> Tenho 18 anos ou mais.</label><br><button name="mode" value="criar">Criar login fictício</button><button class="plain" name="mode" value="entrar">Entrar no login de teste</button></form>`));
     }
@@ -65,7 +86,7 @@ export async function buildProof(issuer,state,{testClient}={}){
   });
   app.post('/prova/autorizar/:uid',sameOrigin,browserForm,async(req,res)=>{
     const i=await provider.interactionDetails(req,res);
-    if(i.uid!==req.params.uid||!formGuard(req))return res.sendStatus(403);
+    if(i.uid!==req.params.uid||!validForm(req.body?.csrf,interactionForm(i)))return res.status(403).send('Formulário expirado ou inválido. Abra o link de autorização novamente.');
     const {mode,alias,password,adulto}=req.body;
     if(i.prompt.name==='login'){
       if(adulto!=='sim'||typeof alias!=='string'||!/^[a-zA-Z0-9_-]{6,40}$/.test(alias)||typeof password!=='string'||password.length<12||password.length>96||!['criar','entrar'].includes(mode))return res.status(400).send('Use apenas um login fictício válido e confirme a idade mínima.');
@@ -111,11 +132,11 @@ export async function buildProof(issuer,state,{testClient}={}){
   app.get('/prova/desconectar',async(req,res)=>{
     const link=cookies(req)[cookieName(secure)];
     const v=link&&readRow(await state.read(),'Disconnect',hash(link));
-    return res.send(html('Desconectar a prova',v?`<form method="post"><p>Revoga a autorização concedida neste navegador.</p><button>Revogar acesso agora</button></form>`:'<p>Nenhum vínculo ativo neste navegador.</p>'));
+    return res.send(html('Desconectar a prova',v?`<form method="post"><input type="hidden" name="csrf" value="${formToken('disconnect:'+link)}"><p>Revoga a autorização concedida neste navegador.</p><button>Revogar acesso agora</button></form>`:'<p>Nenhum vínculo ativo neste navegador.</p>'));
   });
-  app.post('/prova/desconectar',sameOrigin,async(req,res)=>{
+  app.post('/prova/desconectar',sameOrigin,browserForm,async(req,res)=>{
     const link=cookies(req)[cookieName(secure)];
-    if(!link)return res.sendStatus(403);
+    if(!link||!validForm(req.body?.csrf,'disconnect:'+link))return res.status(403).send('Formulário de revogação inválido. Abra a página novamente.');
     const ok=await state.change(s=>{
       const k=hash(link),v=readRow(s,'Disconnect',k);
       if(!v)return false;
