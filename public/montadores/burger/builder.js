@@ -4,6 +4,13 @@ const phone=matchMedia('(max-width:950px),(max-aspect-ratio:11/10)')
 const demo=()=>[0,3,1,2,7]
 const shop=menuCart()?.getBuilderConfig?.('burger');
 if(shop)for(const option of catalog){const role=isBread(option.id)?'bread':isSide(option.id)?'sides':isSauce(option.id)?'sauces':'fill',item=shop.prices?.[role+':'+option.id];if(item){option.price=item.price;option.off=!item.enabled}}
+for(const stage of shop?.stages||[])for(const op of stage.ops){
+ if(op.off||!/^([bx]):[0-9]+$/.test(op.r))continue;
+ const id=catalog.length,group={sides:2,sauces:1}[stage.id]||0;
+ catalog.push({id,key:op.r,kind:['core','sauce','side'][group],name:esc(String(op.n)),price:op.p,scale:.84,art:studioArt('burger',op)});
+ if(stage.id==='bread')breads.push(id);
+ groups[group].push(id)
+}
 const firstBread=()=>breads.find(i=>!catalog[i]?.off)??0
 const startRecipe=r=>{r=r.filter(i=>!catalog[i]?.off);if(!r.some(isBread))r.unshift(firstBread());return r}
 let brand=shop?{...getBrand(),name:shop.brand,theme:shop.theme,color:shop.color,logo:''}:getBrand(), recipe=startRecipe(location.search.includes('inicio=zero')?[0]:demo()),stackHistory=[],tab=0,mode='make'
@@ -52,7 +59,7 @@ function fly(el,origin,delay=0){
 function sauce(el,id,index,origin){
  const key='stripe'+(++pourId)
  const d=['M28 20 C20 19 12 27 23 28 C48 27 57 21 76 23 Q89 25 80 30 C53 40 38 36 14 45 Q6 51 17 51 C40 53 69 40 85 43 Q95 46 84 51 C64 58 33 56 17 68 Q11 75 25 73 C42 73 66 62 77 65 Q85 68 75 71 Q50 79 39 84','M50 50 C66 37 70 66 48 66 C19 64 19 28 51 27 C88 25 94 78 51 81 C3 85 1 13 54 11 C77 10 91 30 89 49'][index%2]
- const color=sauceColors[id-36]
+ const color=sauceColors[id-36]||'#efb455'
  el.innerHTML='<svg viewBox="0 0 100 100"><defs><path id="'+key+'" d="'+d+'" pathLength="1"/></defs><g stroke-dasharray="1 1"><use href="#'+key+'" stroke="#34180075" stroke-width="5.2" y=".7"/><use href="#'+key+'" stroke="'+color+'" stroke-width="5.2"/><use href="#'+key+'" stroke="#32070030" stroke-width="1.25" y="1.6"/><use href="#'+key+'" stroke="#ffffff42" stroke-width="1.6" y="-.7"/><use href="#'+key+'" stroke="#ffffff70" stroke-width=".5" y="-1.1"/></g></svg>'
  if(!origin||!motion)return
  const path=el.querySelector('path'),group=el.querySelector('g'),r=el.getBoundingClientRect(),b=document.createElement('div')
@@ -92,7 +99,7 @@ function draw(add=-1,origin,opening=false){
 
 }
 function summary(r,edit=false){
- return '<div class="ticket">'+[...new Set(r)].map(i=>'<div class="line">'+food(i)+'<span>'+(qty(r,i)>1?qty(r,i)+'× ':'')+catalog[i].name+'</span><strong>'+money(qty(r,i)*catalog[i].price)+'</strong>'+(edit&&!isBread(i)?'<button class="round" data-less="'+i+'" aria-label="Tirar uma porção de '+catalog[i].name+'">−</button>':'')+'</div>').join('')+'</div><div class="line total">Total<strong>'+money(total(r))+'</strong></div>'
+ return '<div class="ticket">'+[...new Set(r)].map(i=>'<div class="line">'+food(i)+'<span>'+(qty(r,i)>1?qty(r,i)+'× ':'')+catalog[i].name+'</span><strong>'+money(qty(r,i)*catalog[i].price)+'</strong>'+(edit&&!isBread(i)?'<button class="round" data-less="'+i+'" aria-label="Tirar uma porção de '+catalog[i].name+'">−</button>':'')+'</div>').join('')+'</div><div class="line total">Total<strong>'+money(menuCart()?.quoteBuiltItem?.(burgerPayload(r))??total(r))+'</strong></div>'
 }
 function render(add,origin,opening=false){
  const editing=mode==='make'
@@ -149,7 +156,7 @@ function menuCart(){
  return null
 }
 function burgerPayload(r){
- const items=[...new Set(r)].map(id=>({id,name:catalog[id].name,quantity:qty(r,id)}))
+ const items=[...new Set(r)].map(id=>({id:catalog[id].key??id,name:catalog[id].name,quantity:qty(r,id)}))
  return {version:1,kind:'burger',items,summary:items.map(x=>x.quantity+'× '+x.name).join(', '),displayTotal:total(r)}
 }
 $('exit').onclick=closePop
@@ -225,3 +232,4 @@ if(preview)window.addEventListener('message',e=>{if(e.origin===location.origin&&
 window.addEventListener('storage',e=>{if(e.key===configKey&&!preview){useBrand(getBrand());render()}})
 useBrand(brand);render(-1,null,true)
 openTimer=setTimeout(()=>$('lid').classList.remove('sealed'),motion?560:0)
+

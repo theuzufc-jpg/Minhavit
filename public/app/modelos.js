@@ -212,6 +212,30 @@
       vis[tipo] = res.slice(0, ALVO);
     });
   }
+  // A lista nova não altera a geração dos identificadores dos modelos antigos.
+  const cleanVariants=[["bistro", "Bistrô", "#77412d", "Lista com fotos à direita e títulos de livro", "fp-banner"], ["jardim", "Jardim", "#197453", "Fotos redondas e apresentação centralizada", "vo-colorido"], ["feira", "Feira", "#b6381b", "Primeiro prato em destaque e grade compacta", "vo-frango1"], ["caderno", "Caderno", "#222936", "Lista numerada com preços alinhados e divisórias", "bb-classico"], ["mar", "Maré", "#145c93", "Faixa panorâmica e fotos horizontais", "wo-sushi"], ["vila", "Vila", "#932752", "Pratos em coluna com fotos grandes e cantos suaves", "ge-sundae"], ["urbano", "Urbano", "#1d2532", "Fotos à esquerda e títulos em caixa alta", "bb-duplo"], ["casa", "Casa", "#ad4f09", "Cartões alternados e seções com faixa lateral", "fp-banner"], ["linha", "Linha", "#4e51ad", "Grade sem molduras com preço separado por linha", "vo-frango1"]];
+  const basicMenus=["limpo-roxo", "limpo-bistro", "limpo-jardim", "limpo-feira", "limpo-caderno", "limpo-mar", "limpo-vila", "limpo-urbano", "limpo-casa", "limpo-linha", "xc-frame-num-ov-0", "xc-strip-chips-thumb-0", "xc-big-chips-v-0", "xc-center-tile-min-0", "xc-collage-tile-row-0", "xc-center-sq-thumb-0", "xc-card-circ-plate-0", "xc-frame-sq-plate-0", "xc-big-hcard-v-0", "xc-full-tile-min-0", "xc-split-sq-row-1", "xc-card-sq-min-1", "xc-full-chips-ov-1", "xc-strip-hcard-row-1", "xc-split-hcard-plate-1", "xc-full-circ-ov-1", "xc-card-chips-row-1", "xc-split-tile-thumb-1", "xc-big-num-plate-1", "xc-split-tile-big-1", "xc-strip-chips-row-2", "xc-strip-hcard-plate-2", "xc-split-circ-row-2", "xc-split-num-thumb-2", "xc-full-circ-plate-2", "xc-full-num-thumb-2", "xc-center-tile-v-2", "xc-card-sq-ov-2", "xc-circle-tile-v-2", "xc-circle-sq-row-2", "xc-frame-chips-min-3", "xc-full-num-row-3", "xc-frame-hcard-min-3", "xc-split-num-min-3", "xc-full-hcard-ov-3", "xc-strip-chips-plate-3", "xc-center-num-plate-3", "xc-collage-hcard-ov-3", "xc-collage-chips-min-3", "xc-card-chips-big-3", "xc-strip-chips-v-4", "xc-circle-num-plate-4", "xc-big-sq-min-4", "xc-frame-sq-min-4", "xc-center-chips-thumb-4", "xc-frame-num-v-4", "xc-big-tile-thumb-4", "xc-frame-circ-row-4", "xc-circle-chips-big-4", "xc-split-circ-plate-4", "xc-big-hcard-min-5", "xc-collage-hcard-big-5", "xc-frame-hcard-big-5", "xc-strip-tile-min-5", "xc-strip-num-v-5", "xc-strip-hcard-ov-5", "xc-frame-tile-big-5", "xc-card-tile-thumb-5", "xc-full-chips-row-5", "xc-split-circ-big-5", "xc-full-circ-thumb-6", "xc-collage-chips-row-6", "xc-big-num-big-6", "xc-strip-num-thumb-6", "xc-center-hcard-plate-6", "xc-full-tile-big-6", "xc-frame-circ-big-6", "xc-collage-circ-v-6", "xc-collage-chips-thumb-6", "xc-full-num-plate-6", "xc-center-chips-ov-7", "xc-circle-num-v-7", "xc-center-hcard-thumb-7", "xc-big-circ-thumb-7", "xc-card-hcard-min-7", "xc-full-chips-min-7", "xc-full-num-big-7", "xc-full-hcard-plate-7", "xc-collage-tile-v-7", "xc-big-hcard-row-7"];
+  const typefaces=["Plus Jakarta Sans", "Manrope", "Outfit", "Space Grotesk", "Archivo", "Baloo 2", "Fraunces", "Playfair Display", "DM Serif Display", "Cormorant Garamond", "Arial", "Georgia"];
+  if(TPL['limpo-roxo']){
+    vis.comida=vis.comida.filter(k=>TPL[k].cat!=='limpo');
+    for(const [id,nome,p,desc,img] of cleanVariants){
+      const base=TPL['limpo-roxo'];
+      TPL['limpo-'+id]={...base,nome,desc,img:'img/'+img+'.jpg',hide:false,pal:{...base.pal,p,n:nome,bg:'#fafafa'}};
+    }
+    vis.comida=basicMenus.slice(0,10).concat(vis.comida);
+  }
+  const menus=(tipo,max)=>tipo==='comida'&&!max?basicMenus.filter(k=>TPL[k]):vis[tipo];
+  if(typeof sfCls==='function'){
+    const originalClass=sfCls;
+    sfCls=function(s){const i=Number(s?.menuFont);return originalClass(s)+(s?.tipo==='comida'&&Number.isInteger(i)&&typefaces[i]?' mp-font-'+i:'')};
+  }
+  const oldSet=ACT.settpl;
+  ACT.settpl=function(d){const s=store();if(s.tipo==='comida'&&!s.max&&!basicMenus.includes(d.v)&&s.template!==d.v)return toast('Escolha um modelo do Essencial.');return oldSet.call(this,d)};
+  ACT.menufont=function(d){const s=store();if(d.v==='auto')delete s.menuFont;else if(typefaces[+d.v])s.menuFont=+d.v;else return;save()};
+  function fontPicker(s){
+    return '<details class="font-picker" '+(UI.fontShow?'open':'')+'><summary>Fonte do cardápio · '+(typefaces[s.menuFont]||'Do modelo')+'</summary><div>'+['Do modelo',...typefaces].map((name,i)=>'<button type="button" data-act="menufont" data-v="'+(i?i-1:'auto')+'" aria-pressed="'+((s.menuFont??-1)===i-1)+'" style="font-family:&quot;'+name+'&quot;,sans-serif">'+name+'</button>').join('')+'</div></details>';
+  }
+  document.addEventListener('toggle',ev=>{if(ev.target.matches?.('.font-picker'))UI.fontShow=ev.target.open},true);
   /* nomes nunca repetem dentro do tipo */
   ['comida', 'produtos'].forEach(function (tipo) {
     var vist = {};
@@ -243,16 +267,16 @@
       var st = typeof wizSteps === 'function' ? wizSteps(w) : [], k = st[Math.min(w.i || 0, st.length - 1)]; if (k !== 'visual') return _rc();
       var sg = (typeof SEGS !== 'undefined' ? SEGS : []).find(function (s) { return s.id === w.seg; }), tipo = w.ramo ? (w.ramo === 'cardapio' ? 'comida' : 'produtos') : (sg ? sg.tipo : 'comida');
       var T0 = TPL, out = {}, cat = sg && typeof segCat === 'function' ? segCat(sg) : '';
-      var l = vis[tipo].filter(function (t) { return !T0[t].hide; });
+      var l = menus(tipo,false).filter(function (t) { return !T0[t].hide; });
       var rec = l.filter(function (t) { return T0[t].cat === cat; });
       var lim = UI.wlim || 24, lista = (w.tall ? l : (rec.length ? rec : l));
-      if (w.tpl && lista.indexOf(w.tpl) < 0 && T0[w.tpl] && !T0[w.tpl].hide) lista = [w.tpl].concat(lista);
-      if (!w.tpl || !T0[w.tpl] || T0[w.tpl].hide || T0[w.tpl].tipo !== tipo) w.tpl = lista[0];
+      if (l.includes(w.tpl) && lista.indexOf(w.tpl) < 0 && T0[w.tpl] && !T0[w.tpl].hide) lista = [w.tpl].concat(lista);
+      if (!l.includes(w.tpl) || !w.tpl || !T0[w.tpl] || T0[w.tpl].hide || T0[w.tpl].tipo !== tipo) w.tpl = lista[0];
       lista.slice(0, lim).forEach(function (t) { out[t] = T0[t]; });
-      if (sg && sg.tpl && T0[sg.tpl] && !T0[sg.tpl].hide && T0[sg.tpl].tipo === tipo && !out[sg.tpl] && !w.tall) out[sg.tpl] = T0[sg.tpl];
+      if (sg && l.includes(sg.tpl) && T0[sg.tpl] && !T0[sg.tpl].hide && T0[sg.tpl].tipo === tipo && !out[sg.tpl] && !w.tall) out[sg.tpl] = T0[sg.tpl];
       TPL = out; var h;
       try { h = _rc(); } finally { TPL = T0; }
-      h = h.replace(/<p class="mut">\d+ modelos\.[^<]*<\/p>/, '<p class="mut">' + ALVO + ' modelos de ' + (tipo === 'comida' ? 'cardápio' : 'vitrine') + ', todos diferentes. Cada um já vem com uma paleta, mas você troca logo, banner e cada cor depois.</p>');
+      h = h.replace(/<p class="mut">\d+ modelos\.[^<]*<\/p>/, '<p class="mut">' + l.length + ' modelos de ' + (tipo === 'comida' ? 'cardápio' : 'vitrine') + ', todos diferentes. Cada um já vem com uma paleta, mas você troca logo, banner e cada cor depois.</p>');
       var resto = lista.length - Math.min(lim, lista.length);
       if (resto > 0) h = h.replace(/(<div class="tplg">[\s\S]*?<\/button><\/div>)/, '$1<button class="btn" data-act="wmore" style="align-self:stretch">Ver mais ' + Math.min(24, resto) + ' modelos (faltam ' + resto + ')</button>');
       return h;
@@ -268,16 +292,16 @@
       var tipo = s.tipo === 'comida' ? 'comida' : 'produtos', cats = window.mvTcat(tipo);
       if (!UI.tf || !cats.some(function (c) { return c[0] === UI.tf; })) UI.tf = (TPL[s.template] && !TPL[s.template].hide && TPL[s.template].tipo === tipo && TPL[s.template].cat) || 'todos';
       var q = String(UI.tq || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-      var T0 = TPL, out = {}, l = vis[tipo].filter(function (t) { var d = T0[t]; if (d.hide) return false; if (UI.tf !== 'todos' && d.cat !== UI.tf) return false; if (q && (d.nome + ' ' + d.desc).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').indexOf(q) < 0) return false; return true; });
-      if (T0[s.template] && l.indexOf(s.template) < 0) out[s.template] = T0[s.template];
+      var available=menus(tipo,s.max), T0 = TPL, out = {}, l = available.filter(function (t) { var d = T0[t]; if (d.hide) return false; if (UI.tf !== 'todos' && d.cat !== UI.tf) return false; if (q && (d.nome + ' ' + d.desc).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').indexOf(q) < 0) return false; return true; });
+      if (T0[s.template] && l.indexOf(s.template) < 0) Object.defineProperty(out,s.template,{value:T0[s.template],enumerable:false});
       l.forEach(function (t) { out[t] = T0[t]; });
       var TC0 = typeof TCAT !== 'undefined' ? TCAT : null;
       TPL = out; if (TC0) TCAT = cats;
       var h; try { h = _ap(s); } finally { TPL = T0; if (TC0) TCAT = TC0; }
       var box = document.createElement('div'); box.innerHTML = h;
       /* números certos e busca */
-      box.querySelectorAll('.pill.blue').forEach(function (p) { if (/modelos/.test(p.textContent)) p.textContent = ALVO + ' modelos'; });
-      box.querySelectorAll('.tcats .chip').forEach(function (b) { var v = b.getAttribute('data-v'), n = v === 'todos' ? vis[tipo].length : vis[tipo].filter(function (k) { return T0[k].cat === v && !T0[k].hide; }).length, c = cats.find(function (x) { return x[0] === v; }); if (c) b.textContent = c[1] + ' · ' + n; });
+      box.querySelectorAll('.pill.blue').forEach(function (p) { if (/modelos/.test(p.textContent)) p.textContent = available.length + ' modelos'; });
+      box.querySelectorAll('.tcats .chip').forEach(function (b) { var v = b.getAttribute('data-v'), n = v === 'todos' ? available.length : available.filter(function (k) { return T0[k].cat === v && !T0[k].hide; }).length, c = cats.find(function (x) { return x[0] === v; }); if (c) b.textContent = c[1] + ' · ' + n; });
       var tc = box.querySelector('.tcats');
       if (tc) tc.insertAdjacentHTML('beforebegin', '<label class="tqsrch">' + ic('search', 17) + '<input class="inp" data-in="tq" value="' + esc(UI.tq || '') + '" placeholder="Buscar modelo pelo nome ou estilo" aria-label="Buscar modelo"></label>');
       if (tc && !l.length) tc.insertAdjacentHTML('afterend', '<p class="mut" style="margin:8px 0">Nenhum modelo com “' + esc(UI.tq || '') + '”.</p>');
@@ -285,7 +309,7 @@
       var grid = box.querySelector('.grid'); if (grid) { grid.classList.add('apgrid'); var cols = grid.children; if (cols[1]) cols[1].classList.add('apprev'); }
       var cur = T0[s.template];
       var top = '<div class="apcur"><div><small>Modelo atual</small><b>' + esc(cur ? cur.nome : '') + '</b></div><button class="btn p" data-act="apview">' + ic('eye', 17) + ' Ver prévia</button></div>';
-      var sub = box.querySelector('.apsub'); if (sub) sub.insertAdjacentHTML('afterend', top);
+      var sub = box.querySelector('.apsub'); if (sub) sub.insertAdjacentHTML('afterend',top+(tipo==='comida'?fontPicker(s):''));
       return box.innerHTML;
     };
     ACT.apview = function () { document.body.classList.add('apv-open'); return 'nav'; };
@@ -303,3 +327,4 @@
     } catch (e) {}
   };
 })();
+

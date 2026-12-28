@@ -54,3 +54,33 @@
 .t-limpo .lmcp s{font-size:12.5px;color:#9CA3AF}
 .t-limpo .lmplus{flex:none;width:40px;height:40px;border-radius:13px;background:var(--p);color:var(--on);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px color-mix(in srgb,var(--p) 35%,transparent)}
 .t-limpo .lmc.mini .lmcp b{font-size:16px}.t-limpo .lmc.mini .lmplus{width:34px;height:34px;border-radius:11px}
+
+
+.mp-font-0,.mp-font-0 :is(h1,h2,h3,h4,button,input,span,small,b,p,strong,label,a,div){font-family:"Plus Jakarta Sans",sans-serif!important}
+.mp-font-1,.mp-font-1 :is(h1,h2,h3,h4,button,input,span,small,b,p,strong,label,a,div){font-family:"Manrope",sans-serif!important}
+.mp-font-2,.mp-font-2 :is(h1,h2,h3,h4,button,input,span,small,b,p,strong,label,a,div){font-family:"Outfit",sans-serif!important}
+.mp-font-3,.mp-font-3 :is(h1,h2,h3,h4,button,input,span,small,b,p,strong,label,a,div){font-family:"Space Grotesk",sans-serif!important}
+.mp-font-4,.mp-font-4 :is(h1,h2,h3,h4,button,input,span,small,b,p,strong,label,a,div){font-family:"Archivo",sans-serif!important}
+.mp-font-5,.mp-font-5 :is(h1,h2,h3,h4,button,input,span,small,b,p,strong,label,a,div){font-family:"Baloo 2",sans-serif!important}
+.mp-font-6,.mp-font-6 :is(h1,h2,h3,h4,button,input,span,small,b,p,strong,label,a,div){font-family:"Fraunces",serif!important}
+.mp-font-7,.mp-font-7 :is(h1,h2,h3,h4,button,input,span,small,b,p,strong,label,a,div){font-family:"Playfair Display",serif!important}
+.mp-font-8,.mp-font-8 :is(h1,h2,h3,h4,button,input,span,small,b,p,strong,label,a,div){font-family:"DM Serif Display",serif!important}
+.mp-font-9,.mp-font-9 :is(h1,h2,h3,h4,button,input,span,small,b,p,strong,label,a,div){font-family:"Cormorant Garamond",serif!important}
+.mp-font-10,.mp-font-10 :is(h1,h2,h3,h4,button,input,span,small,b,p,strong,label,a,div){font-family:"Arial",sans-serif!important}
+.mp-font-11,.mp-font-11 :is(h1,h2,h3,h4,button,input,span,small,b,p,strong,label,a,div){font-family:"Georgia",serif!important}.font-picker{background:#fff;border:1px solid #dfe4f0;border-radius:16px;padding:14px;margin:12px 0}.font-picker summary{cursor:pointer;font-weight:700}.font-picker>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:7px;margin-top:14px}.font-picker button{padding:12px 6px;border:1px solid #e4e8f0;border-radius:10px;background:white;font-size:16px;color:#172343}.font-picker [aria-pressed=true]{background:#ebf1ff;color:#193dce;border-color:#3658ec}
+:is(.tp-limpo-bistro,.tp-limpo-caderno,.tp-limpo-urbano,.tp-limpo-casa) .lmgrid{grid-template-columns:1fr;counter-reset:prato}
+:is(.tp-limpo-bistro,.tp-limpo-caderno,.tp-limpo-urbano,.tp-limpo-casa) .lmgrid .lmc{flex-direction:row;align-items:center;text-align:left;counter-increment:prato}
+:is(.tp-limpo-bistro,.tp-limpo-caderno,.tp-limpo-urbano,.tp-limpo-casa) .lmgrid .lmci{width:30%;max-width:150px;flex:none}
+:is(.tp-limpo-bistro,.tp-limpo-caderno,.tp-limpo-urbano,.tp-limpo-casa) .lmgrid .lmcb{min-width:0;flex:1}
+.tp-limpo-bistro .lmgrid .lmc,.tp-limpo-casa .lmgrid .lmc:nth-child(even){flex-direction:row-reverse}
+.tp-limpo-bistro :is(h1,h2,.lmck){font-family:Fraunces,serif}
+.tp-limpo-bistro .lmgrid .lmc{padding:10px;border-radius:8px}.tp-limpo-bistro .lmci{border-radius:6px}
+.tp-limpo-jardim .lmhc{text-align:center}.tp-limpo-jardim .lmht,.tp-limpo-jardim .lmpills{align-items:center;justify-content:center}.tp-limpo-jardim .lmlg{left:50%;transform:translateX(-50%)}
+.tp-limpo-jardim .lmgrid .lmci{width:85%;border-radius:50%;margin:10px auto}.tp-limpo-jardim .lmc{text-align:center}
+.tp-limpo-feira .lmgrid .lmc:first-child{grid-column:1/-1}.tp-limpo-feira .lmgrid .lmc:first-child .lmci{aspect-ratio:2.35}.tp-limpo-feira .lmgrid{gap:7px}
+.tp-limpo-caderno .lmgrid{gap:0}.tp-limpo-caderno .lmgrid .lmc{background:none;border:none;border-bottom:1px dashed #b1bac6;border-radius:0;padding:12px 0;box-shadow:none}.tp-limpo-caderno .lmgrid .lmc:before{content:counter(prato,decimal-leading-zero);font:600 18px Manrope;color:var(--p)}.tp-limpo-caderno .lmgrid .lmci{width:20%;margin-left:10px;border-radius:8px}
+.tp-limpo-mar .lmcv{height:135px}.tp-limpo-mar .lmgrid .lmci{aspect-ratio:1.6}.tp-limpo-mar .lmhc{border-radius:5px;margin-top:-18px}.tp-limpo-mar .lmc{border-radius:9px}
+.tp-limpo-vila .lmgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:22px}.tp-limpo-vila .lmgrid .lmci{aspect-ratio:1.8}.tp-limpo-vila .lmgrid .lmc{border-radius:30px}.tp-limpo-vila .lmcb{padding:18px}
+.tp-limpo-urbano .lmgrid .lmc{border-radius:3px}.tp-limpo-urbano :is(h1,h2,.lmck){text-transform:uppercase;letter-spacing:-.03em}.tp-limpo-urbano .lmsec{border-bottom:3px solid var(--p);padding-bottom:9px}
+.tp-limpo-casa .lmsec{border-left:5px solid var(--p);padding-left:10px}.tp-limpo-casa .lmgrid .lmci{margin:8px;border-radius:20px}
+.tp-limpo-linha .lmgrid .lmc{box-shadow:none;border:0;background:transparent;border-radius:0}.tp-limpo-linha .lmgrid .lmcp{border-top:1px solid #ced3e1;padding-top:10px}.tp-limpo-linha .lmci{border-radius:16px;aspect-ratio:.86}

@@ -19,5 +19,6 @@ const count=mask=>[1,2,4,8].filter(x=>x&mask).length
 const area=(mask,color)=>'conic-gradient('+[1,2,4,8].map((k,i)=>(mask&k?color:'transparent')+' '+90*i+'deg '+90*(i+1)+'deg').join(',')+')'
 const money=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const initial=()=>({size:2,crust:0,sauce:0,items:{0:15,1:15,3:15}})
-const lines=r=>[[sizes[r.size][1]+' cm · '+styles[r.crust][0],sizes[r.size][3]+styles[r.crust][1]],[sauces[r.sauce][0],sauces[r.sauce][1]],...Object.entries(r.items).map(([id,m])=>[foods[id].name,foods[id].cost*count(m)/4,m,+id])]
+const lines=r=>[[sizes[r.size][1]+' cm · '+styles[r.crust][0],sizes[r.size][3]+styles[r.crust][1]],[sauces[r.sauce][0],sauces[r.sauce][1]],...Object.entries(r.items).map(([id,m])=>[foods[id].name,portionPrice(id,m),m,+id])]
 const price=r=>lines(r).reduce((s,[,value])=>s+value,0)
+

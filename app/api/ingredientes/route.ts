@@ -41,7 +41,7 @@ export async function POST(req:Request){
   const title=String(body.title||'').trim().slice(0,60);
   if(!body.id){
    if(admin||store.id!==body.storeId||!recursosEssencial(store)||store.config?.tipo!=='comida')throw new HttpError(403,'Confira a loja ativa e seu plano.');
-   if(!Object.hasOwn(groups,body.kind)||!groups[body.kind].includes(body.stage)||title.length<2||!Number.isInteger(body.price)||body.price<0||body.price>1000000)throw new HttpError(400,'Confira nome, categoria e preço.');
+   if(body.kind==="sushi"||!Object.hasOwn(groups,body.kind)||!groups[body.kind].includes(body.stage)||title.length<2||!Number.isInteger(body.price)||body.price<0||body.price>1000000)throw new HttpError(400,'Confira nome, categoria e preço.');
    const {error}=await db.from('studio_requests').insert({author:user.id,store_id:store.id,shop:store.config.nome||store.name||store.slug,priority:max(store),title,kind:body.kind,stage:body.stage,price:body.price,details:String(body.details||'').slice(0,800),reference_photo:body.photo?image(body.photo):null});
    if(error?.message.includes('studio_limit'))throw new HttpError(409,'Você atingiu o limite de solicitações deste mês.');
    if(error)throw error;

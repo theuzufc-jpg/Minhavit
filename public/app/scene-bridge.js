@@ -104,7 +104,10 @@ sheetHTML=function(){
  const live=inside();
  if(!live)return prior.apply(this,arguments);
  const k=live.p.mt,c=config(live);
+ const useMax=live.s.max===true&&k!=='sushi'&&(!live.custom||live.m.edition==='max');
+ const path=useMax?'/montadores/'+k+'/index.html?':'/studio/index.html?tipo='+k+'&amp;';
  const query=new URLSearchParams({loja:c.brand,estilo:String(c.theme),inicio:k==='burger'?'zero':k==='pizza'?'massa':'',embedded:'1'});
- return '<div class="scrim mp-scene-shell" role="dialog" aria-modal="true" aria-label="Montador"><section class="mp-scene-panel"><header><strong>'+esc(live.p.n)+'</strong><span>O item vai para a sacola do cardápio</span><button type="button" data-act="closesheet" aria-label="Fechar montador">×</button></header><iframe id="mp-scene-frame" title="Bancada de montagem" src="/studio/index.html?tipo='+k+'&amp;'+esc(query.toString())+'"></iframe></section></div>';
+ return '<div class="scrim mp-scene-shell" role="dialog" aria-modal="true" aria-label="Montador"><section class="mp-scene-panel"><header><strong>'+esc(live.p.n)+'</strong><span>O item vai para a sacola do cardápio</span><button type="button" data-act="closesheet" aria-label="Fechar montador">×</button></header><iframe id="mp-scene-frame" title="Bancada de montagem" src="'+path+esc(query.toString())+'"></iframe></section></div>';
 };
 })();
+

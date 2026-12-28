@@ -141,15 +141,24 @@ function cleanBancadas(dict:any) {
       ...(validHex(m.cardBackground) ? { cardBackground:m.cardBackground.toLowerCase() } : {}),
       ...(validHex(m.cardButton) ? { cardButton:m.cardButton.toLowerCase() } : {}),
       ...(validHex(m.accent)?{accent:m.accent}:{}),...(validHex(m.surface)?{surface:m.surface}:{}),font:["rounded","serif","sans"].includes(m.font)?m.font:"sans",shape:m.shape==="square"?"square":"round",
-      on:m.on===true,bancada:true,classic:false,etapas:etap,bancadaBase:Math.max(0,Math.min(100000000,Math.round(Number(m.bancadaBase)||0))),bancadaTema:Math.max(0,Math.min(k==="sushi"?7:3,Math.floor(Number(m.bancadaTema)||0))),bancadaBandeja:["r0","t0","t1","t2","t3","t4","t5"].includes(m.bancadaBandeja)?m.bancadaBandeja:"r0",bancadaPecas:[4,8,12,16,20,24].includes(+m.bancadaPecas)?+m.bancadaPecas:8,bancadaModo:["combo","unit","group"].includes(m.bancadaModo)?m.bancadaModo:"combo"};
+      edition:m.edition==="max"?"max":"essential",on:m.on===true,bancada:true,classic:false,etapas:etap,bancadaBase:Math.max(0,Math.min(100000000,Math.round(Number(m.bancadaBase)||0))),bancadaTema:Math.max(0,Math.min(k==="sushi"?7:3,Math.floor(Number(m.bancadaTema)||0))),bancadaBandeja:["r0","t0","t1","t2","t3","t4","t5"].includes(m.bancadaBandeja)?m.bancadaBandeja:"r0",bancadaPecas:[4,8,12,16,20,24].includes(+m.bancadaPecas)?+m.bancadaPecas:8,bancadaModo:["combo","unit","group"].includes(m.bancadaModo)?m.bancadaModo:"combo"};
   }
   return safe;
 }
+const menusEssencial=new Set(["limpo-roxo", "limpo-bistro", "limpo-jardim", "limpo-feira", "limpo-caderno", "limpo-mar", "limpo-vila", "limpo-urbano", "limpo-casa", "limpo-linha", "xc-frame-num-ov-0", "xc-strip-chips-thumb-0", "xc-big-chips-v-0", "xc-center-tile-min-0", "xc-collage-tile-row-0", "xc-center-sq-thumb-0", "xc-card-circ-plate-0", "xc-frame-sq-plate-0", "xc-big-hcard-v-0", "xc-full-tile-min-0", "xc-split-sq-row-1", "xc-card-sq-min-1", "xc-full-chips-ov-1", "xc-strip-hcard-row-1", "xc-split-hcard-plate-1", "xc-full-circ-ov-1", "xc-card-chips-row-1", "xc-split-tile-thumb-1", "xc-big-num-plate-1", "xc-split-tile-big-1", "xc-strip-chips-row-2", "xc-strip-hcard-plate-2", "xc-split-circ-row-2", "xc-split-num-thumb-2", "xc-full-circ-plate-2", "xc-full-num-thumb-2", "xc-center-tile-v-2", "xc-card-sq-ov-2", "xc-circle-tile-v-2", "xc-circle-sq-row-2", "xc-frame-chips-min-3", "xc-full-num-row-3", "xc-frame-hcard-min-3", "xc-split-num-min-3", "xc-full-hcard-ov-3", "xc-strip-chips-plate-3", "xc-center-num-plate-3", "xc-collage-hcard-ov-3", "xc-collage-chips-min-3", "xc-card-chips-big-3", "xc-strip-chips-v-4", "xc-circle-num-plate-4", "xc-big-sq-min-4", "xc-frame-sq-min-4", "xc-center-chips-thumb-4", "xc-frame-num-v-4", "xc-big-tile-thumb-4", "xc-frame-circ-row-4", "xc-circle-chips-big-4", "xc-split-circ-plate-4", "xc-big-hcard-min-5", "xc-collage-hcard-big-5", "xc-frame-hcard-big-5", "xc-strip-tile-min-5", "xc-strip-num-v-5", "xc-strip-hcard-ov-5", "xc-frame-tile-big-5", "xc-card-tile-thumb-5", "xc-full-chips-row-5", "xc-split-circ-big-5", "xc-full-circ-thumb-6", "xc-collage-chips-row-6", "xc-big-num-big-6", "xc-strip-num-thumb-6", "xc-center-hcard-plate-6", "xc-full-tile-big-6", "xc-frame-circ-big-6", "xc-collage-circ-v-6", "xc-collage-chips-thumb-6", "xc-full-num-plate-6", "xc-center-chips-ov-7", "xc-circle-num-v-7", "xc-center-hcard-thumb-7", "xc-big-circ-thumb-7", "xc-card-hcard-min-7", "xc-full-chips-min-7", "xc-full-num-big-7", "xc-full-hcard-plate-7", "xc-collage-tile-v-7", "xc-big-hcard-row-7"]);
 function validarRecursos(c:any, row:any) {
   const temMax = !!row && max(row);
+  if (!Number.isInteger(c.menuFont) || c.menuFont<0 || c.menuFont>=12) delete c.menuFont;
+  if (!temMax && c.tipo==="comida" && c.template!==row?.config?.template && !menusEssencial.has(c.template)) {
+    if (row && c.tipo===row.config?.tipo && /^xc-/.test(c.template)) throw new HttpError(403,"Este modelo faz parte do Max.");
+    c.template="limpo-roxo";
+  }
+  if(c.bancadas?.sushi?.on && !row?.config?.bancadas?.sushi?.on && !row?.config?.mt?.sushi?.on)delete c.bancadas.sushi;
+  if(c.mt?.sushi?.on && !row?.config?.mt?.sushi?.on)delete c.mt.sushi;
   if (row && recursosEssencial(row) && c.tipo === "comida") { if (c.bancadas) c.bancadas = cleanBancadas(c.bancadas); }
   else if (row?.config?.bancadas) c.bancadas = row.config.bancadas;
   else delete c.bancadas;
+  if(!temMax && c.bancadas)for(const m of Object.values(c.bancadas) as any[])m.edition="essential";
   const erro = validaBiblioteca(c, row, recursosEssencial(row), temMax);
   if (erro) throw new HttpError(403, erro);
   if (!temMax) {
@@ -233,3 +242,4 @@ export async function PUT(req: Request) {
     return NextResponse.json({ store: withServerFields(c, data) });
   } catch (e) { return errorResponse(e); }
 }
+

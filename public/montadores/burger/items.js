@@ -21,6 +21,8 @@ const qty=(r,i)=>r.filter(v=>v===i).length
 const art=(file,i,n=file==='main'?3:4,rows=n)=>'background-image:url('+file+'.webp);background-size:'+n*100+'% '+rows*100+'%;background-position:'+(i%n)*100/(n-1)+'% '+Math.floor(i/n)*100/(rows-1)+'%'
 function sprite(i,what){
  const f=catalog[i]
+ if(f.art)return f.art;
  if(isBread(i)&&what==='top')return i===0?art('main',8):art('buns',f.cell)
  return art(f.file,f.cell+(isBread(i)&&i!==0&&what==='layer'?4:0))
 }
+

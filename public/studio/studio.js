@@ -3,7 +3,7 @@
 const query=new URLSearchParams(location.search),k=query.get('tipo')||'burger',burger=k==='burger',pizza=k==='pizza',sushi=k==='sushi';
 const $=id=>document.getElementById(id),cash=n=>(n/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),safe=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const api=parent!==window&&parent.MypeddiMenuCart, config=api&&api.getBuilderConfig(k);
-if(![burger,pizza,sushi].some(Boolean)||query.has('embedded')&&!config){$('msg').textContent='Reabra o montador pelo cardápio da loja.';return}
+if(sushi&&!config||![burger,pizza,sushi].some(Boolean)||query.has('embedded')&&!config){$('msg').textContent='Reabra o montador pelo cardápio da loja.';return}
 const full=config?.stages||MP_SCENE_PRESETS[k],stages=pizza?full.slice(0,4):full, cap=config?.capacity||8,mode=config?.mode||'combo';
 if(!config)for(const stage of full)for(const o of stage.ops)if(o.off&&o.r.startsWith('b:')){o.off=false;o.p=pizza?100:stage.id==='bread'?800:300}
 const style=config?.style||{},theme=config?.theme||0,colors=(burger?['#183ae9','#922625','#edaa3e','#1c1b20']:pizza?['#bc3521','#13634e','#2f2633','#84983d']:['#12213b','#783e20','#346a47','#e6e2db','#23222b','#faf8ef','#ffc3d5','#422b90']);
@@ -35,31 +35,49 @@ function preview(){
  let out='',extra=[];
  if(burger){
  const bun=get(0,sel[0][0]),stack=sel[1].map(id=>get(1,id));
- let rise=stack.map(o=>/carne|smash|bovino|frango|hambúrguer|peixe|suíno|ovo/i.test(o.n)?14:7);
- const total=rise.reduce((a,b)=>a+b,0),scale=Math.min(1,91/(53+total));let y=50+total/2+14;
- if(bun)out+=piece({r:bun.r.startsWith('b:')?'0':bun.r},50,y,94,.53,'bottom');
- y-=9;
- stack.forEach((o,i)=>{out+=piece(o,50,y-rise[i]/2,95,rise[i]===14?.51:.36,'',i===stack.length-1&&last===o.r);y-=rise[i]});
- sel[2].forEach((id,i)=>{out+=piece(get(2,id),50,y-i,73,.19)});
- if(bun)out+=piece(bun,50,y-12,96,.69,'top',!!last);
+ const layers=stack.map(o=>{
+ const id=Number(o.r),height=[0,19,9,19,15,11,11,13,18,13,15,16,9,9,9,9,18,9,15,13][id]||(/carne|bovino|peixe|frango/i.test(o.n)?15:8);
+ const profile=[1,2,3,4,5,6,7,8,9,10,11,12,18,19].includes(id);
+ return {o,height,dy:({1:13,2:14,3:3,4:7,5:6,6:6,19:-3})[id]||0,stretch:profile?1:height/65};
+ });
+ const total=layers.reduce((a,b)=>a+b.height,0)+sel[2].length*2,scale=Math.min(.95,94/(59+total));
+ let y=50+(total+55)/2;
+ if(bun)out+=piece(bun,50,y-(bun.r==='0'||/^[bx]:/.test(bun.r)?24:10),94,bun.r==='0'||/^[bx]:/.test(bun.r)?1:.26,'bottom');
+ y-=17;
+ layers.forEach(({o,height,dy,stretch},i)=>{out+=piece(o,50,y-height/2-dy,94,stretch,'profile',i===layers.length-1&&last===o.r);y-=height});
+ sel[2].forEach((id,i)=>{
+ const color=['#bb2811','#f5b513','#fff2c9','#682411','#ee9524','#90a847','#ffb31b','#cb3115'][+id-36];
+ if(color)out+='<div class="drizzle" style="top:'+y+'%;background:'+color+'"></div>';
+ else out+=piece(get(2,id),50,y,75,.11);
+ y-=2;
+ });
+ if(bun)out+=piece(bun,50,y-(bun.r==='0'?22:14),94,bun.r==='0'?1:.43,'top',!!last);
  extra=sel[3].map(id=>get(3,id));
  out='<div style="scale:'+scale+'">'+out+'</div>';
  }else if(pizza){
- const sauces=['#ba301a','#f7d48a','#738e25','#fff3d4','#53251a'];
- const size=Number(sel[0][0]?.slice(-1)||0);
- out='<div class="pizza" style="scale:'+(.78+size*.11)+';--sauce:'+sauces[+sel[2][0]?.slice(-1)||0]+';border:'+(['crust:2','crust:3'].includes(sel[1][0])?'7px solid '+(sel[1][0]==='crust:3'?'#f39213':'#ffedb4'):'0')+'">';
- out+=piece({r:'crust'},50,50,100);
- out+='<div style="position:absolute;inset:7%;border-radius:50%;background:var(--sauce)"></div>';
- Object.entries(parts).forEach(([id,m],j)=>{
- for(let q=0;q<4;q++)if(m&(1<<q)){
- const item=get(3,id),amount=id==='topping:0'?14:5;
- for(let z=0;z<amount;z++){
- const a=(q-1+.14+.72*((z*.618+j*.37)%1))*Math.PI/2,r=9+27*Math.sqrt(((z+j*3)%amount+.25)/amount);
- out+=piece(item,50+Math.cos(a)*r,50+Math.sin(a)*r,id==='topping:0'?19:13,1,'',last===id);
+ const size=Number(sel[0][0]?.slice(-1)||0),stuffed=+sel[1][0]?.slice(-1)>=2;
+ out='<div class="pizza" style="scale:'+(.8+size*.1)+'">';
+ if(sel[1][0])out+=piece(get(1,sel[1][0]),50,50,100);
+ out+='<div class="toppings" style="inset:'+(stuffed?'5.5%':'0')+'">';
+ if(sel[2][0]&&sel[2][0]!=='sauce:1')out+=piece(get(2,sel[2][0]),50,50,79);
+ const cheese=parts['topping:0'];
+ if(cheese){
+ const mask=[1,2,4,8].map((b,i)=>(cheese&b?'black':'transparent')+' '+90*i+'deg '+90*(i+1)+'deg').join(',');
+ out+='<div style="position:absolute;inset:0;mask-image:conic-gradient('+mask+')">'+piece(get(3,'topping:0'),50,50,78,1,'',last==='topping:0')+'</div>';
+ }
+ for(let q=0;q<4;q++){
+ const ids=Object.keys(parts).filter(id=>id!=='topping:0'&&(parts[id]&(1<<q)));
+ if(!ids.length)continue;
+ const n=Math.max(ids.length,ids.length===1?3:6);
+ for(let j=0;j<n;j++){
+ const id=ids[(j+q)%ids.length],i=id.startsWith('topping:')?Number(id.slice(8)):-1;
+ const w=[78,19,23,16,21,20,14,16,8,11,13,15,12,19,16,16,14,19,12,11,17,12,17,13,20,10,21,8,16,14,16,16,7,12,12,12,16,10,6,17,17,14,14,14,12][i]||13;
+ const outer=Math.ceil(n*.65),inner=j>=outer,t=inner?(j-outer+.5)/(n-outer):(j+.5)/outer;
+ const a=(q-1+t)*Math.PI/2,r=(inner?14:29)+1.25*Math.cos(i+q+j);
+ out+=piece(get(3,id),50+Math.cos(a)*r,50+Math.sin(a)*r,Math.min(w,n>6?10:n>3?14:19),1,'',last===id);
  }
  }
- });
- out+='</div>';
+ out+='</div></div>';
  }else{
  const n=Math.max(4,Math.min(cap,Math.ceil(sel[0].length/4)*4)),cols=n===4?2:n>16?6:4;
  out='<div class="tray" style="grid-template-columns:repeat('+cols+',1fr);--tray:'+({t0:'#242323',t1:'#ece7da',t2:'#845332',t3:'#bb915f',t4:'#af522c',t5:'#3f303e'}[config?.tray]||'#8c2b1f')+'">';

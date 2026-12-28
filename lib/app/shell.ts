@@ -1,7 +1,7 @@
 import "server-only";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-const V = "85studio"; // muda para forçar o navegador a baixar os arquivos novos
+const V = "86menu"; // muda para forçar o navegador a baixar os arquivos novos
 
 /** Página HTML que roda o app MINHAVIT (o mesmo do protótipo) com dados reais. */
 export function appShell(o: { title: string; desc?: string; image?: string | null; mode: "painel" | "loja" | "pedido"; data: unknown; hash: string; noindex?: boolean; demo?: boolean }) {
@@ -19,3 +19,4 @@ ${css}</head><body><div id="app"></div><div id="ov"></div>
 }
 
 export const html = (body: string, status = 200) => new Response(body, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+

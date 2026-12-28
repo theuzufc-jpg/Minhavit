@@ -8,12 +8,26 @@ if(shop?.prices){
  const P=shop.prices,cents=v=>Math.max(0,Number(v)||0)/100
  sizes.forEach((z,i)=>{const v=P['size:size:'+i];if(v){z[3]=cents(v.price);if(!v.enabled)offOpt.size.add(i)}})
  for(const [k,list] of [['crust',styles],['sauce',sauces]])list.forEach((z,i)=>{const v=P[k+':'+k+':'+i];if(v){z[1]=cents(v.price);if(!v.enabled)offOpt[k].add(i)}})
- foods.forEach(f=>{const q=[0,1,2,3].map(n=>P['q'+n+':topping:'+f.id]).filter(Boolean);if(q.length){f.cost=q.reduce((t,v)=>t+cents(v.price),0)*4/q.length;f.off=q.some(v=>!v.enabled)}})
+ foods.forEach(f=>{const q=[0,1,2,3].map(n=>P['q'+n+':topping:'+f.id]).filter(Boolean);if(q.length){f.cost=q.reduce((t,v)=>t+cents(v.price),0)*4/q.length;f.off=q.every(v=>!v.enabled)}})
 }
+const byId=id=>foods[id].key||'topping:'+id;
+for(const op of shop?.stages?.[3]?.ops||[]){
+ if(!/^[bx]:[0-9]+$/.test(op.r))continue;
+ const q=[0,1,2,3].map(i=>shop.prices['q'+i+':'+op.r]);
+ if(!q.some(x=>x?.enabled))continue;
+ const id=foods.length,el=document.createElement('i');
+ el.style.cssText=studioArt('pizza',op);
+ const art=el.style.backgroundImage+' '+(el.style.backgroundPosition||'center')+'/'+(el.style.backgroundSize||'contain')+' no-repeat';
+ const name=String(op.n).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ foods.push({id,name,key:op.r,cost:q.reduce((a,x)=>a+(x?.price||0),0)/100,raw:art});
+ widths.push(14);raw.push(art);(categories['Da loja']??=[]).push(id);
+}
+const allowed=(i,mask)=>!shop||[0,1,2,3].every(q=>!(mask&(1<<q))||shop.prices['q'+q+':'+byId(i)]?.enabled);
+const portionPrice=(i,mask)=>!shop?foods[i].cost*count(mask)/4:[0,1,2,3].reduce((a,q)=>a+(mask&(1<<q)?shop.prices['q'+q+':'+byId(i)]?.price||0:0),0)/100;
 const firstOn=(k,n)=>{for(let i=0;i<n;i++)if(!offOpt[k].has(i))return i;return 0}
 const fixRecipe=r=>{for(const [k,n] of [['size',sizes.length],['crust',styles.length],['sauce',sauces.length]])if(offOpt[k].has(r[k]))r[k]=firstOn(k,n);for(const id of Object.keys(r.items))if(foods[id]?.off)delete r.items[id];return r}
 function displayedPrice(r){
- if(shop){try{const v=parent.MypeddiMenuCart.quoteBuiltItem({version:1,kind:'pizza',options:{size:r.size,crust:r.crust,sauce:r.sauce,placements:Object.entries(r.items).map(([id,mask])=>({id:'topping:'+id,mask}))}});if(v!==null)return v/100}catch{}}
+ if(shop){try{const v=parent.MypeddiMenuCart.quoteBuiltItem({version:1,kind:'pizza',options:{size:r.size,crust:r.crust,sauce:r.sauce,placements:Object.entries(r.items).map(([id,mask])=>({id:byId(id),mask}))}});if(v!==null)return v/100}catch{}}
  return price(r);
 }
 
@@ -49,9 +63,9 @@ function bins(){
  if(tab==='Base'){
  bins.innerHTML=[['crust','Massa e borda',styles],['sauce','Molho',sauces]].map(([k,title,opts])=>'<h3>'+title+'</h3>'+opts.map(([name,v],i)=>offOpt[k].has(i)?'':'<button data-base="'+k+'" data-choice="'+i+'"'+pressed(recipe[k]===i)+'><i style="background:'+baseArt(k,i)+'"></i><span>'+name+'<small class="details">'+(v?'+ '+money(v):'Incluso')+'</small></span>'+(recipe[k]===i?icon('tick'):'')+'</button>').join('')).join('');return
  }
- bins.innerHTML=categories[tab].filter(i=>!foods[i].off).map(i=>{
+ bins.innerHTML=categories[tab].filter(i=>!foods[i].off&&allowed(i,zone)).map(i=>{
  let f=foods[i],mask=recipe.items[i]||0,on=(mask&zone)===zone,portion=on?zone:zone&~mask
- return '<button data-food="'+i+'" class="bin '+(on?'chosen':'')+'"'+pressed(on)+'><i class="pan" style="'+pan(i)+'">'+(mask?'<span class="badge">'+(on?icon('tick'):'<i class="smallZone" style="--paint:'+area(mask,'currentColor')+'"></i>')+'</span>':'')+'</i><b>'+f.name+'</b><small>'+(on?'−':'+')+' '+money(f.cost*count(portion)/4).replace(',00','')+'</small></button>'
+ return '<button data-food="'+i+'" class="bin '+(on?'chosen':'')+'"'+pressed(on)+'><i class="pan" style="'+pan(i)+'">'+(mask?'<span class="badge">'+(on?icon('tick'):'<i class="smallZone" style="--paint:'+area(mask,'currentColor')+'"></i>')+'</span>':'')+'</i><b>'+f.name+'</b><small>'+(on?'−':'+')+' '+money(portionPrice(i,portion)).replace(',00','')+'</small></button>'
  }).join('')
 }
 function receipt(r){
@@ -138,7 +152,7 @@ function update(mutator,i,from,parts){
 function toggle(i,from,addOnly=false){
  const old=recipe.items[i]||0,off=(old&zone)===zone,next=off?old&~zone:old|zone
  if(off&&addOnly)return
- if(!off&&foods[i]?.off){status('Indisponível nesta loja',1600);return}
+ if(!off&&(foods[i]?.off||!allowed(i,zone))){status('Indisponível nesta loja',1600);return}
  update(()=>{if(next)recipe.items[i]=next;else delete recipe.items[i]},off?-1:i,from,zone&~old)
  status((off?'Removido · ':'')+foods[i].name+' · '+portions[zone],1100)
 }
@@ -161,8 +175,8 @@ $('action').onclick=()=>{
   setTimeout(()=>phase('done'),reduced?50:1950)
  }else if(stage==='done'){
   phase('pack');clearTimeout(coverTimer);$('cover').className='lid closed'
-  const placements=Object.entries(recipe.items).map(([id,mask])=>({id:'topping:'+id,mask}));
-  const items=[{id:'crust:'+recipe.crust,name:styles[recipe.crust][0],quantity:1},{id:'sauce:'+recipe.sauce,name:sauces[recipe.sauce][0],quantity:1},...placements.map(p=>({id:p.id,name:foods[+p.id.split(':')[1]].name,quantity:1}))];
+  const placements=Object.entries(recipe.items).map(([id,mask])=>({id:byId(id),mask}));
+  const items=[{id:'crust:'+recipe.crust,name:styles[recipe.crust][0],quantity:1},{id:'sauce:'+recipe.sauce,name:sauces[recipe.sauce][0],quantity:1},...placements.map(p=>({id:p.id,name:foods.find(x=>byId(x.id)===p.id).name,quantity:1}))];
   const payload={version:1,kind:'pizza',items,summary:sizes[recipe.size][1]+' cm · '+lines(recipe).map(([name,,mask])=>name+(mask&&mask!==15?' ('+portions[mask]+')':'')).join(' · '),displayTotal:Math.round(price(recipe)*100),options:{size:recipe.size,crust:recipe.crust,sauce:recipe.sauce,placements}};
   setTimeout(async()=>{
    const result=await window.MypeddiBuilderCheckout.submit(payload);
@@ -229,3 +243,4 @@ function release(e){
 }
 for(const ev of ['pointerup','pointercancel','blur'])window.addEventListener(ev,release)
 display();arrange();changeTheme(theme)
+

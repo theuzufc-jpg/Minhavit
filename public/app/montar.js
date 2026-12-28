@@ -55,7 +55,7 @@
   function visualMode(s, k) { return s && s.max === true && visualKeys.includes(k); }
   function preset(s, k) { return visualMode(s,k) ? visual[k] : classic[k]; }
   function keys(s) {
-    var current = s && s.max === true ? visualKeys : ['burger', 'acai'];
+    var current = (s && s.max === true ? visualKeys : ['burger', 'acai']).filter(k=>k!=='sushi'||s?.mt?.sushi?.on);
     // As lojas que já usam um dos antigos montadores podem continuar a editá-lo.
     return current.concat(['marmita','poke','salada'].filter(function (k) { return !!(s && s.mt && s.mt[k]); }));
   }
@@ -149,8 +149,8 @@
   /* ---------- painel: Recursos ---------- */
   function card(s) {
     var mt = s.mt || {}, aberto = UI.mtopen;
-    return '<section class="card" id="mtcard"><h3>Montadores' + (window.mpBancadaProduto ? ' simples dos produtos' : s.max === true ? ' <span class="mx-level">MAX</span>' : '') + '</h3>' +
-      '<p class="mut mx-intro">Use este bloco para itens existentes que precisam de adicionais. Os destaques visuais são configurados separadamente e não precisam de produto vinculado.</p>' +
+    return '<section class="card" id="mtcard"><h3>Montador Simples</h3>' +
+      '<p class="mut mx-intro">Ative uma lista de opções. Depois, em Produtos, edite o item e marque “Este item é montável”. Para pizza simples, use a configuração de tamanhos e sabores.</p>' +
       (!s.recursosEssencial && s.max !== true ? '<button class="btn sm mx-more" data-act="tab" data-v="plano">Conhecer os montadores visuais</button>' : '') +
       keys(s).map(function (k) {
         var D = preset(s,k), M = mt[k], on = !!(M && M.on), expanded = on && aberto === k, n = s.prods.filter(function (p) { return p.mt === k; }).length;
@@ -398,3 +398,4 @@
     previewStore = function (w) { var o = _pv.apply(this, arguments); try { var k = SEGMT[w && w.seg]; if (k && keys(o).includes(k) && o.tipo === 'comida') { o.mt = o.mt || {}; if (!o.mt[k]) o.mt[k] = { on: true, etapas: clone(preset(o,k).etapas) }; } } catch (e) {} return o; };
   }
 })();
+

@@ -132,8 +132,8 @@ pConfig = function (s) {
 /* ---------- Meu plano (mensalidade da MINHAVIT) ---------- */
 var PLANS = [
   { n: 'Teste grátis', m: 0, a: 0, f: ['18 dias para testar', 'Até 15 produtos', 'Cupons, QR de mesa, caixa e relatórios', 'Pedidos e Pix direto na sua conta', 'Sem cartão de crédito'] },
-  { n: 'Essencial', m: 4990, a: 49900, f: ['Produtos ilimitados', 'Montadores de hambúrguer, pizza e sushi', '2 solicitações de ingredientes por mês', 'Mypeddi 3D · Em breve', 'Pedidos por QR Code na mesa', 'Comanda impressa e WhatsApp', 'Cupons, desconto no Pix e fidelidade', 'Relatórios, caixa e extrato'] },
-  { n: 'Max', m: 9790, a: 97900, f: ['Tudo do Essencial', '6 solicitações de ingredientes por mês', 'Fila prioritária de ingredientes', 'Cadastro de ingredientes próprios', 'Mypeddi 3D · Em breve'] }
+  { n: 'Essencial', m: 4990, a: 49900, f: ['Produtos ilimitados', 'Montadores Simples e Essencial', '10 modelos por categoria de cardápio', '2 solicitações de ingredientes por mês', 'Mypeddi 3D · Em breve', 'Pedidos por QR Code na mesa', 'Comanda impressa e WhatsApp', 'Cupons, desconto no Pix e fidelidade', 'Relatórios, caixa e extrato'] },
+  { n: 'Max', m: 9790, a: 97900, f: ['Tudo do Essencial', 'Montador Max e catálogo completo de modelos', '6 solicitações de ingredientes por mês', 'Fila prioritária de ingredientes', 'Cadastro de ingredientes próprios', 'Mypeddi 3D · Em breve'] }
 ];
 function paidPlan(name) {
   return PLANS.find(function (p) { return p.m && p.n.toLowerCase() === String(name).toLowerCase(); });
@@ -242,3 +242,4 @@ ACT.pagsw = function (d) { _pagsw6(d); syncPag(store()); };
   };
 })();
 render();
+
