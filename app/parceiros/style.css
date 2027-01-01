@@ -1,0 +1,5 @@
+.partners{max-width:730px;margin:0 auto;padding:22px 16px 60px;font:16px/1.55 system-ui;color:#18233e;overflow-wrap:anywhere}
+.partners :is(nav,section div){display:flex;justify-content:space-between;padding:10px 0;gap:10px;text-transform:capitalize}
+.partners header{background:#1438c9;color:white;border-radius:25px;padding:28px;margin:16px 0}.partners h1{font-size:clamp(28px,6vw,42px);letter-spacing:-.045em;line-height:1.08;margin:14px 0}
+.partners section{padding:22px;border:1px solid #dbe2f2;border-radius:20px;box-shadow:0 6px 24px #1438c90b;margin-bottom:16px}
+.partners section div{border-top:1px solid #e6eafa}.partners label{display:block}.partners button{background:#1d3fe0;color:white;border:0;font-weight:700;padding:14px 18px;border-radius:12px;margin:14px 15px 0 0;cursor:pointer}.partners button:disabled{opacity:.6}.partners a{color:#183abc;font-weight:650}

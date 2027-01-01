@@ -108,6 +108,7 @@
     }
     var head = H ? '<h1 class="obh">' + H[0] + '</h1><p class="mut obp">' + H[1] + '</p>' : '';
     if (!H) body = body.replace(/<h1>/, '<h1 class="obh">');
+    if(k==='fim')body+='<label class="lbl">Código de indicação (opcional)<input class="inp" maxlength="12" data-in="wiz.codigoParceiro" value="'+esc(w.codigoParceiro||'')+'"></label>';
     var can = canGo(w, k);
     var out = html.slice(0, a >= 0 ? a : 0) + '<div class="obbody">' + head + body + '</div>' + html.slice(z);
     out = out.replace(/<button class="btn p" data-act="(wnext|wcreate)"[^>]*>/, '<button class="btn p obnext" data-act="$1"' + (can ? '' : ' disabled style="opacity:.45"') + '>');

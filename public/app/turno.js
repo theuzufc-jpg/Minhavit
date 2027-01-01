@@ -47,8 +47,8 @@
   const select=(id,label,list,val)=>'<label>'+label+'<select id="mv-'+id+'">'+list.map(([v,n])=>'<option value="'+v+'" '+(v==val?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
   const oldPedidos=pPedidos;
   pPedidos=function(s){
-    connect(s);const opt=s.operacao||{},som=recOf(s).som;
-    return '<section class="mv-turno"><div class="mv-actions"><strong id="mv-indicator" role="status">Sincronizando…</strong><button data-act="mvBell">Testar som</button><button data-act="mvFull">Tela cheia</button><a href="/equipe?loja='+s.id.slice(1)+'">Cozinha</a></div>'+
+    connect(s);const opt=s.turno||{},som=recOf(s).som;
+    return '<section class="mv-turno"><div class="mv-actions"><strong id="mv-indicator" role="status">Sincronizando…</strong><button data-act="mvBell">Testar som</button><button data-act="mvFull">Tela cheia</button><a href="/parceiros">Indicações</a><a href="/suporte">Tutoriais</a><a href="/equipe?loja='+s.id.slice(1)+'">Cozinha</a></div>'+
     '<details '+(window.mvOpen?'open':'')+' id="mv-options"><summary>Recebimento, campainha e Pix</summary><div class="mv-fields">'+
     select('auto','Aceite',[[0,'Manual'],[1,'Automático']],+!!opt.auto)+
     select('proof','Comprovante Pix',[['obrigatorio','Obrigatório'],['opcional','Opcional'],['sem','Sem anexo']],opt.prova)+
@@ -62,7 +62,7 @@
   ACT.mvFull=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>toast('Tela cheia indisponível'));else toast('Tela cheia indisponível');return 'nav'};
   ACT.mvBell=()=>{window.mvVolume=+val('volume')/100;unlockBeep().then(()=>beep(val('sound')==='off'?'campainha':val('sound')));return 'nav'};
   ACT.mvSave=()=>{
-    const s=store();s.operacao={prova:val('proof'),auto:val('auto')==='1',minutos:+val('time')};
+    const s=store();s.turno={prova:val('proof'),auto:val('auto')==='1',minutos:+val('time')};
     Object.assign(recOf(s).som,{on:val('sound')!=='off',tipo:val('sound')==='off'?'campainha':val('sound')});
     repeat=+val('repeat');window.mvVolume=+val('volume')/100;
     try{localStorage.setItem('turno-'+s.id,JSON.stringify({repeat,volume:window.mvVolume}))}catch{}

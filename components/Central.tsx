@@ -16,7 +16,13 @@ type T = {
   contas: number; semLoja: number; lojas: number; pagantes: number; atrasadas: number; teste: number; expiradas: number; cartao: number;
   ganhoMes: number; ganhoMesAnt: number; assMes: number; taxaMes: number; vendasMes: number; pedidosMes: number; ganhoTotal: number; mrr: number; ano: number; conversao: number;
 };
-type D = { contas: Conta[]; lojas: Loja[]; historico: H[]; totals: T };
+type Piloto = {
+ parceiros:{codigo:string;estado:string;programa:string;titular:string}[];
+ comissoes:{codigo:string;id:number;parcela:number;valor:number;base:number;loja:number;estado:string;libera:string;cobranca:string}[];
+ historico:{id:number;codigo:string;depois:string;motivo:string;criado:string}[];
+ indicacoes:{loja:number;codigo:string}[];
+};
+type D = { piloto:Piloto|null; contas: Conta[]; lojas: Loja[]; historico: H[]; totals: T };
 
 async function call<R>(method: string, body?: unknown): Promise<R> {
   const r = await fetch("/api/central", { method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
@@ -88,7 +94,7 @@ const CSS = `
 
 export default function Central() {
   const [d, setD] = useState<D | null>(null); const [err, setErr] = useState("");
-  const [aba, setAba] = useState<"ganhos" | "lojas" | "contas" | "avaliacoes" | "food3d">("ganhos");
+  const [aba, setAba] = useState<"operacao" | "parceiros" | "ganhos" | "lojas" | "contas" | "avaliacoes" | "food3d">("ganhos");
   const [f, setF] = useState("todas"); const [q, setQ] = useState(""); const [busy, setBusy] = useState(""); const [open, setOpen] = useState<number | null>(null);
   const [reviewLinks, setReviewLinks] = useState<Record<number, string>>({});
   const load = () => call<D>("GET").then(setD).catch((e) => setErr(e.message));
@@ -136,18 +142,51 @@ export default function Central() {
   const chips = aba === "lojas"
     ? [["todas", `Todas ${t.lojas}`], ["teste", `Teste ${t.teste}`], ["pagantes", `Pagantes ${t.pagantes}`], ["atrasadas", `Atrasadas ${t.atrasadas}`], ["expiradas", `Expiradas ${t.expiradas}`], ["semPedido", "Sem pedidos"]]
     : [["todas", `Todas ${t.contas}`], ["semLoja", `Sem loja ${t.semLoja}`]];
+  async function revisar(codigo:string,destino:string,item?:number){
+    const motivo=prompt(destino==="paga"?"Confirme o repasse já realizado com a referência do Pix, ou registre o crédito de 30 dias.":"Motivo da alteração");
+    if(!motivo?.trim())return;
+    setBusy("parceiro");
+    try{await call("POST",{acao:"parceiro",codigo,item,destino,motivo});await load()}
+    catch(e){alert(e instanceof Error?e.message:"Revise a operação")}finally{setBusy("")}
+  }
+  const fila=d.lojas.filter(l=>l.plano==="atrasado"||l.plano==="teste"&&(l.testeFim-Date.now()<=3*864e5||!l.produtos||!l.pedidosTotal)).sort((a,b)=>a.testeFim-b.testeFim);
   const interessados3d = d.lojas.filter((l) => l.food3dWait?.requestedAt).sort((a, b) => (a.food3dWait!.requestedAt.localeCompare(b.food3dWait!.requestedAt) || a.id - b.id));
 
   return shell(<>
     <div className="ct-hero">
-      <span>Você ganhou este mês</span>
+      <span>Receita bruta deste mês</span>
       <b>{formatBRL(t.ganhoMes)}</b>
       <span className={dif >= 0 ? "ct-up" : "ct-down"}>{dif >= 0 ? "▲" : "▼"} {formatBRL(Math.abs(dif))} em relação ao mês passado</span>
     </div>
     <div className="ct-tabs">
-      {(["ganhos", "lojas", "contas", "avaliacoes", "food3d"] as const).map((k) => <button key={k} className={aba === k ? "on" : ""} onClick={() => { setAba(k); setF("todas"); setOpen(null); }}>{k === "ganhos" ? "Ganhos" : k === "lojas" ? `Lojas ${t.lojas}` : k === "contas" ? `Contas ${t.contas}` : k === "avaliacoes" ? `Avaliações ${d.lojas.filter((l) => l.reviewRequest?.status === "pendente").length}` : `3D ${interessados3d.length}`}</button>)}
+      {(["operacao","ganhos","parceiros", "lojas", "contas", "avaliacoes", "food3d"] as const).map((k) => <button key={k} className={aba === k ? "on" : ""} onClick={() => { setAba(k); setF("todas"); setOpen(null); }}>{k==="operacao"?"Operação":k==="parceiros"?"Parceiros":k === "ganhos" ? "Ganhos" : k === "lojas" ? `Lojas ${t.lojas}` : k === "contas" ? `Contas ${t.contas}` : k === "avaliacoes" ? `Avaliações ${d.lojas.filter((l) => l.reviewRequest?.status === "pendente").length}` : `3D ${interessados3d.length}`}</button>)}
     </div>
 
+    {aba==="operacao"&&<section className="ct-c"><h3>Prioridades de hoje</h3>
+      <p>Receita mensal recorrente de {formatBRL(t.mrr)} · {t.pagantes} lojas pagantes</p>
+      <p>{t.teste} em teste · {t.atrasadas} em atraso · {t.semLoja} contas sem loja</p>
+      <button className="ct-inp" onClick={load}>Atualizar dados</button>
+      {!fila.length&&<p>Nenhuma loja precisa de atenção agora.</p>}
+      {fila.map(l=><article key={l.id} style={{padding:"16px 0",borderBottom:"1px solid #8794ab44"}}>
+        <strong>{l.nome}</strong> · {l.plano==="atrasado"?"Pagamento em atraso":"Teste até "+dt(l.testeFim)}
+        <p>{!l.produtos?"Falta cadastrar o cardápio":!l.pedidosTotal?"Aguardando o primeiro pedido":"Teste perto do fim"}</p>
+        <button onClick={()=>{setAba("lojas");setQ(l.nome);setF("todas");setOpen(l.id)}}>Ver detalhes</button>
+      </article>)}</section>}
+    {aba==="parceiros"&&<section className="ct-c"><h3>Parceiros e indicações</h3>
+     {!d.piloto?<p>Piloto em configuração. As tabelas de parceiros ainda não estão acessíveis.</p>:<>
+     <p>{d.piloto.indicacoes.length} lojas indicadas · {formatBRL(d.piloto.comissoes.filter(c=>c.estado==="aprovada").reduce((n,c)=>n+c.valor,0))} em repasses aprovados</p>
+     <p>O repasse é manual. Registre somente após conferir a cobrança e efetuar o Pix. Estornos já pagos exigem conciliação.</p>
+     {d.piloto.parceiros.map(p=><details key={p.codigo} style={{padding:"14px 0"}}><summary>{contaDe[p.titular]?.email||p.codigo} · {p.programa} · {p.estado}</summary>
+       <p>{p.codigo} · {d.piloto?.indicacoes.filter(i=>i.codigo===p.codigo).length} cadastros</p>
+       {["ativo","pausado","bloqueado"].filter(a=>a!==p.estado).map(a=><button style={{padding:10}} disabled={!!busy} key={a} onClick={()=>revisar(p.codigo,a)}>{a}</button>)}
+       {d.piloto?.comissoes.filter(c=>c.codigo===p.codigo).map(c=><div key={c.id} style={{paddingBlock:12}}>
+         Loja #{c.loja} · cobrança {c.cobranca} · parcela {c.parcela} de {formatBRL(c.base)}<br/>
+         {c.valor?formatBRL(c.valor):"30 dias"} · {c.estado} · liberação em {dt(c.libera)}
+         {c.estado!=="estornada"&&<div>{c.estado!=="paga"&&<button disabled={!!busy||Date.parse(c.libera)>Date.now()||p.estado!=="ativo"} onClick={()=>revisar(p.codigo,c.estado==="pendente"?"aprovada":"paga",c.id)}>{c.estado==="pendente"?"Aprovar":c.valor?"Registrar Pix já pago":"Aplicar crédito"}</button>}
+         <button disabled={!!busy} onClick={()=>revisar(p.codigo,"estornada",c.id)}>Marcar estorno</button></div>}
+       </div>)}</details>)}
+     <h3>Últimas decisões</h3>{d.piloto.historico.map(h=><p key={h.id}>{dt(h.criado)} · {h.codigo} · {h.depois} · {h.motivo}</p>)}</>}
+    </section>}
     {aba === "avaliacoes" && <div className="ct-c"><h3>Pedidos de link de avaliação</h3><p className="ct-mut">Confira o perfil da loja no Maps e disponibilize o link direto aqui. O lojista vê o resultado num pop-up e decide se quer ativar o botão no cardápio.</p>
       {d.lojas.filter((l) => l.reviewRequest).sort((a, b) => (b.reviewRequest?.requestedAt || "").localeCompare(a.reviewRequest?.requestedAt || "")).map((l) => {
         const r = l.reviewRequest!, published=directReviewLink(r.reviewUrl), link = reviewLinks[l.id] ?? "";

@@ -11,12 +11,20 @@ const err = (e: unknown) => NextResponse.json({ error: e instanceof Error ? e.me
 
 export async function GET(req: Request) {
   if (!reqOk(req)) return no();
-  try { return NextResponse.json(await dadosCentral(adminDb()), { headers: { "cache-control": "no-store" } }); } catch (e) { return err(e); }
+  try {
+    const db=adminDb();
+    const [base,ps,cs,hs,rs]=await Promise.all([dadosCentral(db),db.from("mv_parceiros").select("*").order("aceite",{ascending:false}),db.from("mv_comissoes").select("*").order("criado",{ascending:false}),db.from("mv_historico").select("*").order("criado",{ascending:false}).limit(50),db.from("mv_indicacoes").select("loja,codigo")]);
+    return NextResponse.json({...base,piloto:ps.error||cs.error||hs.error||rs.error?null:{parceiros:ps.data,comissoes:cs.data,historico:hs.data,indicacoes:rs.data}}, { headers: { "cache-control": "no-store" } }); } catch (e) { return err(e); }
 }
 export async function POST(req: Request) {
   if (!reqOk(req) || req.headers.get("origin") !== new URL(req.url).origin) return no();
   try {
     const b = await req.json().catch(() => ({}));
+    if(b.acao==="parceiro"){
+      const {error}=await adminDb().rpc("mv_revisar",{cod:String(b.codigo),item:b.item||null,destino:String(b.destino),motivo:String(b.motivo||"").slice(0,180)});
+      if(error)throw error;
+      return NextResponse.json({ok:true});
+    }
     if (b.acao === "dias") { await darDias(adminDb(), Number(b.storeId), Number(b.dias)); return NextResponse.json({ ok: true }); }
     if (b.acao === "avaliacao_publicar") {
       const id = Number(b.storeId), reviewUrl = directReviewLink(b.reviewUrl);

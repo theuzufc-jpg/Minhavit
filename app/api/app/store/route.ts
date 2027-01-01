@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { essencial, max, recursosEssencial } from "@/lib/app/plano";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { lojaCookie } from "@/lib/curStore";
 import { adminDb } from "@/lib/admin";
@@ -35,13 +36,14 @@ function storeCoverVideo(url: unknown, id: number): boolean {
 function clean(cfg: any, storeId?: number) {
   if (!cfg || typeof cfg !== "object") throw new HttpError(400, "Dados inválidos.");
   const c = tipoNorm(stripDataUrls(cfg));
-  c.operacao = {
-    prova: ["opcional","sem"].includes(cfg.operacao?.prova) ? cfg.operacao.prova : "obrigatorio",
-    minutos: [5,10,15,30].includes(cfg.operacao?.minutos) ? cfg.operacao.minutos : 15,
-    auto: cfg.operacao?.auto === true
+  c.turno = {
+    prova: ["opcional","sem"].includes(cfg.turno?.prova) ? cfg.turno.prova : "obrigatorio",
+    minutos: [5,10,15,30].includes(cfg.turno?.minutos) ? cfg.turno.minutos : 15,
+    auto: cfg.turno?.auto === true
   };
   delete c.id; delete c.sub; delete c.max; delete c.recursosEssencial; delete c.plano; delete c.assin; delete c.revision; delete c.food3dUsage; delete c.food3dWait;
   delete c.operacao;
+  delete c.mvIndicacao;
   if (c.nicheSuggestions !== true || c.tipo !== "comida") delete c.nicheSuggestions;
   if (c.logo?.frame) c.logo.frame = frame(c.logo.frame);
   if (c.banner && typeof c.banner === "object") {
@@ -202,10 +204,22 @@ export async function POST(req: Request) {
     if (String(c.nome || "").trim().length < 2) throw new HttpError(400, "Digite o nome da loja.");
     const slug = await freeSlug(db, c.slug || c.nome);
     c.slug = slug; c.plano = "Teste grátis"; c.criadoEm = Date.now(); c.receb = { ...(c.receb || {}), mpOk: false };
+    const visita=(await cookies()).get("mv_ref")?.value;
+    let codigo=String(config?.codigoParceiro||"").trim().toUpperCase();
+    delete c.codigoParceiro;
+    if(visita){
+      const {data}=await db.from("mv_visitas").select("codigo").eq("id",visita).gt("criado",new Date(Date.now()-2592000000).toISOString()).maybeSingle();
+      if(data)codigo=data.codigo;
+    }
+    if(codigo){
+      const {data:p}=await db.from("mv_parceiros").select("titular").eq("codigo",codigo).eq("estado","ativo").maybeSingle();
+      if(p&&p.titular!==user.id)c.mvIndicacao=codigo;
+      else if(!visita)throw new HttpError(400,"Código de indicação inválido.");
+    }
     const { data: row, error } = await db.from("stores").insert({ owner_id: user.id, slug, config: c, ...columnsFromConfig(c) }).select("*").single();
     if (error) throw error;
     const res = NextResponse.json({ store: withServerFields(c, row) });
-    res.cookies.set(lojaCookie(row.id));
+    res.cookies.set(lojaCookie(row.id));res.cookies.delete("mv_ref");
     return res;
   } catch (e) { return errorResponse(e); }
 }

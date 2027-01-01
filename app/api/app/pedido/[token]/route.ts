@@ -104,11 +104,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       let img = "";
       const m = String(b.img ?? "").match(/^data:image\/(jpeg|png|webp);base64,(.+)$/);
       if (m) {
-        const magic=buf.subarray(0,12).toString("hex");
-      if(!(ext==="pdf"?magic.startsWith("255044462d"):ext==="png"?magic.startsWith("89504e470d0a1a0a"):ext==="webp"?magic.startsWith("52494646")&&magic.endsWith("57454250"):magic.startsWith("ffd8ff")))return fail("Arquivo inválido.");
-      const digest=createHash("sha256").update(buf).digest("hex");
-      const dup=await db.from("orders").select("id").eq("store_id",o.store_id).neq("id",o.id).contains("proof_check",{digest}).limit(1);
-      if(dup.error)throw dup.error;
       const path = `lojas/${o.store_id}/aval-${o.id}-${randomBytes(3).toString("hex")}.jpg`;
         const up = await db.storage.from("public").upload(path, Buffer.from(m[2], "base64"), { contentType: `image/${m[1]}` });
         if (!up.error) img = db.storage.from("public").getPublicUrl(path).data.publicUrl;

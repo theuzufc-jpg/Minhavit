@@ -250,6 +250,8 @@
         var fee=w.taxa==='gratis'?0:Math.max(0,cents(w.taxaValor??'5,00'));
         Object.assign(s.entrega.local,{taxaModo:'fixa',fixa:fee,bairros:[{n:(w.cidade||'Cidade').split('/')[0]+' (toda a cidade)',taxa:fee,tempo:'30–50 min'}]});
       }
+      s.codigoParceiro=w.codigoParceiro||'';
+      if(w.exemplo)(s.prods||[]).forEach(p=>{p.ativo=false;delete p.mt;});
       if(w.exemplo && !s.prods?.length){toast('Modelo indisponível. Escolha outro segmento ou comece vazio.');return 'nav';}
        delete s.id; s.slug = slugify(UI.wiz.slug || s.nome);
       (s.prods || []).forEach(function (p) { fixImg(p, s); });

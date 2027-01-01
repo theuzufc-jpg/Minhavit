@@ -84,6 +84,7 @@ export function publicConfig(cfg: any) {
   const c = tipoNorm(JSON.parse(JSON.stringify(cfg)));
   delete c.revision;
   delete c.operacao;
+  delete c.turno;
   delete c.food3dUsage;
   delete c.food3dWait;
   delete c.nicheSuggestions;

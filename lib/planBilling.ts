@@ -40,6 +40,9 @@ export function subscriptionTerms(pre: any, storeId: number) {
 // confere o lançamento e ignora duplicatas geradas por cron e webhook simultâneos.
 export async function applyPlan(db: any, storeId: number, rowId: number, plan: string, paymentId: string, amount: number, per: string) {
   if (!["essencial", "profissional"].includes(plan) || !["mensal", "anual"].includes(per)) throw new Error("Plano ou período inválido.");
+  // Compatível com ambientes que ainda não receberam a migração do piloto.
+  const period=await db.from("plan_payments").update({mv_periodo:per}).eq("id",rowId).eq("store_id",storeId).is("mv_periodo",null);
+  if(period.error)console.warn("Período não registrado para comissão",rowId,period.error.code);
   const { data, error } = await db.rpc("mv_apply_plan_payment", {
     p_store_id: storeId, p_plan_payment_id: rowId, p_plan: plan, p_payment_id: paymentId,
     p_amount: amount, p_days: per === "anual" ? 365 : 30,
