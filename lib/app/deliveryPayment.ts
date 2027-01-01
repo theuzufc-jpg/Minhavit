@@ -46,6 +46,7 @@ export function deliveryOrderMode(order: DeliveryOrder) {
 
 export function deliveryReadyForKitchen(order: DeliveryOrder) {
   const mode = deliveryOrderMode(order);
+  if(["pixmanual","pix","cartao","pixzap"].includes(order.doc?.pag?.metodo||"") && order.pay_status!=="pago")return false;
   return mode === null || order.pay_status === "pago" || (mode === "handover" && order.pay_status === "na_entrega");
 }
 

@@ -1,0 +1,85 @@
+(function(){
+  if(window.MV_IS_DEMO){
+    ACT.checkout=function(){
+      const el=document.createElement('dialog'), s=store(), total=brl(cartTotal(s));
+      const pages=[
+        ['Confira sua sacola',cartCount(s)+' item(ns) · Retirada no balcão','Escolher pagamento'],
+        ['Pix na chave da loja','Aqui apareceria o QR Code com o valor do pedido. Nenhuma transferência será feita.','Simular envio do comprovante'],
+        ['Painel do restaurante','Pedido #1045 · Comprovante recebido. Na loja real, confira o extrato antes de aceitar.','Simular confirmação e aceite'],
+        ['Cozinha · Em preparo','O cliente já acompanha o pedido pelo link.','Marcar como pronto'],
+        ['Pronto para retirar','O cliente pode buscar o pedido no balcão.','Concluir simulação']
+      ];
+      el.className='mv-demo';document.body.append(el);
+      let i=0;
+      function draw(){
+        const [title,desc,next]=pages[i];
+        el.innerHTML='<small>DEMONSTRAÇÃO · SEM COBRANÇA</small><h2>'+title+'</h2><progress max="5" value="'+(i+1)+'"></progress><p>'+desc+'</p><b>'+total+'</b><button class="primary">'+next+'</button><button>Voltar à loja</button>';
+        el.querySelector('.primary').onclick=()=>{if(++i===pages.length)el.close();else draw()};
+        el.lastChild.onclick=()=>el.close();
+      }
+      draw();el.onclose=()=>el.remove();el.showModal();return 'nav';
+    };
+    return;
+  }
+  if(window.MV_MODE!=='painel')return;
+  let started='',repeat=30,live=false,frame;
+  function connect(s){
+    if(!s||started===s.id||!/^s[0-9]+$/.test(s.id))return;
+    started=s.id;live=false;frame?.remove();
+    frame=document.createElement('iframe');frame.hidden=true;frame.title='Sincronização';frame.src='/sinais?loja='+started.slice(1);document.body.append(frame);
+    try{const prefs=JSON.parse(localStorage.getItem('turno-'+started)||'{}');repeat=prefs.repeat??30;window.mvVolume=prefs.volume??1}catch{}
+  }
+  window.addEventListener('message',e=>{
+    if(e.origin!==location.origin||e.source!==frame?.contentWindow||e.data?.type!=='mv-sinal'||'s'+e.data.id!==started)return;
+    live=['pedido','SUBSCRIBED'].includes(e.data.state);if(live)window.mvRefreshOrders();
+  });
+  const oldCard=orderCard;
+  orderCard=function(o,s){
+    let h=oldCard(o,s);
+    if(o.cancelado||o.etapa>1)return h;
+    const proof=o.comp?.verdict, waiting=o.prova==='obrigatorio'&&!proof&&o.etapa===0;
+    const text=proof&&o.etapa===0?'Comprovante recebido':o.avisoPix&&o.etapa===0?'Cliente informou o Pix':o.etapa===0?'Aguardando pagamento':'Novo · aguardando aceite';
+    if(waiting)h=h.replace(/<button[^>]*data-act="adv"[^>]*>[\s\S]*?<\/button>/g,'');
+    return '<div><div class="mv-alert">'+text+' · <span data-age="'+Number(o.criado)+'"></span>'+
+      (proof?' <a class="mv-proof" href="/api/app/comprovante?id='+Number(o.dbId)+'" target="_blank" rel="noopener">Ver comprovante</a>':'')+
+      (o.comp?.reasons?.length?'<br>'+esc(o.comp.reasons.join(' ')):'')+'</div>'+h+'</div>';
+  };
+  const select=(id,label,list,val)=>'<label>'+label+'<select id="mv-'+id+'">'+list.map(([v,n])=>'<option value="'+v+'" '+(v==val?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
+  const oldPedidos=pPedidos;
+  pPedidos=function(s){
+    connect(s);const opt=s.operacao||{},som=recOf(s).som;
+    return '<section class="mv-turno"><div class="mv-actions"><strong id="mv-indicator" role="status">Sincronizando…</strong><button data-act="mvBell">Testar som</button><button data-act="mvFull">Tela cheia</button><a href="/equipe?loja='+s.id.slice(1)+'">Cozinha</a></div>'+
+    '<details '+(window.mvOpen?'open':'')+' id="mv-options"><summary>Recebimento, campainha e Pix</summary><div class="mv-fields">'+
+    select('auto','Aceite',[[0,'Manual'],[1,'Automático']],+!!opt.auto)+
+    select('proof','Comprovante Pix',[['obrigatorio','Obrigatório'],['opcional','Opcional'],['sem','Sem anexo']],opt.prova)+
+    select('time','Prazo do Pix',[5,10,15,30].map(v=>[v,v+' minutos']),opt.minutos||15)+
+    select('sound','Som',[['campainha','Campainha'],['sino','Sino'],['alarme','Alarme'],['off','Desligado']],som.on?som.tipo:'off')+
+    select('repeat','Repetir neste aparelho',[0,10,15,30,60].map(v=>[v,v?v+' segundos':'Uma vez']),repeat)+
+    '<label>Volume neste aparelho<input id="mv-volume" type="range" min="0" max="100" value="'+Math.round((window.mvVolume??1)*100)+'"></label></div>'+
+    '<p>Pix manual exige conferência no banco em todos os modos. O prazo pausa quando o cliente envia o comprovante ou avisa que pagou.</p><button class="primary" data-act="mvSave">Salvar ajustes</button></details></section>'+oldPedidos(s);
+  };
+  const val=id=>document.getElementById('mv-'+id).value;
+  ACT.mvFull=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>toast('Tela cheia indisponível'));else toast('Tela cheia indisponível');return 'nav'};
+  ACT.mvBell=()=>{window.mvVolume=+val('volume')/100;unlockBeep().then(()=>beep(val('sound')==='off'?'campainha':val('sound')));return 'nav'};
+  ACT.mvSave=()=>{
+    const s=store();s.operacao={prova:val('proof'),auto:val('auto')==='1',minutos:+val('time')};
+    Object.assign(recOf(s).som,{on:val('sound')!=='off',tipo:val('sound')==='off'?'campainha':val('sound')});
+    repeat=+val('repeat');window.mvVolume=+val('volume')/100;
+    try{localStorage.setItem('turno-'+s.id,JSON.stringify({repeat,volume:window.mvVolume}))}catch{}
+    window.mvSync().then(ok=>{if(ok){window.mvOpen=false;render();toast('Ajustes salvos para os próximos pedidos.')}});return 'nav';
+  };
+  document.addEventListener('toggle',e=>{if(e.target.id==='mv-options')window.mvOpen=e.target.open},true);
+  window.mvLastBell=Date.now();
+  function tick(){
+    if(document.hidden||!ST.stores.length)return;
+    const s=store();if(!s)return;connect(s);
+    const pending=ordersOf(s.id).filter(o=>!o.cancelado&&(o.etapa===1||o.etapa===0&&(o.comp?.verdict||o.avisoPix)));
+    const el=document.getElementById('mv-indicator');
+    if(el)el.textContent=(!navigator.onLine||window.mvOffline?'Sem conexão · tentando novamente':live?'Ao vivo':'Consulta a cada 5 s')+' · '+pending.length+' pendente(s)';
+    document.querySelectorAll('[data-age]').forEach(a=>{const t=Math.max(0,Math.floor((Date.now()-Number(a.dataset.age))/1000));a.textContent=Math.floor(t/60)+' min '+t%60+' s';a.parentElement.toggleAttribute('data-hot',t>=300)});
+    if(repeat&&pending.length&&Date.now()-window.mvLastBell>=repeat*1000&&recOf(s).som.on){
+      beep(recOf(s).som.tipo);window.mvLastBell=Date.now();
+    }
+  }
+  setInterval(tick,1000);render();tick();
+})();

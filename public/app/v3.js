@@ -136,7 +136,7 @@ function beep(tipo) {
     if (!c || c.state !== 'running') return;
     try {
       var seq = tipo === 'sino' ? [[880, 0, .45], [1320, .2, .6]] : tipo === 'alarme' ? [[740, 0, .14], [740, .22, .14], [740, .44, .14], [988, .66, .35]] : [[660, 0, .16], [880, .18, .3]];
-      seq.forEach(function (q) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + q[1]; o.type = 'sine'; o.frequency.value = q[0]; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + q[2]); o.start(t); o.stop(t + q[2] + .05); });
+      seq.forEach(function (q) { var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + q[1]; o.type = 'sine'; o.frequency.value = q[0]; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0001,.35*(window.mvVolume??1)), t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + q[2]); o.start(t); o.stop(t + q[2] + .05); });
     } catch (e) {}
   }
   if (beep.c && beep.c.state === 'running') play(beep.c);

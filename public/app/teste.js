@@ -26,7 +26,7 @@ var ESS = {
   comanda: ['Comanda impressa', 'Imprime o pedido na impressora térmica, até sozinho ao aceitar.'],
   relat: ['Relatórios', 'Faturamento, ticket médio, mais vendidos e melhores horários.'],
   caixa: ['Caixa do dia e extrato', 'Abrir e fechar caixa, sangria, suprimento e planilha.'],
-  prods: ['Produtos ilimitados', 'No teste são até 15 produtos.']
+  prods: ['Produtos ilimitados', 'Produtos sem limite durante o teste.']
 };
 var ESS_LIST = PLANS[1].f;
 
@@ -77,7 +77,7 @@ var ESS_LIST = PLANS[1].f;
         '<div class="pli6"><div><span>Vencimento</span><b>' + dmy(A.venc || Date.now()) + (dias > 0 ? ' · ' + dias + (dias === 1 ? ' dia' : ' dias') : '') + '</b></div><div><span>Renovação</span><b>' + (A.metodo === 'cartao' ? 'Automática' : 'Manual') + '</b></div></div></div>';
     } else if (!lojaExpirada(s)) {
       head = '<div class="card plh6 tshead"><div class="row" style="justify-content:space-between"><h2 style="font-size:22px">Teste grátis</h2><span class="pill warn">' + T.dias + (T.dias === 1 ? ' dia restante' : ' dias restantes') + '</span></div>' +
-        '<div class="tsbar"><i style="width:' + Math.min(100, Math.max(4, Math.round((TESTE_DIAS - T.dias) / TESTE_DIAS * 100))) + '%"></i></div><p class="mut" style="margin:6px 0 0;font-size:14px">Teste até ' + dmy(T.fim) + ' com recursos do Essencial e até 15 produtos. Para continuar recebendo pedidos depois, escolha um plano.</p></div>';
+        '<div class="tsbar"><i style="width:' + Math.min(100, Math.max(4, Math.round((TESTE_DIAS - T.dias) / TESTE_DIAS * 100))) + '%"></i></div><p class="mut" style="margin:6px 0 0;font-size:14px">Teste até ' + dmy(T.fim) + ' com recursos do Essencial e produtos ilimitados. Para continuar recebendo pedidos depois, escolha um plano.</p></div>';
     }
     var cmp = '<div class="row" style="justify-content:space-between;gap:8px"><h3>Compare os planos</h3><div class="seg">' +
       '<button class="' + (an ? '' : 'on') + '" aria-pressed="' + !an + '" data-act="anual" data-v="0">Mensal</button>' +

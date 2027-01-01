@@ -82,11 +82,13 @@ export default function Equipe(){
   void refresh();
   const whenVisible=()=>{if(!document.hidden)void refresh();};
   const timer=setInterval(whenVisible,5000);
+  function signal(e:MessageEvent){if(e.origin===location.origin&&e.data?.type==="mv-sinal"&&["pedido","SUBSCRIBED"].includes(e.data.state))whenVisible()}
+  window.addEventListener("message",signal);
   document.addEventListener("visibilitychange",whenVisible);
   window.addEventListener("online",whenVisible);
   window.addEventListener("pageshow",whenVisible);
   return()=>{
-   clearInterval(timer);document.removeEventListener("visibilitychange",whenVisible);
+   window.removeEventListener("message",signal);clearInterval(timer);document.removeEventListener("visibilitychange",whenVisible);
    window.removeEventListener("online",whenVisible);window.removeEventListener("pageshow",whenVisible);
    pendingRefresh.current?.abort();pendingRefresh.current=null;
   };
@@ -173,6 +175,7 @@ export default function Equipe(){
    {!data&&!error&&<p className="eq-loading" role="status">Carregando pedidos…</p>}
    {role==="garcom"&&<div aria-live="polite" aria-atomic="true">{readyTables.length>0&&<div className="eq-ready"><span className="eq-ready-mark"><Icon n="check"/></span><div><strong>Pronto para servir</strong><p>{readyTables.map(n=>"Mesa "+n).join(" · ")}</p></div><button type="button" className="eq-secondary" onClick={seeReady}>Ver pedidos prontos <Icon n="chevron"/></button></div>}</div>}
 
+   {data&&<iframe hidden title="Avisos de pedidos" src={"/sinais?loja="+data.active}/>}
    {data&&<div className="eq-workspace">
     <div className="eq-nav">
      <nav aria-label="Área de operação" className="eq-mode">

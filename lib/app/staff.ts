@@ -26,7 +26,7 @@ export async function memberRows(user: User, db=adminDb()) {
     db.from("store_staff").select("id,store_id,role,table_numbers,stores(name,config)").is("user_id",null).eq("email",email).eq("active",true).order("id")
   ]);
   if(bound.error||legacy.error) throw bound.error||legacy.error;
-  return [...(bound.data||[]),...(legacy.data||[])];
+  return [...(bound.data||[]),...(user.app_metadata?.provider==="google" ? legacy.data||[] : [])];
 }
 
 export async function staffAccess() {

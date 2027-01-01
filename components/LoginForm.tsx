@@ -14,10 +14,12 @@ export default function LoginForm({ initial = "entrar", erro, next = "/painel" }
     setMsg(null); setBusy(true);
     try {
       if (tab === "criar") {
+        if (f.password !== new FormData(e.currentTarget as HTMLFormElement).get("repeat")) throw new Error("As senhas não coincidem.");
         if (f.password.length < 8) throw new Error("A senha precisa de pelo menos 8 caracteres.");
-        const { error } = await browserDb().auth.signUp({ email: f.email.trim().toLowerCase(), password: f.password,
+        const { data, error } = await browserDb().auth.signUp({ email: f.email.trim().toLowerCase(), password: f.password,
           options: { data: { name: f.name.trim().slice(0, 60) }, emailRedirectTo: `${window.location.origin}/auth/callback?next=${next}` } });
         if (error) throw error;
+        if (data.session) { window.location.assign(next); return; }
         setMsg("Enviamos um link de confirmação para seu e-mail. Confirme antes de entrar.");
         return;
       }
@@ -83,6 +85,8 @@ export default function LoginForm({ initial = "entrar", erro, next = "/painel" }
       {tab === "criar" && <label className="lbl">Seu nome<input className="inp" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="name" /></label>}
       <label className="lbl">E-mail<input className="inp" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="email" placeholder="voce@email.com" /></label>
       <label className="lbl">Senha<input className="inp" type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete={tab === "entrar" ? "current-password" : "new-password"} placeholder="mínimo 8 caracteres" /></label>
+      {tab==="criar" && <><label className="lbl">Confirme a senha<input required className="inp" type="password" name="repeat" autoComplete="new-password"/></label>
+      <label><input required type="checkbox"/> Li e aceito os <a href="/termos" target="_blank">termos de uso</a> e a <a href="/privacidade" target="_blank">política de privacidade</a>.</label></>}
       {msg && <div className="note" role="status">{msg}</div>}
       <button className="btnP" disabled={busy}>{busy ? "Aguarde..." : tab === "entrar" ? "Entrar" : "Criar conta"}</button>
       {tab === "entrar" && <button type="button" className="link" onClick={reset}>Esqueci minha senha</button>}

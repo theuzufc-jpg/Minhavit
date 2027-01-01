@@ -14,7 +14,7 @@ export const PAY_ENUM: Record<string, string> = { comanda: "dinheiro", pix: "mp_
 export function statusColumns(doc: any) {
   const status = doc.cancelado ? "cancelado" : doc.etapa >= 4 ? "concluido" : doc.etapa === 3 ? "saiu" : doc.etapa === 2 ? "preparando" : "novo";
   const ps = doc.pag?.status;
-  const pay_status = ps === "pago" ? "pago" : ps === "na entrega" ? (doc.etapa >= 4 && doc.entrega?.tipo !== "local" ? "pago" : "na_entrega") : ps === "expirado" || ps === "cancelado" ? "expirado" : doc.comp?.ok ? "comprovante_enviado" : "aguardando";
+  const pay_status = ps === "pago" ? "pago" : ps === "na entrega" ? (doc.etapa >= 4 && doc.entrega?.tipo !== "local" ? "pago" : "na_entrega") : ps === "expirado" || ps === "cancelado" ? "expirado" : (doc.comp?.verdict || doc.comp?.checking || doc.avisoPix) ? "comprovante_enviado" : "aguardando";
   return { status, pay_status };
 }
 
@@ -54,9 +54,9 @@ export async function closeOrder(db: any, storeId: number, row: any, doc: any): 
 
 /** Pix vencido: marca expirado e devolve o estoque (chamado ao ler pedidos). */
 export async function expireOverdue(db: any, storeId: number) {
-  const { data: rows } = await db.from("orders").select("id, doc, cart, updated_at").eq("store_id", storeId).in("pay_status", ["aguardando", "comprovante_enviado"]).lt("pix_expires_at", new Date().toISOString()).not("doc", "is", null);
+  const { data: rows } = await db.from("orders").select("id, doc, cart, updated_at").eq("store_id", storeId).eq("pay_status","aguardando").is("proof_url",null).lt("pix_expires_at", new Date().toISOString()).not("doc", "is", null);
   for (const r of rows ?? []) {
-    const doc = r.doc; if (doc.comp?.ok || doc.etapa > 0) continue;
+    const doc = r.doc; if (doc.avisoPix || doc.comp?.verdict || doc.comp?.ok || doc.etapa > 0) continue;
     doc.cancelado = true; doc.naoPago = "expirado"; doc.pag.status = "expirado"; doc.hist = [...(doc.hist || []), { t: Date.now(), s: "Pix expirou sem pagamento" }];
     try { await closeOrder(db, storeId, r, doc); }
     catch (e) { if (!String(e).includes("O pedido mudou")) throw e; }
@@ -70,6 +70,6 @@ export function markPaidDoc(doc: any, why: string) {
   doc.pag = { ...(doc.pag || {}), status: "pago" };
   if (late) doc.tarde = true;
   doc.hist = [...(doc.hist || []), { t: Date.now(), s: late ? "Pagamento após o prazo · loja precisa conferir estoque e atender ou reembolsar" : why }];
-  if (!late && (doc.etapa ?? 0) === 0) { doc.etapa = 1; doc.hist.push({ t: Date.now(), s: "Pagamento confirmado" }); }
+  if (!late && (doc.etapa ?? 0) === 0) { doc.etapa = doc.autoAceite ? 2 : 1; doc.hist.push({ t: Date.now(), s: "Pagamento confirmado" }); }
   return doc;
 }

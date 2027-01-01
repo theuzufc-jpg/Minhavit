@@ -38,9 +38,11 @@ function pay6(s) {
   if (UI.ckStep === 'pixexp') return '<div class="ck c6">' + head + '<div class="pexp6">' + ic('clock', 46, 2) + '</div><h1>O tempo do Pix acabou</h1><p class="pt6">O prazo do pedido #' + o.num + ' terminou. Confira no seu banco se o pagamento foi concluído.</p><button class="go6" data-act="pxnew">Fazer novo pedido</button><button class="btn6" data-act="pxswap">Trocar forma de pagamento</button><p class="mut6">Pagou após o prazo? Fale com a loja para confirmar o estoque ou combinar o reembolso.</p></div>';
   if (UI.ckStep === 'pixchave') {
     var c = o.comp || {};
+    var upload='<label class="go6" style="cursor:pointer">'+(c.verdict?'Reenviar':'Enviar')+' comprovante<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" data-mv-proof hidden></label><p class="mut6">Imagem ou PDF de até 3 MB. A loja confere o crédito no banco.</p>';
+    var painelPix=c.checking?'Enviando comprovante…':c.verdict||o.avisoPix?'<p>Pagamento em conferência. Não pague novamente.</p>'+(o.prova==='sem'?'':upload)+'<button class="go6" data-act="pxdone">Ver pedido</button>':(o.prova==='sem'?'':upload)+(['sem','opcional'].includes(o.prova)?'<button class="btn6" data-act="declarePix">Já paguei</button>':'');
     return '<div class="ck c6">' + head + '<h1>Pague com Pix</h1>' + total + steps6(1) + '<div class="pbox6">' + qrSVG(o.num + 3) + '<div class="pk6"><span>Chave Pix (' + esc(R.chave.tipo) + ')</span><b>' + esc(R.chave.v) + '</b><span>Recebedor</span><b>' + esc(R.chave.nome) + '</b></div><button class="btn6" data-act="pxcopy">' + ic('copy', 18) + ' Copiar Pix copia e cola</button><small class="mut6">O valor já vai preenchido. Confira se o recebedor é <b>' + esc(R.chave.nome) + '</b>.</small></div>' +
-      '<div class="bx6"><h3><i>2</i> Envie o comprovante</h3>' + (c.checking ? '<div class="pchk6"><span class="spin6"></span> Lendo comprovante…</div>' : c.verdict ? '<div class="pcok6"><span><b>Comprovante enviado</b>A loja precisa confirmar o dinheiro no banco antes de preparar o pedido.</span></div><button class="go6" data-act="pxdone">Ver meu pedido</button>' : '<label class="go6" style="cursor:pointer">' + ic('img', 18) + ' Enviar print do comprovante<input type="file" accept="image/*" data-files="comp" style="display:none"></label><p class="mut6">A leitura ajuda a loja a conferir. O pagamento só é confirmado após a conferência no banco.</p>' + demo('<button data-act="pxfake">Simular: enviar comprovante</button>')) + '</div>' +
-      (c.ok ? '' : '<p class="mut6">Reservamos seu pedido por ' + mmss(left6(o)) + ' · <span id="pxcd"></span></p><button class="btn6" data-act="pxswap">Trocar forma de pagamento</button><button class="lnk6" data-act="pxquit">Cancelar pedido</button>') + '</div>';
+      '<div class="bx6"><h3><i>2</i> '+(o.prova==='sem'?'Avise a loja':o.prova==='opcional'?'Comprovante opcional':'Comprovante obrigatório')+'</h3>'+painelPix+'</div>' +
+      (c.ok || c.verdict || o.avisoPix ? '' : '<p class="mut6">Reservamos seu pedido por ' + mmss(left6(o)) + ' · <span id="pxcd"></span></p><button class="btn6" data-act="pxswap">Trocar forma de pagamento</button><button class="lnk6" data-act="pxquit">Cancelar pedido</button>') + '</div>';
   }
   var l = left6(o), pct = Math.round(l / (PIX_MIN * 60000) * 100);
   return '<div class="ck c6">' + head + '<h1>Pague com Pix</h1>' + total + steps6(1) + '<div class="pbox6">' + qrSVG(o.num) + '<button class="go6" data-act="pxcopy">' + ic('copy', 18) + ' Copiar código Pix</button><div class="pcd6"><div><span>Expira em</span><b id="pxcd">' + mmss(l) + '</b></div><i><em id="pxbar" style="width:' + pct + '%"></em></i></div><div class="pwait6"><span class="dot6"></span> Aguardando pagamento… esta tela muda sozinha quando o banco confirmar.</div></div><ol class="how6"><li>Abra o app do seu banco</li><li>Escolha Pix › Copia e cola (ou leia o QR Code)</li><li>Cole o código e confirme. Pronto!</li></ol><button class="btn6" data-act="pxswap">Trocar forma de pagamento</button><button class="lnk6" data-act="pxquit">Cancelar pedido</button>' + demo('<button data-act="approve">Simular: cliente pagou</button><button data-act="pxexpire">Simular: deixar expirar</button>') + '</div>';
@@ -59,7 +61,7 @@ function expire6(o, why) { o.cancelado = true; o.naoPago = why || 'expirado'; o.
 function late6(o) { o.tarde = true; o.pag.status = 'pago'; o.hist.push({ t: Date.now(), s: 'Pix recebido depois do prazo · conferir estoque e atender ou reembolsar' }); UI.fresh[o.id] = 1; var s = store(o.storeId); if (recOf(s).som.on) beep(recOf(s).som.tipo); save(); }
 /* relógio do Pix */
 setInterval(function () {
-  ST.orders.forEach(function (o) { if (o.etapa === 0 && !o.cancelado && o.pixExp && Date.now() > o.pixExp && !(o.comp && o.comp.ok)) { expire6(o, 'expirado'); if (UI.orderId === o.id && (UI.ckStep === 'pix' || UI.ckStep === 'pixchave')) { UI.ckStep = 'pixexp'; render(); } } });
+  ST.orders.forEach(function (o) { if (o.etapa === 0 && !o.cancelado && o.pixExp && Date.now() > o.pixExp && !o.dbId && !o.avisoPix && !o.comp) { expire6(o, 'expirado'); if (UI.orderId === o.id && (UI.ckStep === 'pix' || UI.ckStep === 'pixchave')) { UI.ckStep = 'pixexp'; render(); } } });
   var el = document.getElementById('pxcd'), o2 = ST.orders.find(function (x) { return x.id === UI.orderId; });
   if (el && o2 && UI.ckStep === 'pix') { el.textContent = mmss(left6(o2)); var b = document.getElementById('pxbar'); if (b) b.style.width = Math.round(left6(o2) / (PIX_MIN * 60000) * 100) + '%'; }
 }, 1000);
@@ -79,7 +81,7 @@ renderPedido = function () {
   var h = _rp6(), o = ST.orders.find(function (x) { return x.id === UI.orderId; }); if (!o) return h;
   var s = store(o.storeId), ex = '';
   if (o.naoPago && !o.tarde) ex = '<div class="bx" style="text-align:center;gap:10px"><b style="font-size:18px">' + (o.naoPago === 'desistiu' ? 'Pedido cancelado' : 'Prazo do pedido encerrado') + '</b><span style="color:var(--mt);font-size:14px">' + (o.comp && o.comp.verdict ? 'Seu comprovante foi enviado. A loja vai conferir se o Pix entrou e falar com você.' : 'Se você pagou, fale com a loja e envie o comprovante. Se não pagou, faça um novo pedido.') + '</span><button class="go6" data-act="pxagain" data-id="' + o.id + '">Fazer o pedido de novo</button></div>';
-  else if (o.pag.metodo === 'pixmanual' && o.etapa === 0) ex = '<div class="bx" style="gap:10px">' + (o.comp && o.comp.verdict ? '<b>Comprovante recebido</b><span style="color:var(--mt);font-size:14px">A loja vai confirmar o recebimento no banco. O comprovante sozinho não confirma o pagamento.</span>' : '<b>Aguardando pagamento</b><span style="color:var(--mt);font-size:14px">Após pagar, envie o comprovante para a loja conferir.</span><button class="go6" data-act="pxreopen">Ver Pix e enviar comprovante</button>') + '</div>';
+  else if (o.pag.metodo === 'pixmanual' && o.etapa === 0) ex = '<div class="bx"><b>'+(o.comp?.verdict||o.avisoPix?'Em conferência no banco. Não pague novamente.':'Aguardando pagamento')+'</b><button class="go6" data-act="pxreopen">'+(o.comp?.verdict?'Reenviar comprovante':'Ver Pix')+'</button></div>';
   if (o.tarde) ex += '<div class="bx" style="flex-direction:row;gap:10px;align-items:center"><span class="pill warn">Pago depois do prazo</span><span style="font-size:14px;color:var(--mt)">A loja vai conferir o estoque e falar com você sobre o atendimento ou reembolso.</span></div>';
   return ex ? h.replace('<a class="btn" href="#" data-act="wa"', ex + '<a class="btn" href="#" data-act="wa"') : h;
 };
@@ -99,7 +101,7 @@ orderCard = function (o, s) {
     h = h.replace(/<\/div><\/article>$/, '<button class="btn sm" data-act="copy" data-v="' + esc(msg) + '">' + waIcon(16) + ' Chamar</button>' + (o.pag.metodo === 'pixmanual' ? '<button class="btn sm p" data-act="pxlate" data-id="' + o.id + '">Recebi o Pix</button>' : '<button class="btn sm" data-act="pxlate" data-id="' + o.id + '" title="Demonstração">Simular: Pix caiu depois</button>') + '</div></article>');
   }
   if (o.entrega?.tipo === 'local' && o.pag.metodo === 'pixzap' && o.pag.status !== 'pago' && !o.cancelado) h = h.replace(/<button[^>]*data-act="adv"[^>]*>[\s\S]*?<\/button>/g, '<button class="btn p oc-go" data-act="adv" data-id="' + esc(o.id) + '">Conferir Pix no banco</button>');
-  if (o.pag.metodo === 'pixmanual' && o.etapa === 0 && !o.cancelado) h = h.replace('<span class="oc-tags">', '<span class="oc-tags">' + (o.comp && o.comp.verdict ? '<span class="pill warn">Comprovante recebido · conferir no banco</span>' : '<span class="pill warn">Sem comprovante ainda</span>')).replace('Confirmar Pix recebido', 'Pix recebido ✓');
+  if (o.pag.metodo === 'pixmanual' && o.etapa === 0 && !o.cancelado) h = h.replace('<span class="oc-tags">', '<span class="oc-tags">' + (o.comp && o.comp.verdict ? '<span class="pill warn">Comprovante recebido · conferir no banco</span>' : '<span class="pill warn">Sem comprovante ainda</span>')).replace('Confirmar Pix recebido', 'Conferir no banco');
   if (o.tarde) h = h.replace('<span class="oc-tags">', '<span class="oc-tags"><span class="pill" style="background:#EDE7FF;color:#5B21B6">Pago depois do prazo</span>');
   if (o.pag.metodo === 'pix' && o.etapa === 0 && !o.cancelado && o.pixExp) h = h.replace('Simular pagamento aprovado', 'Aguardando Pix · ' + mmss(left6(o)));
   return h;
@@ -131,7 +133,7 @@ pConfig = function (s) {
 
 /* ---------- Meu plano (mensalidade da MINHAVIT) ---------- */
 var PLANS = [
-  { n: 'Teste grátis', m: 0, a: 0, f: ['18 dias para testar', 'Até 15 produtos', 'Cupons, QR de mesa, caixa e relatórios', 'Pedidos e Pix direto na sua conta', 'Sem cartão de crédito'] },
+  { n: 'Teste grátis', m: 0, a: 0, f: ['18 dias para testar', 'Produtos ilimitados', 'Cupons, QR de mesa, caixa e relatórios', 'Pedidos e Pix direto na sua conta', 'Sem cartão de crédito'] },
   { n: 'Essencial', m: 4990, a: 49900, f: ['Produtos ilimitados', 'Montadores Simples e Essencial', '10 modelos por categoria de cardápio', '2 solicitações de ingredientes por mês', 'Mypeddi 3D · Em breve', 'Pedidos por QR Code na mesa', 'Comanda impressa e WhatsApp', 'Cupons, desconto no Pix e fidelidade', 'Relatórios, caixa e extrato'] },
   { n: 'Max', m: 9790, a: 97900, f: ['Tudo do Essencial', 'Montador Max e catálogo completo de modelos', '6 solicitações de ingredientes por mês', 'Fila prioritária de ingredientes', 'Cadastro de ingredientes próprios', 'Mypeddi 3D · Em breve'] }
 ];
@@ -211,7 +213,7 @@ ACT.pagsw = function (d) { _pagsw6(d); syncPag(store()); };
 (function () {
   var originalAdvance = ACT.adv, originalLate = ACT.pxlate, pending = {};
   function realLocal(d) {
-    return ST.orders.find(function (o) { return o.id === d.id && o.dbId && o.entrega?.tipo === 'local' && window.MV_MODE === 'painel'; });
+    return ST.orders.find(function (o) { return o.id === d.id && o.dbId && (o.entrega?.tipo === 'local'||o.pag?.metodo==='pixmanual') && window.MV_MODE === 'painel'; });
   }
   function confirmDelivery(o, next, evidence, text) {
     if (pending[o.id] || !window.mvApi) return 'nav';
@@ -219,7 +221,7 @@ ACT.pagsw = function (d) { _pagsw6(d); syncPag(store()); };
     if (!window.confirm(text)) { delete pending[o.id]; return 'nav'; }
     window.mvApi('/api/app/order', { method: 'PATCH', body: Object.assign({ id: o.id, doc: next }, evidence) }).then(function (r) {
       var i = ST.orders.findIndex(function (x) { return x.id === o.id; });
-      if (i >= 0 && r.order) ST.orders[i] = r.order;
+      if (i >= 0 && r.order) { ST.orders[i] = r.order; window.mvAccepted?.(r.order); }
       render(); toast(r.order?.tarde ? 'Pix anotado. O pedido segue encerrado: confira estoque ou reembolso.' : next.etapa === 4 ? 'Entrega concluída com pagamento confirmado.' : 'Pagamento confirmado. Pedido liberado para preparo.');
     }).catch(function (e) { toast(e.message); }).finally(function () { delete pending[o.id]; });
     return 'nav';

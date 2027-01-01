@@ -35,6 +35,11 @@ function storeCoverVideo(url: unknown, id: number): boolean {
 function clean(cfg: any, storeId?: number) {
   if (!cfg || typeof cfg !== "object") throw new HttpError(400, "Dados inválidos.");
   const c = tipoNorm(stripDataUrls(cfg));
+  c.operacao = {
+    prova: ["opcional","sem"].includes(cfg.operacao?.prova) ? cfg.operacao.prova : "obrigatorio",
+    minutos: [5,10,15,30].includes(cfg.operacao?.minutos) ? cfg.operacao.minutos : 15,
+    auto: cfg.operacao?.auto === true
+  };
   delete c.id; delete c.sub; delete c.max; delete c.recursosEssencial; delete c.plano; delete c.assin; delete c.revision; delete c.food3dUsage; delete c.food3dWait;
   delete c.operacao;
   if (c.nicheSuggestions !== true || c.tipo !== "comida") delete c.nicheSuggestions;
@@ -232,9 +237,9 @@ export async function PUT(req: Request) {
     }
     if (c.marketing && row.config?.marketing?.reviewRequest) c.marketing.reviewRequest = row.config.marketing.reviewRequest;
     // limite de produtos no teste grátis
-    if (!essencial(row)) {
+    if (!recursosEssencial(row)) {
       const n = (c.prods || []).length, before = (row.config?.prods || []).length;
-      if (n > 15 && n > before) throw new HttpError(400, "No teste grátis dá para cadastrar até 15 produtos. Assine o Essencial em Menu › Meu plano para liberar produtos ilimitados.");
+      if (n > 15 && n > before) throw new HttpError(400, "Reative o plano para adicionar produtos.");
     }
     const { data, error } = await db.from("stores").update({ config: c, ...columnsFromConfig(c), ...patch }).eq("id", row.id).eq("updated_at", config.revision).select("*").maybeSingle();
     if (error) throw error;

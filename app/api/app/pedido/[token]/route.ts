@@ -4,7 +4,7 @@ import { randomBytes } from "crypto";
 import { adminDb } from "@/lib/admin";
 import { closeOrder, publicDocOf, statusColumns } from "@/lib/app/orders";
 import { publicConfig, withServerFields } from "@/lib/app/store";
-import { checkProof } from "@/lib/proofCheck";
+import { createHash } from "node:crypto";
 import { mutateConfig } from "@/lib/app/mutateConfig";
 
 export const maxDuration = 60;
@@ -16,7 +16,7 @@ async function load(token: string) {
   if (!o?.doc) return null;
   const { data: s } = await db.from("stores").select("*").eq("id", o.store_id).single();
   // Pix vencido
-  if (o.doc.etapa === 0 && !o.doc.cancelado && o.doc.pixExp && Date.now() > o.doc.pixExp && !o.doc.comp?.ok && o.pay_status !== "pago") {
+  if (o.doc.etapa === 0 && !o.doc.cancelado && o.doc.pixExp && Date.now() > o.doc.pixExp && !o.proof_url && !o.doc.avisoPix && !o.doc.comp?.verdict && o.pay_status === "aguardando") {
     o.doc.cancelado = true; o.doc.naoPago = "expirado"; o.doc.pag.status = "expirado"; o.doc.hist.push({ t: Date.now(), s: "Pix expirou sem pagamento" });
     let expired = false;
     try { expired = await closeOrder(db, o.store_id, o, o.doc); }
@@ -43,35 +43,43 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
     const { db, o, s } = r; const doc = o.doc; const b = await req.json();
     const save = async (extra: any = {}) => { await db.from("orders").update({ doc, ...statusColumns(doc), updated_at: new Date().toISOString(), ...extra }).eq("id", o.id); };
 
+    if (b.action === "aviso") {
+      if(doc.pag.metodo!=="pixmanual" || !["sem","opcional"].includes(doc.prova) || doc.cancelado || o.pay_status!=="aguardando") return fail("Confira o estado do pedido.",409);
+      doc.avisoPix=Date.now();
+      doc.hist.push({t:Date.now(),s:"Cliente informou o pagamento. Aguardando conferência no banco."});
+      const {data}=await db.from("orders").update({doc,...statusColumns(doc),updated_at:new Date().toISOString()}).eq("id",o.id).eq("updated_at",o.updated_at).select("*").maybeSingle();
+      return data?NextResponse.json({order:publicDocOf(data)}):fail("Pedido alterado, atualize a tela.",409);
+    }
     if (b.action === "comp") {
+      if(doc.prova==="sem" || !["aguardando","comprovante_enviado"].includes(o.pay_status)) return fail("Envio indisponível.");
+      if((doc.enviosPix||0)>=4) return fail("Limite de reenvios atingido. Fale com a loja.");
       if (doc.pag.metodo !== "pixmanual") return fail("Este pedido não usa Pix na chave.");
       if (doc.cancelado || doc.pag.status === "pago") return fail("Este pedido não aguarda pagamento. Crie outro pedido ou fale com a loja.");
       const m = String(b.image ?? "").match(/^data:(image\/(jpeg|png|webp)|application\/pdf);base64,(.+)$/);
       if (!m) return fail("Envie a foto do comprovante.");
-      const buf = Buffer.from(m[3], "base64"); if (buf.length > 4_000_000) return fail("Arquivo grande demais.");
+      const buf = Buffer.from(m[3], "base64"); if (!buf.length || buf.length > 3_000_000) return fail("Arquivo grande demais.");
       const ext = m[1] === "application/pdf" ? "pdf" : m[2] === "png" ? "png" : m[2] === "webp" ? "webp" : "jpg";
+      const magic=buf.subarray(0,12).toString("hex");
+      if(!(ext==="pdf"?magic.startsWith("255044462d"):ext==="png"?magic.startsWith("89504e470d0a1a0a"):ext==="webp"?magic.startsWith("52494646")&&magic.endsWith("57454250"):magic.startsWith("ffd8ff")))return fail("Arquivo inválido.");
+      const digest=createHash("sha256").update(buf).digest("hex");
+      const dup=await db.from("orders").select("id").eq("store_id",o.store_id).neq("id",o.id).contains("proof_check",{digest}).limit(1);
+      if(dup.error)throw dup.error;
       const path = `lojas/${o.store_id}/pedido-${o.id}-${randomBytes(4).toString("hex")}.${ext}`;
       const up = await db.storage.from("comprovantes").upload(path, buf, { contentType: m[1] });
       if (up.error) return fail("Não deu para enviar o comprovante.");
-      doc.comp = { checking: true, t: Date.now() };
-      const { data: submitted, error: submitError } = await db.from("orders")
-        .update({ doc, proof_url: path, pay_status: "comprovante_enviado", updated_at: new Date().toISOString() })
-        .eq("id", o.id).eq("pay_status", "aguardando").select("id").maybeSingle();
-      if (submitError) throw submitError;
-      if (!submitted) return fail("O prazo do pedido terminou. Confira com a loja antes de pagar.", 409);
-      const pc: any = await checkProof(db, o.id);
-      const { data: fresh } = await db.from("orders").select("*").eq("id", o.id).single();
-      const d2 = fresh.doc;
-      d2.comp = { checking: false, ok: false, verdict: pc.verdict, reasons: pc.reasons || [], t: Date.now() };
-      d2.hist.push({ t: Date.now(), s: "Comprovante enviado · aguardando confirmação da loja no banco" });
-      const { data: recorded } = await db.from("orders").update({ doc: d2, ...statusColumns(d2), updated_at: new Date().toISOString() })
-        .eq("id", o.id).eq("pay_status", "comprovante_enviado").select("id").maybeSingle();
-      if (!recorded) {
-        const { data: latest } = await db.from("orders").select("*").eq("id", o.id).single();
-        return NextResponse.json({ order: publicDocOf(latest) });
+      doc.enviosPix=(doc.enviosPix||0)+1;
+      doc.comp={checking:false,ok:false,verdict:"manual",t:Date.now()};
+      doc.hist.push({t:Date.now(),s:"Comprovante recebido. Aguardando conferência no banco."});
+      const proof_check={digest,verdict:"manual",reasons:dup.data?.length?["Arquivo já usado em outro pedido. Confira a transação."]:[]};
+      const {data:updated,error}=await db.from("orders").update({doc,proof_url:path,proof_check,pay_status:"comprovante_enviado",updated_at:new Date().toISOString()}).eq("id",o.id).eq("updated_at",o.updated_at).select("*").maybeSingle();
+      if(error||!updated){
+        await db.storage.from("comprovantes").remove([path]);
+        return fail("Pedido alterado, atualize antes de reenviar.",409);
       }
-      return NextResponse.json({ order: publicDocOf({ ...fresh, doc: d2 }) });
+      if(o.proof_url) await db.storage.from("comprovantes").remove([o.proof_url]);
+      return NextResponse.json({order:publicDocOf(updated)});
     }
+    if (o.pay_status==="comprovante_enviado" && ["quit","swap","renew"].includes(b.action)) return fail("Pagamento em conferência. Fale com a loja.",409);
     if (b.action === "quit" || b.action === "swap") {
       if (doc.etapa === 0 && doc.pag.status !== "pago" && !doc.cancelado) {
         doc.cancelado = true; doc.naoPago = b.action === "swap" ? "trocou" : "desistiu"; doc.pag.status = "cancelado";
@@ -96,7 +104,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
       let img = "";
       const m = String(b.img ?? "").match(/^data:image\/(jpeg|png|webp);base64,(.+)$/);
       if (m) {
-        const path = `lojas/${o.store_id}/aval-${o.id}-${randomBytes(3).toString("hex")}.jpg`;
+        const magic=buf.subarray(0,12).toString("hex");
+      if(!(ext==="pdf"?magic.startsWith("255044462d"):ext==="png"?magic.startsWith("89504e470d0a1a0a"):ext==="webp"?magic.startsWith("52494646")&&magic.endsWith("57454250"):magic.startsWith("ffd8ff")))return fail("Arquivo inválido.");
+      const digest=createHash("sha256").update(buf).digest("hex");
+      const dup=await db.from("orders").select("id").eq("store_id",o.store_id).neq("id",o.id).contains("proof_check",{digest}).limit(1);
+      if(dup.error)throw dup.error;
+      const path = `lojas/${o.store_id}/aval-${o.id}-${randomBytes(3).toString("hex")}.jpg`;
         const up = await db.storage.from("public").upload(path, Buffer.from(m[2], "base64"), { contentType: `image/${m[1]}` });
         if (!up.error) img = db.storage.from("public").getPublicUrl(path).data.publicUrl;
       }

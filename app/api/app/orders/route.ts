@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     } else q = q.gte("created_at", new Date(now - 90 * 864e5).toISOString());
     const { data, error } = await q;
     if (error) throw error;
-    return NextResponse.json({ orders: (data ?? []).map((o: any) => docOf(o)), now }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ orders: (data ?? []).map((o: any) => docOf(o)), now, storeId: "s" + store.id }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (e) { return errorResponse(e); }
 }
 
@@ -83,7 +83,7 @@ export async function POST(req: Request) {
     const { count: hoje } = await db.from("orders").select("id", { count: "exact", head: true }).eq("store_id", row.id).gte("created_at", iniUtc);
     const dn = (Number(cfg.numIni) || 1) + (hoje ?? 0);
     const now = Date.now();
-    const mins = P.pag === "pixmanual" ? 30 : P.pag === "pix" ? 15 : P.pag === "cartao" ? 60 : 0;
+    const mins = P.pag === "pixmanual" ? ([5,10,15,30].includes(cfg.operacao?.minutos) ? cfg.operacao.minutos : 15) : P.pag === "pix" ? 15 : P.pag === "cartao" ? 60 : 0;
     const token = randomBytes(18).toString("base64url");
     const doc: any = {
       storeId: cfg.id, cliente: { n: P.nome, tel: P.tel }, itens: P.itens, subtotal: P.sub, frete: P.fr, total: P.total,
@@ -98,7 +98,9 @@ export async function POST(req: Request) {
       }),
       ...(P.desc ? { desconto: P.desc } : {}), ...(P.cupom ? { cupom: P.cupom } : {}), entrega: P.entrega,
       pag: { metodo: P.pag, status: session ? "na comanda" : online || P.pag === "pixzap" ? "aguardando" : "na entrega", troco: P.troco },
-      etapa: online ? 0 : 1, codigo: String(1000 + Math.floor(Math.random() * 9000)), criado: now, agendado: P.agendado,
+      ...(P.pag==="pixmanual" ? {prova:cfg.operacao?.prova || "obrigatorio"} : {}),
+      autoAceite: cfg.operacao?.auto === true && !P.agendado && !P.enc,
+      etapa: online ? 0 : cfg.operacao?.auto === true && !P.agendado && !P.enc && P.pag!=="pixzap" ? 2 : 1, codigo: String(1000 + Math.floor(Math.random() * 9000)), criado: now, agendado: P.agendado,
       hist: [{ t: now, s: "Pedido recebido" }, ...(online ? [] : [{ t: now, s: session ? "Adicionado à comanda da mesa" : P.pag === "pixzap" ? "Pix pendente" : "Pagamento na entrega" }])],
       ...(mins ? { pixExp: now + mins * 60000 } : {}),
       dn, ...(cfg.numDia ? { numDia: true } : {}), ...(zap ? { zap: true } : {}), ...(P.enc ? { enc: P.enc } : {}),

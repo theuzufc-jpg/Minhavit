@@ -149,7 +149,10 @@
       ST.orders.forEach(function (o) {
         var j = JSON.stringify(o); if (snap.orders[o.id] === j || !o.dbId) return;
         snap.orders[o.id] = j;
-        api('/api/app/order', { method: 'PATCH', body: { id: o.id, doc: o } }).catch(function (e) { toast(e.message); });
+        busyOrders.add(o.id);
+        api('/api/app/order', { method: 'PATCH', body: { id: o.id, doc: o } }).then(function(r){
+          if(JSON.stringify(o)===j){Object.assign(o,r.order);snap.orders[o.id]=JSON.stringify(o);}
+        }).catch(function (e) { last=0;toast(e.message); }).finally(function(){busyOrders.delete(o.id);pollOrders();});
       });
       return Promise.resolve(true);
     }
@@ -166,6 +169,9 @@
     window.addEventListener('beforeunload', function () { if (saveT) { clearTimeout(saveT); sync(); } });
 
     /* O painel continua mostrando os pedidos ao vivo, sem perder o que chegou durante uma edição. */
+    var busyOrders = new Set(), retryPoll=false;
+    window.mvRefreshOrders=pollOrders;
+    window.mvAccepted=function(o){snap.orders[o.id]=JSON.stringify(o);};
     var last = Number(R.ordersSince) || Date.now() - 60000, polling = false, ordersNeedRender = false;
     function renderPendingOrders() {
       if (ordersNeedRender && !document.hidden && !typing() && !UI.edit) {
@@ -175,34 +181,46 @@
     }
     function pollOrders() {
       renderPendingOrders();
-      if (!ST.stores.length || document.hidden || polling) return;
+      if (!ST.stores.length || document.hidden) return;
+      if(polling){retryPoll=true;return;}
       polling = true;
       var request = new AbortController();
       var timeout = setTimeout(function () { request.abort(); }, 15000);
       api('/api/app/orders?since=' + last, { signal: request.signal }).then(function (r) {
         if (document.hidden || !Array.isArray(r.orders) || !Number.isFinite(r.now)) return;
-        var changed = false, novos = [];
+        if(r.storeId!==store().id){window.mvOffline=true;return;}
+        window.mvOffline=false;
+        var changed = false, novos = [], eventos=[], skipped=false;
         r.orders.forEach(function (d) {
           var i = ST.orders.findIndex(function (x) { return x.id === d.id; }), loc = i >= 0 ? ST.orders[i] : null;
-          if (loc && snap.orders[d.id] !== JSON.stringify(loc)) return; // alteração local ainda sendo salva
+          if(busyOrders.has(d.id) || (loc && snap.orders[d.id] !== JSON.stringify(loc))){skipped=true;return;} // alteração local ainda sendo salva
           if (loc && JSON.stringify(loc) === JSON.stringify(d)) return;
           if (!loc) {
             ST.orders.push(d);
             if (!d.cancelado) {
               novos.push(d); UI.fresh[d.id] = 1;
-              setTimeout(function () { delete UI.fresh[d.id]; }, 6000);
+              // Mantém o destaque até a decisão.
             }
           }
-          else ST.orders[i] = d;
+          else {
+            if(!d.cancelado && (d.comp?.t!==loc.comp?.t || d.avisoPix!==loc.avisoPix || (d.pag?.status==="pago"&&loc.pag?.status!=="pago"))) eventos.push(d);
+            ST.orders[i] = d;
+          }
+          if(d.cancelado||d.etapa>1)delete UI.fresh[d.id];
           snap.orders[d.id] = JSON.stringify(d); changed = true;
         });
-        last = r.now;
+        if(!skipped) last = r.now;
         ordersNeedRender = ordersNeedRender || changed;
         renderPendingOrders();
         var som = recOf(store()).som;
-        if (novos.length && som.on && !document.hidden) beep(som.tipo);
+        if ((novos.length||eventos.length) && som.on && !document.hidden) {
+          beep(eventos.length?'sino':som.tipo); window.mvLastBell=Date.now();
+        }
+        if(eventos.length) toast('Pagamento atualizado · #'+eventos[0].num);
         showOrderAlert(store(), novos);
-      }).catch(function () {}).finally(function () { clearTimeout(timeout); polling = false; });
+      }).catch(function () {window.mvOffline=true;}).finally(function () { clearTimeout(timeout); polling = false;
+        if(retryPoll){retryPoll=false;setTimeout(pollOrders,180);}
+      });
     }
     document.addEventListener('visibilitychange', pollOrders);
     document.addEventListener('focusout', function () { setTimeout(renderPendingOrders, 0); });
@@ -226,7 +244,14 @@
     }
     ACT.wcreate = function () {
       if (saving) return 'nav';
-      var s = previewStore(UI.wiz); delete s.id; s.slug = slugify(UI.wiz.slug || s.nome);
+      var w=UI.wiz;
+      var s = previewStore(w);
+      if(s.entrega?.local && ['fixa','gratis'].includes(w.taxa)){
+        var fee=w.taxa==='gratis'?0:Math.max(0,cents(w.taxaValor??'5,00'));
+        Object.assign(s.entrega.local,{taxaModo:'fixa',fixa:fee,bairros:[{n:(w.cidade||'Cidade').split('/')[0]+' (toda a cidade)',taxa:fee,tempo:'30–50 min'}]});
+      }
+      if(w.exemplo && !s.prods?.length){toast('Modelo indisponível. Escolha outro segmento ou comece vazio.');return 'nav';}
+       delete s.id; s.slug = slugify(UI.wiz.slug || s.nome);
       (s.prods || []).forEach(function (p) { fixImg(p, s); });
       if (s.banner && s.banner.img && s.banner.img.indexOf('img/') === 0 && !HAS[s.banner.img]) s.banner = { tipo: 'padrao' };
       recebOf(s); syncPag(s); recOf(s);
@@ -422,6 +447,17 @@
       }).catch(function (e) { o.comp = null; toast(e.message); render(); });
     };
 
+    ACT.declarePix=function(){
+      var o=cur();if(!o?.token)return 'nav';
+      api('/api/app/pedido/'+o.token,{body:{action:'aviso'}}).then(function(r){put(r.order);UI.ckStep=null;go('pedido');render();}).catch(function(e){toast(e.message);});
+      return 'nav';
+    };
+    document.addEventListener('change',function(e){
+      if(!e.target.matches?.('[data-mv-proof]'))return;
+      var f=e.target.files[0],o=cur();if(!f||!o)return;
+      if(f.size>3000000){toast('Escolha uma imagem ou PDF de até 3 MB.');return;}
+      var reader=new FileReader();reader.onload=function(){checkComp(o,reader.result);};reader.readAsDataURL(f);
+    },true);
     ACT.pxquit = function () {
       var o = cur(); if (o && o.token) api('/api/app/pedido/' + o.token, { body: { action: 'quit' } }).then(function (r) { put(r.order); }).catch(function () {});
       if (o) { o.cancelado = true; o.naoPago = 'desistiu'; }
