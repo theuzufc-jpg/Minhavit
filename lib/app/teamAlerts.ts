@@ -1,10 +1,10 @@
 /** Alerts describe work the current membership can act on, even with a UI table filter. */
-type NoticeOrder={dbId:number;etapa:number;cancelado?:boolean;entrega?:{mesa?:number|string}};
+type NoticeOrder={autoAceite?:boolean;dbId:number;etapa:number;cancelado?:boolean;entrega?:{mesa?:number|string}};
 export function teamAlertIds(orders: readonly NoticeOrder[], role: string, tables: readonly number[]) {
   const allowed=new Set(tables);
   return new Set(orders.filter(o=>!o.cancelado && (role==="garcom"
     ? o.etapa===3 && allowed.has(Number(o.entrega?.mesa))
-    : o.etapa===1)).map(o=>o.dbId));
+    : o.etapa===1 || (o.autoAceite && o.etapa===2))).map(o=>o.dbId));
 }
 export function hasNewTeamAlert(previous: ReadonlySet<number> | null, current: ReadonlySet<number>) {
   return previous!==null && Array.from(current).some(id=>!previous.has(id));

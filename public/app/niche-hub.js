@@ -50,7 +50,7 @@
         s.nicheProfiles=[r.id];
         if(w.exemplo && Array.isArray(r.drafts) && r.drafts.length){
           var categories=Object.create(null);
-          s.cats=[]; s.prods=r.drafts.slice(0,15).map(function(d){
+          s.cats=[]; s.prods=r.drafts.map(function(d){
             if(!categories[d.category]){
               categories[d.category]='nc'+(s.cats.length+1);
               s.cats.push({id:categories[d.category],n:d.category});
@@ -61,7 +61,7 @@
           });
         }
       }
-      if(w.exemplo) s.prods=(s.prods||[]).slice(0,15);
+
       if(w.exemplo) (s.prods||[]).forEach(function(p){
         p.ativo=false; p.nicheDraft=true;
         delete p.mt; delete p.bancada; delete p.modelJob;

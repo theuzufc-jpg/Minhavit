@@ -17,3 +17,4 @@ end $$;
 revoke all on function public.mv_sinalizar() from public;
 create trigger mv_pedido_alterado after insert or update of status,doc,pay_status on public.orders for each row execute function public.mv_sinalizar();
 alter publication supabase_realtime add table public.mv_sinais;
+create unique index mv_checkout_unico on public.orders(store_id,(doc->>'tentativa')) where doc ? 'tentativa';

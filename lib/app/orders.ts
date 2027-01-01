@@ -30,7 +30,7 @@ export function docOf(row: any, withToken = true) {
   return d;
 }
 export function publicDocOf(row: any) {
-  const d=docOf(row);delete d.custoItens;delete d.custoCompleto;return d;
+  const d=docOf(row);delete d.tentativa;if(d.comp)delete d.comp.reasons;delete d.custoItens;delete d.custoCompleto;return d;
 }
 
 /** Devolve ao estoque as variações de um pedido cancelado ou vencido. */

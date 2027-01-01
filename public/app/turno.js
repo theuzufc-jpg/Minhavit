@@ -83,3 +83,50 @@
   }
   setInterval(tick,1000);render();tick();
 })();
+
+(function(){
+  if(window.MV_MODE!=='painel')return;
+  const catalog=pCatalogo,home=pInicio;
+  pCatalogo=function(s){
+    return '<section class="mv-turno"><details><summary>Importar CSV</summary><p>Use uma linha por produto com os campos nome;categoria;preço;descrição. Exemplo: X-Bacon;Lanches;22,90;Pão e bacon. Os itens entram como rascunhos.</p><input style="max-width:100%" type="file" accept=".csv,text/csv" id="mvCsv"></details></section>'+catalog(s)
+  };
+  document.addEventListener('change',async e=>{
+    if(e.target.id!=='mvCsv'||!e.target.files[0])return;
+    const file=e.target.files[0],s=store();
+    if(file.size>250000)return toast('Use um CSV de até 250 KB.');
+    try{
+      const rows=(await file.text()).trim().split(/\r?\n/).filter(x=>x.trim());
+      if(/^nome;/i.test(rows[0]))rows.shift();
+      if(!rows.length||rows.length>300)throw Error('Selecione entre 1 e 300 produtos.');
+      const cats=[...s.cats],existing=new Set(s.prods.map(p=>p.n.toLowerCase()));
+      const products=rows.map((line,i)=>{
+        const [n,cat,price,d='',extra]=line.split(';').map(x=>x.trim().replace(/^"|"$/g,''));
+        if(!n||!cat||n.length>90||cat.length>50||extra!==undefined||!/^[0-9]{1,6}([,.][0-9]{1,2})?$/.test(price)||+price.replace(',','.')<=0||/[<>]/.test(line))throw Error('Confira o produto '+(i+1)+' e os separadores.');
+        if(existing.has(n.toLowerCase()))throw Error('Nome repetido no produto '+(i+1)+'.');
+        existing.add(n.toLowerCase());
+        let c=cats.find(x=>x.n.toLowerCase()===cat.toLowerCase());
+        if(!c){c={id:'c'+uid(),n:cat};cats.push(c)}
+        return {id:'n'+uid(),cat:c.id,n,d:d.slice(0,400),preco:Math.round(Number(price.replace(',','.'))*100),ativo:false,grupos:[],img:'svg:copo:'+s.pal.p,imgs:[]}
+      });
+      if(store()!==s||!confirm('Importar '+products.length+' rascunhos em '+s.nome+'?'))return;
+      s.cats=cats;s.prods.push(...products);
+      if(await window.mvSync()){render();toast('Rascunhos importados. Confira antes de ativar.')}
+    }catch(err){toast(err.message)}
+  });
+
+    pInicio=function(s){
+      let h=home(s);
+      if(!s.max)return h;
+      const clients=new Map();
+      ordersOf(s.id).filter(o=>!o.cancelado&&o.etapa===4&&o.cliente?.tel).forEach(o=>{
+        const tel=String(o.cliente.tel).replace(/\D/g,''),c=clients.get(tel)||{name:o.cliente.n,last:0,count:0,sum:0};
+        c.last=Math.max(c.last,o.criado);c.count++;c.sum+=o.total;clients.set(tel,c)
+      });
+      const people=Array.from(clients.values()).sort((a,b)=>b.sum-a.sum);
+      return h+'<section class="mv-turno"><details><summary>Clientes · '+people.length+'</summary><p>Pedidos concluídos carregados no painel, até 90 dias. Agrupados por telefone.</p>'+people.map(c=>{
+        const days=Math.floor((Date.now()-c.last)/86400000);
+        return '<div class="mv-stats"><span>'+esc(c.name)+'</span><span>'+c.count+' pedido(s) · '+brl(c.sum)+'</span><strong>'+days+' dias'+(days>=30?' · inativo':'')+'</strong></div>'
+      }).join('')+'</details></section>';
+    };
+    render();
+})();

@@ -21,7 +21,7 @@ function teamOrder(row: {id:number;updated_at?:string;doc?:unknown;table_label?:
     dbId:d.dbId,num:d.num,cliente:{n:d.cliente?.n||"Cliente"},
     entrega:{tipo:d.entrega?.tipo,mesa:row.fulfillment==="mesa"?tableNumber(row.table_label):null},
     itens:Array.isArray(d.itens)?d.itens.map(({n,qtd,ops,obs}:{n:unknown;qtd:unknown;ops:unknown;obs:unknown})=>({n,qtd,ops,obs})):[],
-    criado:d.criado, etapa:d.etapa, cozinhaPronto:d.cozinhaPronto,cancelado:d.cancelado,
+    autoAceite:d.autoAceite===true,criado:d.criado, etapa:d.etapa, cozinhaPronto:d.cozinhaPronto,cancelado:d.cancelado,
     pag:role==="cozinha"?undefined:{status:d.pag?.status},total:role==="cozinha"?undefined:d.total,
     agendado:d.agendado,observacao:d.observacao,revision:row.updated_at
   };

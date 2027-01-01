@@ -355,7 +355,7 @@
     /* Menu: atalhos extras do app real */
     var _menu = pMenu;
     pMenu = function (s) {
-      var x = [['/caixa', 'cash', '#E3F6EC', '#0F7B4D', 'Caixa do dia', 'Abrir, fechar, sangria e suprimento'], ['/extrato', 'chart', '#EAEFFF', '#1D3FE0', 'Extrato e planilha', 'Recebimentos por forma de pagamento · baixar CSV']];
+      var x = [['/parceiros','chart','#edf1ff','#1d3fe0','Indicações','Parceiro Mypeddi e Indique e Ganhe'],['/suporte','store','#edf1ff','#1d3fe0','Academia Mypeddi','Vídeos, dúvidas e suporte'],['/caixa', 'cash', '#E3F6EC', '#0F7B4D', 'Caixa do dia', 'Abrir, fechar, sangria e suprimento'], ['/extrato', 'chart', '#EAEFFF', '#1D3FE0', 'Extrato e planilha', 'Recebimentos por forma de pagamento · baixar CSV']];
       var extra = x.map(function (i) { return '<a href="' + i[0] + '"><span class="eic" style="background:' + i[2] + ';color:' + i[3] + '">' + ic(i[1], 22) + '</span><span><b>' + i[4] + '</b><small>' + i[5] + '</small></span>' + ic('back', 18) + '</a>'; }).join('') +
         '<button data-act="logout"><span class="eic" style="background:#FDECEA;color:#B42318">' + ic('x', 22) + '</span><span><b>Sair</b><small>' + esc(R.email || '') + '</small></span></button>';
       return _menu(s).replace(/<\/div>$/, extra + '</div>');
@@ -395,7 +395,9 @@
     /* finalizar: o servidor confere preços, frete, cupom, estoque e gera o Pix */
     var pending = null, busy = false;
     var _place = placeOrder;
+    var tentativa, signature;
     placeOrder = function () {
+      if(window.MV_IS_DEMO){ACT.checkout();return;}
       if (busy) return;
       var s = store();
       pending = { cart: UI.cart.filter(function (i) { return i.sid === s.id; }).map(function (i) { return { pid: i.pid, qtd: i.qtd, sel: i.sel || {}, v: i.v, obs: i.obs || '', gramas: i.gramas }; }), cartUI: JSON.parse(JSON.stringify(UI.cart)), ck: JSON.parse(JSON.stringify(UI.ck || {})) };
@@ -408,10 +410,12 @@
       o.__env = 1; busy = true; var p = pending; pending = null;
       var ck = p.ck; ck.mesa = UI.mesa || 0;
       var wait = document.createElement('div'); wait.className = 'mvbusy'; wait.textContent = 'Enviando seu pedido…'; document.body.appendChild(wait);
-      api('/api/app/orders', { body: { slug: s0.slug, cart: p.cart, ck: ck, source: R.balcao ? 'balcao' : 'loja' } }).then(function (r) {
+      var key=JSON.stringify([p.cart,ck]);
+      if(signature!==key||!tentativa){signature=key;tentativa=window.crypto?.randomUUID?.();}
+      api('/api/app/orders', { body: { tentativa:tentativa, slug: s0.slug, cart: p.cart, ck: ck, source: R.balcao ? 'balcao' : 'loja' } }).then(function (r) {
         if (!r || !r.order) throw new Error('Não foi possível registrar o pedido. Tente de novo.');
         busy = false; wait.remove();
-        var doc = r.order, i = ST.orders.indexOf(o); ST.orders[i] = doc; if (UI.orderId === o.id) UI.orderId = doc.id;
+        tentativa=null; var doc = r.order, i = ST.orders.indexOf(o); ST.orders[i] = doc; if (UI.orderId === o.id) UI.orderId = doc.id;
         remember();
         if (doc.pag.metodo === 'cartao' && doc.checkoutUrl) { location.href = doc.checkoutUrl; return; }
         render();
@@ -522,6 +526,7 @@
           var d = r.order, was = o.pag && o.pag.status;
           if (JSON.stringify(d) === JSON.stringify(o)) return;
           put(d);
+          if (UI.orderId===d.id && d.naoPago==='expirado' && (UI.ckStep==='pix'||UI.ckStep==='pixchave'))UI.ckStep='pixexp';
           if (UI.orderId === d.id && was !== 'pago' && d.pag.status === 'pago' && (UI.ckStep === 'pix' || UI.ckStep === 'pixchave')) {
             UI.ckStep = 'pixok'; render(); setTimeout(function () { if (UI.ckStep === 'pixok') { UI.ckStep = null; UI.ck = {}; go('pedido'); } }, 2200); return;
           }

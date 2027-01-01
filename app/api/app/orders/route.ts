@@ -50,6 +50,15 @@ export async function POST(req: Request) {
     const db = adminDb();
     const { data: found } = await db.from("stores").select("id").eq("slug", String(b.slug ?? "")).maybeSingle();
     if (!found) return fail("Loja não encontrada", 404);
+    const tentativa=typeof b.tentativa==="string"&&/^[a-f0-9-]{36}$/i.test(b.tentativa)?b.tentativa:null;
+    async function anterior(){
+      if(!tentativa)return null;
+      const {data,error}=await db.from("orders").select("*").eq("store_id",found!.id).eq("doc->>tentativa",tentativa).maybeSingle();
+      if(error)throw error;
+      return data;
+    }
+    const repetido=await anterior();
+    if(repetido)return NextResponse.json({order:publicDocOf(repetido)});
     // Libera reservas de Pix vencidas antes de conferir o estoque desta compra.
     await expireOverdue(db, found.id);
     const { data: row } = await db.from("stores").select("*").eq("id", found.id).single();
@@ -86,7 +95,7 @@ export async function POST(req: Request) {
     const mins = P.pag === "pixmanual" ? ([5,10,15,30].includes(cfg.turno?.minutos) ? cfg.turno.minutos : 15) : P.pag === "pix" ? 15 : P.pag === "cartao" ? 60 : 0;
     const token = randomBytes(18).toString("base64url");
     const doc: any = {
-      storeId: cfg.id, cliente: { n: P.nome, tel: P.tel }, itens: P.itens, subtotal: P.sub, frete: P.fr, total: P.total,
+      ...(tentativa?{tentativa}:{}),storeId: cfg.id, cliente: { n: P.nome, tel: P.tel }, itens: P.itens, subtotal: P.sub, frete: P.fr, total: P.total,
       ...(P.obs?{observacao:P.obs}:{}),...(P.nascimento?{nascimento:P.nascimento}:{}),
       custoItens:Math.round(P.itens.reduce((sum:number,it:any)=>{
         const product=(cfg.prods||[]).find((p:any)=>p.id===it.pid);
@@ -128,7 +137,14 @@ export async function POST(req: Request) {
         pix_expires_at: mins ? new Date(now + mins * 60000).toISOString() : null, platform_fee_cents: fee,
         source: session ? "mesa" : b.source === "balcao" ? "balcao" : "loja", table_session_id: session?.id ?? null, doc, cart: P.stock,
       }).select("*").single();
-      if (data) order = data; else if (error && error.code !== "23505") throw error;
+      if (data) order = data;
+      else if (error?.code==="23505" && tentativa){
+        const prev=await anterior();
+        if(prev){
+          if(reserved){const tmp=reserved;reserved=null;await restockCfg(tmp.db,tmp.storeId,tmp.cart)}
+          return NextResponse.json({order:publicDocOf(prev)});
+        }
+      }else if(error&&error.code!=="23505")throw error;
     }
     if (!order) throw new Error("Não foi possível registrar o pedido. Tente de novo.");
     reserved = null;

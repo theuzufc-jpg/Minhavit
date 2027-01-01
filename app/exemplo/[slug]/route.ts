@@ -17,6 +17,17 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const base = estudio ?? (EXEMPLOS as any[]).find((s) => s.slug === slug);
   if (!base) return html('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Exemplo não encontrado | Mypeddi</title><body style="font-family:system-ui;max-width:34rem;margin:3rem auto;padding:1rem"><h1>Cardápio de exemplo não encontrado</h1><p>Este link pode ter mudado. Selecione uma das lojas disponíveis.</p><a href="/#tipos">Ver cardápios de exemplo</a></body></html>', 404);
   const s = JSON.parse(JSON.stringify(base));
+  if(estudio){
+    const origem=({ "estudio-hamburgueria":"brasa-smash","estudio-pizzaria":"forno-napoli","estudio-acai":"acai-da-vila","estudio-sushi":"brasa-smash"} as Record<string,string>)[slug];
+    const catalogo=(EXEMPLOS as any[]).find(x=>x.slug===origem);
+    if(catalogo){
+      const nomes=new Set(s.prods.map((x:any)=>x.n.toLowerCase()));
+      const novos=catalogo.prods.filter((x:any)=>!nomes.has(x.n.toLowerCase())&&(slug!=="estudio-sushi"||/refrigerante|suco|água|guaraná/i.test(x.n)));
+      s.cats.push(...catalogo.cats.filter((c:any)=>novos.some((x:any)=>x.cat===c.id)).map((c:any)=>({...c,id:"extra-"+c.id})));
+      s.prods.push(...novos.map((x:any)=>({...x,cat:"extra-"+x.cat,id:"extra-"+x.id})));
+      s.bio=s.bio.replace(" Só burgers."," Combos, porções e bebidas.");
+    }
+  }
   const th = THEMES[s.template]; if (th && !estudio) s.pal = { ...th.pal };
   if (!estudio) s.logo = { ...s.logo, icone: ICON[s.segmento] ?? s.logo?.icone };
   const q = new URL(req.url).searchParams, minha = q.get("minha") === "1";

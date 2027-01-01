@@ -151,11 +151,19 @@ for(const i of [inPed,inTicket,inputTaxa])i.addEventListener('input',calcular);
 // Vitrine "Veja na prática": vídeos carregam perto da tela e só tocam quando visíveis.
 const rail=$('#rail'), slides=$$('.slide'), dots=$$('[data-dot]');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const load=v=>{if(!v.src&&v.dataset.src){v.src=v.dataset.src;}};
+const load=v=>{
+ v.muted=true;v.playsInline=true;
+ if(!v.getAttribute('src')&&v.dataset.src)v.src=v.dataset.src;
+ if(!v.dataset.recover){
+  v.dataset.recover='1';
+  v.addEventListener('error',()=>{v.controls=true;if(!v.dataset.retried){v.dataset.retried='1';v.load()}});
+ }
+ if(reduce)v.controls=true;
+};
 const vis=new IntersectionObserver(es=>{for(const e of es){const v=e.target.querySelector('video');if(!v)continue;
-  if(e.isIntersecting&&e.intersectionRatio>.55){load(v);if(!reduce)v.play().catch(()=>{});}else v.pause();}},{threshold:[0,.55,.9]});
+  if(e.isIntersecting&&e.intersectionRatio>.55){load(v);if(!reduce)v.play().catch(()=>{v.controls=true});}else v.pause();}},{threshold:[0,.55,.9]});
 slides.forEach(s=>vis.observe(s));
-const near=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const v=e.target.querySelector('video');if(v)v.preload='metadata';}},{rootMargin:'600px'});
+const near=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const v=e.target.querySelector('video');if(v){v.preload='metadata';load(v)}}},{rootMargin:'600px'});
 slides.forEach(s=>near.observe(s));
 const mtv=Array.from(document.querySelectorAll('.mtv-card'));mtv.forEach(c=>{vis.observe(c);near.observe(c);});
 const current=()=>{const r=rail.getBoundingClientRect();let best=0,d=1e9;slides.forEach((s,i)=>{const b=s.getBoundingClientRect();const k=Math.abs(b.left+b.width/2-(r.left+r.width/2));if(k<d){d=k;best=i}});return best;};
